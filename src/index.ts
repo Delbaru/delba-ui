@@ -226,7 +226,7 @@ export type { SurfaceAnimate, SurfaceFillHover, SurfaceIdleGlow } from './core/M
 export type { ScrollbarOptions } from './components/ScrollArea/scrollbar';
 export type { CollapseDoor, CollapseDoorOptions } from './core/Collapse/Collapse';
 
-export type { AsyncOptions } from './core/Async/Async';
+export { renderAsyncContent, type AsyncOptions, type AsyncSnapshot, type AsyncContentOptions } from './core/Async/Async';
 export { asyncSourceState, isAsyncEmpty, type AsyncSource } from './core/Async/State';
 export { useAsyncPresence } from './core/Async/Presence';
 export { syncAsyncPhase, completeAsyncPhase, type AsyncPhase } from './core/Async/Phase';

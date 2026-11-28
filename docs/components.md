@@ -50,6 +50,16 @@ Frontend подписи выводит Text; библиотека не импо�
 композиция со слотами button/icon и Body для имени/размера. Глиф IconText
 выводится один раз, сторону меняет нативный `dir` Button row/row-reverse.
 
+## Отображение async-состояния
+
+`renderAsyncContent(snapshot, options, children)` — чистый renderer поверх снимка
+`ui.async.use`, общий для native Async и проектных адаптеров. Публичные типы —
+`AsyncSnapshot<T>` и `AsyncContentOptions<T>`. Ошибка без `keepCurrent` имеет
+приоритет над loading; затем выбираются фаза, пустое состояние или данные.
+`reserveLoadingSpace` по умолчанию `false`; адаптер может включить сохранение
+геометрии скрытого skeleton во время ожидания. Renderer не создаёт подписки
+и таймеры: lifecycle принадлежит одному `ui.async.use`.
+
 ## Раскладка
 
 | Компонент | Применение и основной API |

@@ -1,0 +1,28 @@
+.loading {
+    display: block;
+    transition: opacity var(--t-d-skeleton-show) var(--t-t-f-ease);
+    pointer-events: none;
+
+    &[data-phase='waiting'] {
+        opacity: 0;
+    }
+
+    &[data-phase='visible'] {
+        opacity: 1;
+    }
+
+    &[data-phase='leaving'] {
+        opacity: 0;
+        transition-duration: var(--t-d-skeleton-hide);
+    }
+
+    // A composed skeleton has one phase owner, including all of its stripes.
+    [data-skeleton] {
+        animation: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+        animation: none;
+    }
+}

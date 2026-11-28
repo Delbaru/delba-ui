@@ -8,26 +8,41 @@ const docs = 'docs/development.md';
 const fixHint = 'Запустите `npm run ui:test -- --fix`.';
 const configCache = new Map();
 
+function matchesOverride(fileName, configDir, patterns) {
+  const relative = path.relative(configDir, fileName).split(path.sep).join('/');
+  return [patterns].flat().some((pattern) => typeof pattern === 'string' && path.posix.matchesGlob(
+    pattern.includes('/') ? relative : path.posix.basename(relative),
+    pattern,
+  ));
+}
+
 function configFor(fileName, options = {}) {
-  if (Number.isFinite(options.printWidth) || Number.isFinite(options.tabWidth)) {
-    return { printWidth: options.printWidth ?? 100, tabWidth: options.tabWidth ?? 4 };
-  }
-  let dir = path.dirname(path.resolve(fileName));
+  const absolute = path.resolve(fileName);
+  let dir = path.dirname(absolute);
+  let resolved = { printWidth: 100, tabWidth: 4 };
   while (true) {
-    if (configCache.has(dir)) return configCache.get(dir);
     const candidate = ['.prettierrc', '.prettierrc.json'].map((name) => path.join(dir, name)).find(fs.existsSync);
     if (candidate) {
       try {
-        const config = JSON.parse(fs.readFileSync(candidate, 'utf8'));
-        const result = { printWidth: config.printWidth ?? 100, tabWidth: config.tabWidth ?? 4 };
-        configCache.set(dir, result);
-        return result;
-      } catch { return { printWidth: 100, tabWidth: 4 }; }
+        if (!configCache.has(candidate)) configCache.set(candidate, JSON.parse(fs.readFileSync(candidate, 'utf8')));
+        const config = configCache.get(candidate);
+        resolved = { ...resolved, ...config };
+        for (const override of config.overrides ?? []) {
+          if (matchesOverride(absolute, dir, override.files) && !matchesOverride(absolute, dir, override.excludeFiles)) {
+            resolved = { ...resolved, ...override.options };
+          }
+        }
+      } catch { /* Keep defaults for unreadable JSON configs. */ }
+      break;
     }
     const parent = path.dirname(dir);
-    if (parent === dir) return { printWidth: 100, tabWidth: 4 };
+    if (parent === dir) break;
     dir = parent;
   }
+  return {
+    printWidth: Number.isFinite(options.printWidth) ? options.printWidth : resolved.printWidth,
+    tabWidth: Number.isFinite(options.tabWidth) ? options.tabWidth : resolved.tabWidth,
+  };
 }
 
 function lineIndent(source, pos) {

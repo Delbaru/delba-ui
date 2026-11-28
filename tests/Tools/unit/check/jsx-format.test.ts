@@ -275,3 +275,92 @@ test('formatter remains available without imposing a project presentation gate',
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('file overrides share width with Prettier without leaking cached options between extensions', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jsx-format-overrides-'));
+    const plugin = fileURLToPath(new URL('../../../../tools/check/prettier-plugin.mjs', import.meta.url));
+    try {
+        fs.writeFileSync(path.join(dir, '.prettierrc'), JSON.stringify({
+            singleQuote: true,
+            printWidth: 100,
+            tabWidth: 4,
+            plugins: [plugin],
+            overrides: [
+                { files: ['*.ts', '*.tsx'], options: { printWidth: 120 } },
+                { files: '**/narrow/*.tsx', excludeFiles: '**/wide.tsx', options: { printWidth: 80 } },
+            ],
+        }));
+        const input = 'const view = <Flex title="A wide value long enough to pass one hundred columns" align="center" gap="12" />;';
+        const tsx = path.join(dir, 'nested', 'Example.tsx');
+        const jsx = path.join(dir, 'nested', 'Example.jsx');
+        const narrow = path.join(dir, 'narrow', 'Example.tsx');
+        const excluded = path.join(dir, 'narrow', 'wide.tsx');
+        assert.equal((await prettier.resolveConfig(path.join(dir, 'nested', 'Example.ts')))?.printWidth, 120);
+        assert.equal((await prettier.resolveConfig(jsx))?.printWidth, 100);
+        assert.equal(jsxFormatRule.fix(input, tsx), input);
+        assert.notEqual(jsxFormatRule.fix(input, jsx), input);
+        assert.notEqual(jsxFormatRule.fix(input, narrow), input);
+        assert.equal(jsxFormatRule.fix(input, excluded), input);
+        assert.equal(jsxFormatRule.fix(input, tsx, { tabWidth: 2 }), input);
+        assert.notEqual(jsxFormatRule.fix(input, tsx, { printWidth: 80 }), input);
+        for (const filepath of [tsx, jsx, narrow, excluded]) {
+            const options = await prettier.resolveConfig(filepath);
+            const formatted = await prettier.format(input, { ...options, filepath, parser: 'typescript' });
+            assert.deepEqual(jsxFormatRule.count(formatted, filepath), []);
+            assert.equal(await prettier.format(formatted, { ...options, filepath, parser: 'typescript' }), formatted);
+        }
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+const responsiveOptions = {
+    filepath: path.resolve(file),
+    parser: 'typescript',
+    printWidth: 120,
+    tabWidth: 4,
+    singleQuote: true,
+    plugins: [fileURLToPath(new URL('../../../../tools/check/prettier-plugin.mjs', import.meta.url))],
+};
+
+test('responsive triples and nested padding tuples fit the final document at 120 columns', async () => {
+    const input = `const preset = { p: [[4, 8], [4, 8], [4, 8]], gap: [4, 8, 12] };
+const view = <Flex p={[[4, 8], [4, 8], [4, 8]]} gap={[4, 8, 12]}>{content}</Flex>;`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.equal(formatted, `${input}\n`);
+    assert.deepEqual(jsxFormatRule.count(formatted, file, responsiveOptions), []);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('long responsive triples wrap, retain commas and remain stable', async () => {
+    const input = `const preset = { p: [['a deliberately long responsive value', 'another long responsive value'], ['a deliberately long responsive value', 'another long responsive value'], ['a deliberately long responsive value', 'another long responsive value']] };`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /p: \[\n/);
+    assert.match(formatted, /\['a deliberately long responsive value', 'another long responsive value'\],/);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+    const noComma = await prettier.format(input, { ...responsiveOptions, trailingComma: 'none' });
+    assert.doesNotMatch(noComma, /,\n\s*\]/);
+    assert.equal(await prettier.format(noComma, { ...responsiveOptions, trailingComma: 'none' }), noComma);
+});
+
+test('state maps and each state put properties on separate lines regardless of source layout', async () => {
+    const input = `const preset = { states: { hover: { opacity: 0.8, scale: 1.02 }, active: { opacity: 0.7, scale: 0.98 }, disabled: { opacity: 0.4, scale: 1 } } };
+const view = <Flex states={{ hover: { opacity: 0.8, scale: 1.02 } }} />;`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /states: \{\n\s+hover: \{\n\s+opacity: 0\.8,\n\s+scale: 1\.02,/);
+    assert.match(formatted, /active: \{\n\s+opacity: 0\.7,\n\s+scale: 0\.98,/);
+    assert.match(formatted, /disabled: \{\n\s+opacity: 0\.4,\n\s+scale: 1,/);
+    assert.match(formatted, /states=\{\{\n\s+hover: \{\n/);
+    assert.deepEqual(jsxFormatRule.count(formatted, file, responsiveOptions), []);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('responsive printing preserves comments and leaves expressions to the native printer', async () => {
+    const input = `const preset = { p: [[4, 8], /* tablet padding */ [4, 8], [4, 8]] };
+const logic = [() => { work(); return result; }, ready ? first : second, getValue()];`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /\/\* tablet padding \*\//);
+    assert.match(formatted, /work\(\);\n\s+return result;/);
+    assert.match(formatted, /ready \? first : second/);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});

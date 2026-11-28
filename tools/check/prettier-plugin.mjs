@@ -7,7 +7,27 @@ import { jsxFormatRule } from './rules/jsx-format.mjs';
 
 const baseParser = typescript.parsers.typescript;
 const basePrinter = estree.printers.estree;
-const { group, indent, softline } = builders;
+const { group, hardline, ifBreak, indent, join, line, softline } = builders;
+
+function simpleResponsiveValue(node) {
+  if (!node || node.comments?.length) return false;
+  if (node.type === 'Literal') return !node.regex && !node.bigint;
+  if (node.type === 'UnaryExpression') return ['+', '-'].includes(node.operator) && simpleResponsiveValue(node.argument);
+  return node.type === 'ArrayExpression' && node.elements.length > 0 && node.elements.every(simpleResponsiveValue);
+}
+
+function responsiveTriple(node) {
+  return node?.type === 'ArrayExpression' && node.elements.length === 3 && simpleResponsiveValue(node);
+}
+
+function stateObject(path) {
+  const node = path.getValue();
+  if (node?.type !== 'ObjectExpression' || !node.properties.length || node.comments?.length) return false;
+  let parent = path.getParentNode();
+  if (parent?.type === 'JSXExpressionContainer') parent = path.getParentNode(1);
+  const key = parent?.type === 'Property' && !parent.computed ? parent.key : parent?.type === 'JSXAttribute' ? parent.name : undefined;
+  return ['states', 'hover', 'active', 'disabled'].includes(key?.name ?? key?.value);
+}
 
 function attachSource(node, source, seen = new WeakSet()) {
   if (!node || typeof node !== 'object' || seen.has(node)) return;
@@ -62,6 +82,26 @@ export const printers = {
     ...basePrinter,
     print(path, options, print) {
       const node = path.getValue();
+      if (responsiveTriple(node)) {
+        // Native Prettier forces nested arrays to break. Literal responsive triples
+        // use an ordinary width-sensitive group, preserving nested tuple documents.
+        return group([
+          '[',
+          indent([softline, join([',', line], path.map(print, 'elements'))]),
+          options.trailingComma === 'none' ? '' : ifBreak(','),
+          softline,
+          ']',
+        ]);
+      }
+      if (stateObject(path)) {
+        return group([
+          '{',
+          indent([hardline, join([',', hardline], path.map(print, 'properties'))]),
+          options.trailingComma === 'none' ? '' : ',',
+          hardline,
+          '}',
+        ]);
+      }
       const compact = node?.type === 'JSXElement' && compactElement(node);
       if (compact) {
         const opening = path.call(print, 'openingElement');
