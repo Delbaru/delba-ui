@@ -125,6 +125,7 @@ export interface GridItemLayout {
     h?: ResponsiveValue<SizeValue>;
     w?: ResponsiveValue<SizeValue>;
     grow?: ResponsiveValue<number>;
+    alignSelf?: BoxLayoutProps['alignSelf'];
     aspectRatio?: AspectRatioProps['aspectRatio'];
 
     justifyContent?: ResponsiveValue<ItemJustifyContentKey>;

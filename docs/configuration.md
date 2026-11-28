@@ -33,12 +33,19 @@ export default withFrontend({}, { settings: delbaFrontendConfig });
 `'fluid'` масштабируется относительно `designWidth` с `scaleLimit` на desktop.
 Media, JS breakpoints, CSS RPX и image sizes используют эти настройки.
 
-Все адаптивные props и шесть полей каждой роли typography используют ровно
-`[desktop, mobile, tablet]`. `null` пропускает значение или CSS-декларацию в своей
+Адаптивный prop принимает скаляр для всех полос (`gap={8}`, `dir="column"`,
+`w="100%"`) или точную тройку `[desktop, mobile, tablet]`. Массивы сторон padding
+остаются явно вложенными в responsive-тройку: array-valued shorthand не считается
+скаляром. `null` внутри тройки пропускает значение или CSS-декларацию в своей
 полосе. Полоса без значения не получает desktop автоматически. Неадаптивный
 prop сохраняет собственный тип. Font family указывает на роль `fonts`, CSS
 стек публикуется как `--font-family-<role>`. Типографика использует отдельные
 `--type-<role>-<field>`, поэтому каждое поле может независимо пропустить полосу.
+
+Шесть полей каждой роли typography в config сохраняют отдельный строгий договор:
+только `[desktop, mobile, tablet]`. Публичные props и внутренние вычисленные значения
+используют единые `ResponsiveValue` и `resolveResponsive`; короткие массивы и
+`undefined` внутри тройки не поддерживаются. Схема typography/config не меняется.
 
 Числовые длины означают RPX без объекта-обёртки. Обычная геометрия кратна 4,
 верхнего лимита нет. Font size, letter spacing, толщина border и scrollbar,

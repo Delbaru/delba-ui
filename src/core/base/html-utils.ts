@@ -4,8 +4,8 @@
  */
 
 import type { CSSProperties } from 'react';
-import type { ResponsiveInput } from './responsive';
-import { resolveResponsiveInput } from './responsive';
+import type { ResponsiveValue } from './responsive';
+import { resolveResponsive } from './responsive';
 
 // ── HTML entity decoding ────────────────────────────────
 
@@ -61,9 +61,9 @@ type ClampStyle = CSSProperties & {
   '--text-rows-t'?: string;
 };
 
-export const buildClampStyle = (rows: ResponsiveInput<number> | undefined): ClampStyle => {
+export const buildClampStyle = (rows: ResponsiveValue<number> | undefined): ClampStyle => {
   if (rows === undefined) return {};
-  const [desktop, mobile, tablet] = resolveResponsiveInput(rows);
+  const [desktop, mobile, tablet] = resolveResponsive(rows);
   return {
     ...(normalizeRowsValue(desktop) ? { '--text-rows-d': normalizeRowsValue(desktop) } : null),
     ...(normalizeRowsValue(mobile) ? { '--text-rows-m': normalizeRowsValue(mobile) } : null),

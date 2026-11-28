@@ -3,6 +3,10 @@ import type { ButtonProps } from '../../components/Button/Button.types';
 import type { FlexProps } from '../../components/Flex/Flex.types';
 import type { WithRef } from '../base/with-ref';
 import type { NavigationOptions } from '../Navigation';
+import type { CollapseSettings } from '../../components/Collapse/CollapseWrap';
+
+/** Opening, browser-find and control ownership stay with Disclosure. */
+export type DisclosureCollapseOptions = Omit<CollapseSettings, 'ref' | 'onOpenChange' | 'onFound'>;
 
 export type DisclosureHeading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
@@ -33,6 +37,8 @@ type DisclosureSurface = Omit<FlexProps,
 };
 
 type DisclosureGroupProps = DisclosureSurface & {
+  /** Defaults for each panel; an item can override individual settings. */
+  collapse?: DisclosureCollapseOptions;
   /** Уровень заголовка над триггером. Пункт может переопределить его. */
   headingAs?: DisclosureHeading;
   /** Общий индикатор пунктов. Для отдельного пункта `null` скрывает индикатор. */
@@ -74,6 +80,7 @@ type DisclosureItemSurface = Omit<DisclosureSurface, 'animate'>;
 type DisclosurePanelOptions = WithRef<Omit<DisclosureItemSurface, 'children' | 'id' | 'role' | 'aria-labelledby'>, HTMLElement>;
 
 export interface DisclosureItemProps extends DisclosureItemSurface {
+  collapse?: DisclosureCollapseOptions;
   /** Стабильный уникальный ключ пункта внутри группы. */
   value: string;
   /** Содержимое и настройки нативной кнопки раскрытия. */

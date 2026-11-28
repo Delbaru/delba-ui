@@ -65,17 +65,19 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
     const dataError = explicitError ?? (bound ? field.error : undefined);
     const inputProps = bound
         ? {
-              ...nativeProps,
-              checked: Boolean(field.value),
-              disabled: nativeProps.disabled || field.disabled,
-              'aria-invalid': nativeProps['aria-invalid'] ?? Boolean(field.error),
-          }
+            ...nativeProps,
+            checked: Boolean(field.value),
+            disabled: nativeProps.disabled || field.disabled,
+            'aria-invalid': nativeProps['aria-invalid'] ?? Boolean(field.error),
+        }
         : nativeProps;
     const isDisabled = Boolean(inputProps.disabled);
     const [uncontrolledChecked, setUncontrolledChecked] = useState(
         Boolean(inputProps.defaultChecked),
     );
     const isChecked = inputProps.checked ?? uncontrolledChecked;
+    const [hovered, setHovered] = useState(false);
+    const [focused, setFocused] = useState(false);
     const isPassiveReadOnly =
         Boolean(inputProps.readOnly) &&
         !inputProps.onChange &&
@@ -92,7 +94,15 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
         linkState: isDisabled ? undefined : linkState,
         events: isDisabled
             ? undefined
-            : [{ handlers: { onMouseEnter, onMouseLeave, onClick, onFocus, onBlur } }],
+            : [{
+                handlers: {
+                    onMouseEnter: composeEventHandlers(onMouseEnter, () => setHovered(true)),
+                    onMouseLeave: composeEventHandlers(onMouseLeave, () => setHovered(false)),
+                    onClick,
+                    onFocus: composeEventHandlers(onFocus, () => setFocused(true)),
+                    onBlur: composeEventHandlers(onBlur, () => setFocused(false)),
+                },
+            }],
     });
     const inputRef = useRef<HTMLInputElement | null>(null);
     const setInputRef = useMergedRefs(inputRef, ref);
@@ -118,7 +128,8 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
             style: element.style,
             ...stateProps(
                 state,
-                isChecked && 'active',
+                (isChecked || indeterminate) && 'active',
+                indeterminate && 'mixed',
                 dataError && 'error',
                 isDisabled && 'disabled',
             ),
@@ -130,10 +141,14 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
             type: 'checkbox' as const,
             className: styles.Input,
             ...inputProps,
+            'aria-checked': indeterminate ? 'mixed' as const : inputProps['aria-checked'],
             onChange: composeEventHandlers(
                 inputProps.onChange,
                 (event) => {
-                    if (bound && !inputProps.readOnly) field.change(event.currentTarget.checked);
+                    if (
+                        bound &&
+                        !inputProps.readOnly
+                    ) field.change(event.currentTarget.checked);
                     else if (inputProps.checked === undefined)
                         setUncontrolledChecked(event.currentTarget.checked);
                 },
@@ -146,7 +161,19 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
             ? {
                   size: size ?? checkboxDefaults.size,
                   iconSize: iconSize ?? checkboxDefaults.iconSize,
-                  isChecked,
+                  isChecked: Boolean(isChecked || indeterminate),
+                  indeterminate,
+                  options: typeof indicator === 'object' ? indicator : undefined,
+                  state: stateProps(
+                      state,
+                      (isChecked || indeterminate) && 'active',
+                      (isChecked || indeterminate) && 'checked',
+                      indeterminate && 'mixed',
+                      !isDisabled && hovered && 'hover',
+                      !isDisabled && focused && 'focus',
+                      dataError && 'error',
+                      isDisabled && 'disabled',
+                  ).state,
               }
             : undefined,
     };

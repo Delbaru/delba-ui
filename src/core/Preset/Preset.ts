@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { normalizeComponentState, type ComponentStateValue } from '../component-state';
 import { TYPOGRAPHY_FIELDS, textToken } from '../base/typography';
+import { resolveResponsive } from '../base/responsive';
 import { resolveUtility, UTILITIES } from '../utilities/registry';
 import type { UtilityEntry } from '../utilities/keys';
 import {
@@ -46,16 +47,6 @@ function visualProps(value: Props): Props {
             ([name]) => visualUtility(name) || ordinaryProperty(name) || nativeVisual.has(name),
         ),
     );
-}
-
-function bands(value: unknown): readonly unknown[] {
-    if (!Array.isArray(value)) return [value, value, value];
-    if (value.length !== 3 || value.some((entry) => entry === undefined)) {
-        throw new Error(
-            'Preset responsive props require [desktop, mobile, tablet]; use null to skip',
-        );
-    }
-    return value;
 }
 
 function declarations(name: string, entry: unknown, band: Band): Declarations {
@@ -121,7 +112,7 @@ function visualDeclarations(props: Props, band: Band, index: number): Declaratio
             !ordinaryProperty(name)
         )
             continue;
-        const entry = bands(value)[index];
+        const entry = resolveResponsive(value)[index];
         for (const [property, formatted] of declarations(name, entry, band))
             result.set(property, formatted);
     }

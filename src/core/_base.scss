@@ -14,6 +14,10 @@
         -webkit-tap-highlight-color: transparent;
     }
 
+    :where([hidden]:not([hidden='until-found' i])) {
+        display: none !important;
+    }
+
     :where(html, body) {
         scrollbar-gutter: stable;
     }

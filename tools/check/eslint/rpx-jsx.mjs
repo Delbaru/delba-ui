@@ -2,7 +2,7 @@ import ts from 'typescript';
 
 // Resolve the actual component prop type, not the JSX spelling. This preserves
 // aliases, inherited props and mapped types such as Omit<FlexProps, ...>.
-const responsiveNames = new Set(['ResponsiveValue', 'ResponsiveInput', 'ResponsiveSpaceValue']);
+const responsiveNames = new Set(['ResponsiveValue', 'ResponsiveSpaceValue']);
 const responsiveSource = /[/\\]src[/\\]core[/\\](?:base[/\\]responsive|layout[/\\]space)\.(?:d\.)?ts$/;
 
 function responsiveSymbol(checker, symbol) {
@@ -55,18 +55,19 @@ export function responsiveJsxProperty(checker, attribute) {
   });
 }
 
-export function hasExplicitResponsiveTuple(expression) {
-  if (!expression) return false;
+export function hasResponsiveValue(expression) {
+  if (!expression) return true;
   if (['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression'].includes(expression.type))
-    return hasExplicitResponsiveTuple(expression.expression);
+    return hasResponsiveValue(expression.expression);
   if (expression.type === 'ConditionalExpression')
-    return hasExplicitResponsiveTuple(expression.consequent) && hasExplicitResponsiveTuple(expression.alternate);
-  return expression.type === 'ArrayExpression' && expression.elements.length === 3 &&
-    expression.elements.every(element => element && element.type !== 'SpreadElement');
+    return hasResponsiveValue(expression.consequent) && hasResponsiveValue(expression.alternate);
+  if (expression.type !== 'ArrayExpression') return true;
+  return expression.elements.length === 3 && expression.elements.every(element =>
+    element && element.type !== 'SpreadElement' && !(element.type === 'Identifier' && element.name === 'undefined'));
 }
 
 export const rpxJsxRule = {
-  meta: {type:'problem',schema:[],messages:{tuple:'Responsive DelbaUI prop {{prop}} expects an explicit three-value tuple.', types:'RPX validation requires TypeScript parser services.'}},
+  meta: {type:'problem',schema:[],messages:{value:'Responsive DelbaUI prop {{prop}} expects a scalar or [desktop, mobile, tablet]; use null to skip a band.', types:'RPX validation requires TypeScript parser services.'}},
   create(context) {
     const services = context.sourceCode.parserServices;
     const checker = services?.program?.getTypeChecker();
@@ -79,8 +80,8 @@ export const rpxJsxRule = {
         const attribute = services.esTreeNodeToTSNodeMap.get(node);
         if (!responsiveJsxProperty(checker, attribute)) return;
         const expression = node.value?.type === 'JSXExpressionContainer' ? node.value.expression : node.value;
-        if (!hasExplicitResponsiveTuple(expression))
-          context.report({node,messageId:'tuple',data:{prop:node.name.name}});
+        if (!hasResponsiveValue(expression))
+          context.report({node,messageId:'value',data:{prop:node.name.name}});
       },
     };
   },
@@ -102,19 +103,21 @@ export const jsxGroupingRule = {
 
 
 /** TypeScript-AST form shared by the UI checker; requires actual component prop metadata. */
-export function hasExplicitResponsiveTupleTs(expression) {
-    if (!expression) return false;
+export function hasResponsiveValueTs(expression) {
+    if (!expression) return true;
     if (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression) ||
         ts.isSatisfiesExpression(expression) || ts.isNonNullExpression(expression))
-        return hasExplicitResponsiveTupleTs(expression.expression);
+        return hasResponsiveValueTs(expression.expression);
     if (ts.isConditionalExpression(expression))
-        return hasExplicitResponsiveTupleTs(expression.whenTrue) && hasExplicitResponsiveTupleTs(expression.whenFalse);
-    return ts.isArrayLiteralExpression(expression) && expression.elements.length === 3 &&
-        expression.elements.every(element => !ts.isSpreadElement(element) && !ts.isOmittedExpression(element));
+        return hasResponsiveValueTs(expression.whenTrue) && hasResponsiveValueTs(expression.whenFalse);
+    if (!ts.isArrayLiteralExpression(expression)) return true;
+    return expression.elements.length === 3 && expression.elements.every(element =>
+        !ts.isSpreadElement(element) && !ts.isOmittedExpression(element) &&
+        !(ts.isIdentifier(element) && element.text === 'undefined'));
 }
 
-export const responsiveTupleRule = {
-    id: 'responsive-tuple',
+export const responsiveValueRule = {
+    id: 'responsive-value',
     docs: 'docs/architecture.md',
     check(source, { checker } = {}) {
         if (!checker) return [];
@@ -125,10 +128,10 @@ export const responsiveTupleRule = {
                     if (!ts.isJsxAttribute(attribute) || !responsiveJsxProperty(checker, attribute)) continue;
                     const value = attribute.initializer && ts.isJsxExpression(attribute.initializer)
                         ? attribute.initializer.expression : attribute.initializer;
-                    if (!hasExplicitResponsiveTupleTs(value)) {
+                    if (!hasResponsiveValueTs(value)) {
                         const { line, character } = source.getLineAndCharacterOfPosition(attribute.getStart(source));
                         issues.push({ line: line + 1, column: character + 1, severity: 'error',
-                            message: `Responsive DelbaUI prop ${attribute.name.getText(source)} expects an explicit three-value tuple.` });
+                            message: `Responsive DelbaUI prop ${attribute.name.getText(source)} expects a scalar or [desktop, mobile, tablet]; use null to skip a band.` });
                     }
                 }
             }

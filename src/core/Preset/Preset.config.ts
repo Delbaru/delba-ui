@@ -28,6 +28,7 @@ export const PRESET_STYLE_ONLY = [
 
 /** Visual configuration consumed by existing native multi-surface models, rather than CSS vars. */
 export const PRESET_NATIVE_VISUAL = [
+    'indicator',
     'style',
     'variant',
     'size',

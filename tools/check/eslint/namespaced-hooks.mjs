@@ -6,7 +6,8 @@
  */
 import { resolveImport } from './import-boundaries.mjs';
 const PUBLIC_MODULES = /^src\/crm\/client(?:\/os)?(?:\/index(?:\.[cm]?[jt]sx?)?)?$/;
-const FACTORIES = new Set(['useOs', 'createOs']);
+const PRIVATE_MODULES = /^src\/crm\/client\/os\/os(?:\.[cm]?[jt]sx?)?$/;
+const PRIVATE_FACTORIES = new Set(['createOs', 'useScopedOs']);
 const REACT_WRAPPERS = new Set(['memo', 'forwardRef']);
 const FUNCTION_TYPES = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const LOOP_TYPES = new Set(['ForStatement', 'ForInStatement', 'ForOfStatement', 'WhileStatement', 'DoWhileStatement']);
@@ -127,9 +128,14 @@ export const namespacedHooksRule = {
       const path = def.parent.source.value;
       if (path === '@delba/frontend' && def.node.type === 'ImportNamespaceSpecifier') return 'ui-module';
       if (path === '@delba/frontend' && def.node.type === 'ImportSpecifier' && (def.node.imported.name ?? def.node.imported.value) === 'ui') return 'namespace';
-      if (PUBLIC_MODULES.test(resolveImport(context.filename ?? context.getFilename(), path) ?? '')) {
+      const resolved = resolveImport(context.filename ?? context.getFilename(), path) ?? '';
+      if (PUBLIC_MODULES.test(resolved)) {
         if (def.node.type === 'ImportNamespaceSpecifier') return 'module';
-        if (def.node.type === 'ImportSpecifier' && FACTORIES.has(def.node.imported.name ?? def.node.imported.value)) return 'factory';
+        if (def.node.type === 'ImportSpecifier' && (def.node.imported.name ?? def.node.imported.value) === 'os') return 'os';
+      }
+      if (PRIVATE_MODULES.test(resolved)) {
+        if (def.node.type === 'ImportNamespaceSpecifier') return 'private-module';
+        if (def.node.type === 'ImportSpecifier' && PRIVATE_FACTORIES.has(def.node.imported.name ?? def.node.imported.value)) return 'factory';
       }
       if (path === 'react') {
         if (def.node.type === 'ImportNamespaceSpecifier' || def.node.type === 'ImportDefaultSpecifier') return 'react-module';
@@ -139,7 +145,8 @@ export const namespacedHooksRule = {
     }
 
     function propertyOrigin(base, name) {
-      if (base === 'module') return FACTORIES.has(name) ? 'factory' : 'other';
+      if (base === 'module') return name === 'os' ? 'os' : 'other';
+      if (base === 'private-module') return PRIVATE_FACTORIES.has(name) ? 'factory' : 'other';
       if (base === 'react-module') return REACT_WRAPPERS.has(name) ? 'react-wrapper' : 'other';
       if (base === 'ui-module') return name === 'ui' ? 'namespace' : 'other';
       if (base === 'os' || base === 'namespace') return /^use(?:[A-Z0-9]\w*)?$/.test(name) ? 'hook' : 'namespace';

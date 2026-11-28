@@ -21,7 +21,7 @@ import { BOX_LAYOUT_KEYS } from '../../src/core/layout/box';
 import { entryKey, type UtilityEntry } from '../../src/core/utilities/keys';
 import { resolveUtility, type Utility } from '../../src/core/utilities/registry';
 import { domainRules, exactRules, looseRules, type UtilityRule } from '../../src/core/utilities/rules';
-import type { ResponsiveUtilityValue } from '../../src/core/utilities/classes';
+import type { ResponsiveValue } from '../../src/core/base/responsive';
 
 export interface Source {
   readonly file: string;
@@ -692,7 +692,7 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
             };
             checkGrid(value);
           }
-          if (direct && !hasUnknown(value)) rules.push(...exactRules(utility, value as ResponsiveUtilityValue));
+          if (direct && !hasUnknown(value)) rules.push(...exactRules(utility, value as ResponsiveValue<UtilityEntry>));
           else for (const entry of looseEntries(utility, value)) rules.push(...looseRules(utility, entry));
         }
       }

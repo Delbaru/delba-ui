@@ -3,7 +3,7 @@
 import { UI_MESSAGES, formatUiMessage } from '../../core/base/messages';
 
 import { Children, isValidElement, useId, useLayoutEffect, useMemo, useRef } from 'react';
-import { composeEventHandlers, createLayoutClasses, cx, resolveResponsiveInput, useMergedRefs, type ResponsiveValue, type WithRef } from '#core';
+import { composeEventHandlers, createLayoutClasses, cx, resolveResponsive, useMergedRefs, type ResponsiveValue, type WithRef } from '#core';
 import { useMotionTime } from '../../hooks/useMotionTime';
 import { createNativeCarousel, type NativeCarouselOptions } from './engine';
 import { useCarouselController, useCarouselSnapshot } from './useCarouselController';
@@ -74,7 +74,7 @@ export function useNativeCarousel({
         return () => { driver.destroy(); engine.current = null; };
     }, [controller]);
     const rootRef = useMergedRefs(root, ref);
-    const perView = resolveResponsiveInput(slidesPerView).map(value => value == null ? null : String(value).replace('.', '-'));
+    const perView = resolveResponsive(slidesPerView).map(value => value == null ? null : String(value).replace('.', '-'));
     return {
         root: {
             ...props,

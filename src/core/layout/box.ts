@@ -10,13 +10,14 @@ import {
     type BorderStyleProps,
     type GrowProps,
     type ShrinkProps,
+    type AlignSelfProps,
     type LayoutSpaceProps,
     type RadiusPropsShort,
     type SizePropsShort,
     type PositionProps,
     type VisibilityProps,
 } from '../base/shared-props';
-import { resolveResponsiveInput, type ResponsiveValue } from '../base/responsive';
+import { resolveResponsive, type ResponsiveValue } from '../base/responsive';
 import type { ClassBuilder } from './layout-classes';
 
 /** Пропсы «коробки», которые одинаково понимает корень любого компонента. */
@@ -28,6 +29,7 @@ export interface BoxLayoutProps
         AspectRatioProps,
         GrowProps,
         ShrinkProps,
+        AlignSelfProps,
         PositionProps,
         VisibilityProps,
         TypographyProps,
@@ -89,6 +91,7 @@ export const BOX_LAYOUT_KEYS = [
     'aspectRatio',
     'grow',
     'shrink',
+    'alignSelf',
     'position',
     'top',
     'bottom',
@@ -124,7 +127,7 @@ export function splitBoxLayout<P extends BoxLayoutProps>(
 
 /** Классы утилит корня из пропсов коробки. Не заданный проп ничего не добавляет. */
 export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
-    const hidden = box.hide === undefined ? undefined : resolveResponsiveInput(box.hide);
+    const hidden = box.hide === undefined ? undefined : resolveResponsive(box.hide);
     return [
         ...layoutSpaceClasses(c, box),
         ...typographyClasses(c, box),
@@ -135,6 +138,7 @@ export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
         ...c.value('ratio', box.aspectRatio),
         ...c.value('grow', box.grow),
         ...c.value('shrink', box.shrink),
+        ...c.value('alignSelf', box.alignSelf),
         ...c.value('position', box.position),
         ...c.value('top', box.top),
         ...c.value('bottom', box.bottom),

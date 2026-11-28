@@ -32,7 +32,7 @@ test('letter spacing accepts font-relative lengths and preserves numeric rpx val
 
 test('одинаковое значение на всех брейкпоинтах — один базовый класс', () => {
   assert.deepEqual(utilityClasses(u('gap'), [8, 8, 8]), ['gap_8']);
-  assert.throws(() => utilityClasses(u('gap'), [8]), /three/);
+  assert.throws(() => utilityClasses(u('gap'), [8] as never), /desktop/);
   assert.deepEqual(utilityClasses(u('gap'), 8), ['gap_8']);
 });
 
@@ -43,7 +43,7 @@ test('одинаковые mobile и tablet — один класс «ниже 1
 
 test('разные брейкпоинты — база desktop и точечные переопределения', () => {
   assert.deepEqual(utilityClasses(u('columns'), [4, 1, 2]), ['columns_4', 'm_columns_1', 't_columns_2']);
-  assert.throws(() => utilityClasses(u('gap'), [24, 12]), /three/);
+  assert.throws(() => utilityClasses(u('gap'), [24, 12] as never), /desktop/);
   assert.deepEqual(utilityClasses(u('gap'), [24, 24, 12]), ['gap_24', 't_gap_12']);
 });
 
@@ -53,8 +53,8 @@ test('null — пропуск брейкпоинта: базы нет, толь�
   assert.deepEqual(utilityClasses(u('p'), [8, null, 0]), ['d_p_8', 't_p_0']);
 });
 
-test('шорткат отступа: голые четыре значения — одно значение на все брейкпоинты', () => {
-  assert.deepEqual(utilityClasses(u('p'), [16, 40, 16, 40]), ['p_16_40_16_40']);
+test('шорткат сторон задаётся внутри явной responsive-тройки', () => {
+  assert.throws(() => utilityClasses(u('p'), [16, 40, 16, 40] as never), /desktop/);
   assert.deepEqual(utilityClasses(u('p'), [[16, 40], 24, [8, 24]]), ['p_16_40_16_40', 'm_p_24', 't_p_8_24_8_24']);
   assert.deepEqual(utilityClasses(u('p'), [[8, 8, 8, 8], [8, 8, 8, 8], [8, 8, 8, 8]]), ['p_8']);
 });
@@ -101,7 +101,7 @@ test('пробелы у скобок и запятых ключ не меняю�
 test('значение не своего типа класса не даёт', () => {
   assert.deepEqual(utilityClasses(u('columns'), 'wide' as unknown as number), []);
   assert.deepEqual(utilityClasses(u('dir'), 'diagonal'), []);
-  assert.throws(() => utilityClasses(u('w'), [16, 40]), /three/);
+  assert.throws(() => utilityClasses(u('w'), [16, 40] as never), /desktop/);
 });
 
 test('синонимы пропов ведут к тем же утилитам, атрибуты HTML — нет', () => {
@@ -127,9 +127,11 @@ test('таблица: полное свойство после шортката,
 test('explicit responsive triples preserve utility classes and CSS declarations', () => {
   const sides: [number, number, number, number] = [4, 8, 12, 16];
   const padding = u('p');
-  const shorthand = [sides, sides, sides];
-  assert.deepEqual(utilityClasses(padding, sides), utilityClasses(padding, shorthand));
-  assert.deepEqual(exactRules(padding, sides), exactRules(padding, shorthand));
+  const shorthand = [sides, sides, sides] as const;
+  assert.deepEqual(utilityClasses(padding, shorthand), ['p_4_8_12_16']);
+  assert.deepEqual(exactRules(padding, shorthand).map(rule => rule.className), ['p_4_8_12_16']);
+  assert.throws(() => utilityClasses(padding, sides as never), /desktop/);
+  assert.throws(() => exactRules(padding, sides as never), /desktop/);
 
   const inputs: Array<readonly [number | null, number | null, number | null]> = [[0, 0, 0], [24, 12, 24], [8, null, 0]];
   for (const input of inputs) {

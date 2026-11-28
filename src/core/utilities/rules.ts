@@ -1,4 +1,5 @@
-import { slotClassName, utilitySlots, type ResponsiveUtilityValue } from './classes';
+import { slotClassName, utilitySlots } from './classes';
+import type { ResponsiveValue } from '../base/responsive';
 import { escapeClassName, type UtilityEntry } from './keys';
 import { BREAKPOINTS, MEDIA, UTILITIES, textDomain, type Breakpoint, type Utility } from './registry';
 
@@ -21,7 +22,7 @@ const rule = (utility: Utility, breakpoint: Breakpoint | null, entry: UtilityEnt
 };
 
 /** Ровно те классы, которые рантайм выдаст на это значение пропа. */
-export function exactRules(utility: Utility, value: ResponsiveUtilityValue): UtilityRule[] {
+export function exactRules(utility: Utility, value: ResponsiveValue<UtilityEntry>): UtilityRule[] {
   return utilitySlots(utility, value).flatMap((slot) => rule(utility, slot.breakpoint, slot.entry) ?? []);
 }
 

@@ -71,6 +71,12 @@ Frontend подписи выводит Text; библиотека не импо�
 | ScrollArea | Ограниченный по размеру viewport с `axis`, `fade` и `scrollbar`. Ref указывает на сам viewport. Неподвижные части располагаются снаружи. |
 | ScrollbarActivity | Добавляет наблюдение активности на имеющейся scroll-поверхности без DOM-обёртки. |
 
+`alignSelf={['start', 'center', null]}` задаёт положение самой коробки в flex/grid
+родителе. Поддержаны `auto`, `stretch`, `center`, `start`, `end`, `baseline`,
+`flex_start`, `flex_end`; последние проецируются в `flex-start`/`flex-end`.
+Это общий root prop, включая Checkbox и поле вместе с подписью/подсказкой,
+а не выравнивание его control surface. Доступен в presets/states и Grid `items`.
+
 Нейтральный контейнер после удаления Box — `Flex` с
 `display={['block', 'block', 'block']}`. Прокрутка по оси `x` или `y`
 задаётся через `ui.scroll` на том же DOM-узле. Ограничь viewport через layout props или размеры
@@ -164,6 +170,22 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | ChoiceButtons | Короткий видимый набор вариантов. |
 | SwitchButton | Переключатель boolean с нативным состоянием поля. |
 | PhoneField | Номер и страна. Callback получает структурированные сведения о номере. Также из `@delba/frontend/phone-field`. |
+
+Checkbox сохраняет native input/ref/name/form, checked/defaultChecked и Form binding.
+`indicator={false}` скрывает только декоративную коробку. `indicator={{ box, icon }}`
+принимает visual `Preset<FlexProps>`/`Preset<IconProps>`; тот же объект можно задать
+в `CheckboxPresets`. События, source глифа и ref в visual slots не входят.
+Native Checkbox рисует check либо mixed mark, обслуживает focus ring и передаёт
+box состояния `hover`, `focus`, `active`, `checked`, `mixed`, `error`, `disabled`.
+`checked` передаётся также для mixed и сохраняет оформление при disabled;
+обычный `active` в общем Preset подавляется при disabled. `indeterminate` задаёт
+native property и `aria-checked="mixed"`, не изменяя native submitted checked value.
+
+Select `onChange` получает `T | null` или `T[]` по ветке `multiple`, не ChangeEvent.
+Публичный `SelectRenderValuePayload<T>` для `renderValue` содержит `selectedOption`,
+`selectedOptions`, `multiple`, `placeholder`, `hasSelectedValue`. `name` связывается
+с Form и hidden entries владельцем Select; повторять Form binding в адаптере не нужно.
+Ref остаётся ref корня Select, не HTMLSelectElement.
 
 ### Длительность с собственной разметкой
 
@@ -337,6 +359,20 @@ export function OrderStatus({ status }: { status: string }) {
 раскладку, атрибуты и ref панели. Disclosure связывает триггер и панель через
 ARIA, управляет клавиатурой и пропускает disabled пункты. `indicator={null}`
 скрывает общий индикатор.
+
+Группа и отдельный пункт принимают `collapse?: DisclosureCollapseOptions`.
+Настройки группы наследуются пунктами, пункт переопределяет отдельные поля.
+`collapse={{ animated: false, fade: false }}` раскрывает сразу, сохраняя общий
+collapse lifecycle, hidden/inert и связь ARIA. `animated` также доступен обычным
+`collapse` props и `ui.collapse.use`; `false` отменяет только предыдущий ход
+этого collapse. `open`, control ref и browser-find принадлежат Disclosure;
+прикладной код не дублирует expanded/id/ARIA панели. По умолчанию анимация сохранена.
+
+ActionInvocationProvider владеет собственным admission pool. Одинаковые
+`admissionKey` внутри одной provider scope/identity разделяют pending до settlement,
+включая unmount вызывающего контрола. Разные provider instances изолированы даже
+при одинаковом `scopeKey`; standalone hooks имеют собственные pools. Session epoch,
+identity и mounted guards по-прежнему подавляют устаревшую доставку callbacks/errors.
 
 ```tsx
 import { Accordion } from '@delba/frontend';

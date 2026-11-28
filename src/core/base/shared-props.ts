@@ -21,9 +21,6 @@ export interface LayoutSpaceProps {
     ml?: ResponsiveValue<SpaceValue>;
 }
 
-/** @deprecated Use LayoutSpaceProps. Kept as a compatibility alias while consumers migrate. */
-export type NumericSpaceProps = LayoutSpaceProps;
-
 /** Canonical size props. */
 export interface SizePropsShort {
     w?: ResponsiveValue<SizeValue>;
@@ -88,6 +85,21 @@ export interface ShrinkProps {
     shrink?: ResponsiveValue<number>;
 }
 
+/** Position of this item within its flex/grid parent. */
+export type AlignSelfValue =
+    | 'auto'
+    | 'stretch'
+    | 'center'
+    | 'flex_start'
+    | 'flex_end'
+    | 'start'
+    | 'end'
+    | 'baseline';
+
+export interface AlignSelfProps {
+    alignSelf?: ResponsiveValue<AlignSelfValue>;
+}
+
 /** Положение коробки: числа смещения измеряются в дизайн-пикселях, строки — в CSS-единицах. */
 export interface PositionProps {
     /** Способ позиционирования на каждой полосе ширины. */
@@ -121,9 +133,6 @@ export const layoutSpaceClasses = (c: ClassBuilder, s: LayoutSpaceProps): string
     ...c.value('mb', s.mb),
     ...c.value('ml', s.ml),
 ];
-
-/** @deprecated Use layoutSpaceClasses. Kept as a compatibility alias while consumers migrate. */
-export const numericSpaceClasses = layoutSpaceClasses;
 
 export const sizeClasses = (c: ClassBuilder, s: SizeInput): string[] => [
     ...c.value('w', s.w),
@@ -172,17 +181,13 @@ export interface TypographyProps {
 
 /** Native presentation handled by the preset runtime without generated utilities. */
 export interface VisualProps {
-    opacity?: number | ResponsiveValue<number>;
-    cursor?: CSSProperties['cursor'] | ResponsiveValue<NonNullable<CSSProperties['cursor']>>;
-    overflow?: CSSProperties['overflow'] | ResponsiveValue<NonNullable<CSSProperties['overflow']>>;
-    overflowX?:
-        | CSSProperties['overflowX']
-        | ResponsiveValue<NonNullable<CSSProperties['overflowX']>>;
-    overflowY?:
-        | CSSProperties['overflowY']
-        | ResponsiveValue<NonNullable<CSSProperties['overflowY']>>;
-    zIndex?: number | ResponsiveValue<number>;
-    boxShadow?: string | ResponsiveValue<string>;
+    opacity?: ResponsiveValue<number>;
+    cursor?: ResponsiveValue<NonNullable<CSSProperties['cursor']>>;
+    overflow?: ResponsiveValue<NonNullable<CSSProperties['overflow']>>;
+    overflowX?: ResponsiveValue<NonNullable<CSSProperties['overflowX']>>;
+    overflowY?: ResponsiveValue<NonNullable<CSSProperties['overflowY']>>;
+    zIndex?: ResponsiveValue<number>;
+    boxShadow?: ResponsiveValue<string>;
 }
 
 export const typographyClasses = (c: ClassBuilder, props: TypographyProps): string[] => [

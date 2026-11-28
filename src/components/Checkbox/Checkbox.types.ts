@@ -3,6 +3,14 @@ import type React from 'react';
 import type { CSSProperties } from 'react';
 import type { BoxLayoutProps, ComponentStateValue, ResponsiveValue, StateLinkInput } from '#core';
 import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { FlexProps } from '../Flex';
+import type { IconProps } from '../Icon';
+
+/** Visual slots only; the native checkbox owns both glyphs and input behavior. */
+export interface CheckboxIndicatorOptions {
+    box?: Preset<FlexProps>;
+    icon?: Preset<IconProps>;
+}
 
 export interface CheckboxProps
     extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>,
@@ -14,7 +22,7 @@ export interface CheckboxProps
     /** Motion on the label containing the native input. */
     animate?: MotionChannels;
     /** Show the decorative checkbox; the native input and label are preserved. */
-    indicator?: boolean;
+    indicator?: boolean | CheckboxIndicatorOptions;
     style?: CSSProperties;
     children?: React.ReactNode;
     indeterminate?: boolean;

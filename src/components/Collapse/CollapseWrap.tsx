@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 
 import styles from '../../core/Collapse/Collapse.module.scss';
 
-import { cx, resolveResponsiveInput, useMergedRefs, type ResponsiveValue, type Transition } from '#core';
+import { cx, resolveResponsive, useMergedRefs, type ResponsiveValue, type Transition } from '#core';
 import { useCollapseMotion, type CollapseHandle } from '../../hooks/useCollapseMotion';
 import { useCollapseControls, type CollapseControls } from '../../hooks/useCollapseControls';
 
@@ -23,6 +23,7 @@ export interface CollapseWrapProps {
     gap?: ResponsiveValue<number>;
     gapSide?: 'start' | 'end';
     fade?: boolean;
+    animated?: boolean;
     overflowVisibleWhenOpen?: boolean;
     appear?: boolean;
     clip?: boolean;
@@ -38,6 +39,8 @@ export interface CollapseWrapProps {
 
 /** Общий короткий договор для сворачивания целого компонента. */
 export interface CollapseSettings {
+    /** Set false to settle immediately while retaining collapse focus/hidden behavior. */
+    animated?: boolean;
     /** Команды show/hide/toggle; DOM ref компонента остаётся отдельным. */
     ref?: React.Ref<CollapseControls> | React.Ref<CollapseHandle>;
     /** Запрос изменения состояния. В управляемом режиме владелец должен принять его через open. */
@@ -86,6 +89,7 @@ export function CollapseWrap({
     gap,
     gapSide = 'start',
     fade,
+    animated,
     overflowVisibleWhenOpen,
     appear,
     clip,
@@ -105,6 +109,7 @@ export function CollapseWrap({
         appear,
         sizeOnInner: clip === true || axis === 'column',
         fade,
+        animated,
         keepMounted,
         onEnd,
         onTransition: (transition) => {
@@ -121,7 +126,8 @@ export function CollapseWrap({
     });
     const untilFound = useSyncExternalStore(noSubscribe, supportsUntilFound, () => false);
     const onFoundRef = useRef(onFound);
-    const concealed = keepMounted === true && !mounted;
+    const concealed = keepMounted === true &&
+        !mounted;
 
     const controlsRef = useMergedRefs<CollapseHandle>(handleRef, ref);
     useImperativeHandle(controlsRef, () => state.controls, [state.controls]);
@@ -132,14 +138,21 @@ export function CollapseWrap({
 
     useEffect(() => {
         const node = wrapRef.current;
-        if (!node || !keepMounted || !untilFound) return;
+        if (
+            !node ||
+            !keepMounted ||
+            !untilFound
+        ) return;
         if (concealed) node.setAttribute('hidden', 'until-found');
         else node.removeAttribute('hidden');
     }, [wrapRef, keepMounted, untilFound, concealed]);
 
     useEffect(() => {
         const node = wrapRef.current;
-        if (!node || !keepMounted) return undefined;
+        if (
+            !node ||
+            !keepMounted
+        ) return undefined;
         const onBeforeMatch = () => {
             node.setAttribute('data-instant', '');
             // Браузер прокручивает сразу после события: принять состояние и обновить DOM должен React.
@@ -151,7 +164,10 @@ export function CollapseWrap({
                 node.removeAttribute('data-instant');
                 // beforematch не отменяем: браузер снимет hidden после обработчика даже при отказе владельца.
                 queueMicrotask(() => {
-                    if (wrapRef.current === node && !state.controls.open) node.setAttribute('hidden', untilFound ? 'until-found' : '');
+                    if (
+                        wrapRef.current === node &&
+                        !state.controls.open
+                    ) node.setAttribute('hidden', untilFound ? 'until-found' : '');
                 });
             }
         };
@@ -161,16 +177,23 @@ export function CollapseWrap({
 
     useEffect(() => {
         const node = wrapRef.current;
-        if (!node || !visualOpen || !node.hasAttribute('data-instant')) return;
+        if (
+            !node ||
+            !visualOpen ||
+            !node.hasAttribute('data-instant')
+        ) return;
         node.removeAttribute('data-instant');
     }, [wrapRef, visualOpen]);
 
-    if (!mounted && !keepMounted) return null;
+    if (
+        !mounted &&
+        !keepMounted
+    ) return null;
 
     // Зазор движок меряет у CSS; для разных брейкпоинтов JS не дублирует измерение.
     const collapseStyle: Record<string, string> = {};
     if (gap != null) {
-        const [gapD, gapM, gapT] = resolveResponsiveInput(gap);
+        const [gapD, gapM, gapT] = resolveResponsive(gap);
         if (gapD != null) collapseStyle['--collapse-gap-d'] = `calc(${gapD} * var(--rpx))`;
         if (gapM != null) collapseStyle['--collapse-gap-m'] = `calc(${gapM} * var(--rpx))`;
         if (gapT != null) collapseStyle['--collapse-gap-t'] = `calc(${gapT} * var(--rpx))`;

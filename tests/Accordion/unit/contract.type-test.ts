@@ -17,6 +17,20 @@ const item = {
 
 const multiple = { multiple: true, value: ['delivery', 'payment'] } as const satisfies AccordionProps;
 const controlledClosed: AccordionProps = { value: null };
+const instant: AccordionProps = {
+  collapse: {
+    animated: false,
+    fade: false,
+  },
+};
+const instantItem: AccordionItemProps = {
+  ...item,
+  collapse: {
+    animated: false,
+  },
+};
+// @ts-expect-error Disclosure retains open ownership.
+const customPanelOpen: AccordionItemProps = { ...item, collapse: { open: true } };
 const compoundItem = createElement(Accordion.Item, item);
 
 // @ts-expect-error The trigger has an explicit content field.
@@ -32,4 +46,7 @@ const shortTuple: AccordionItemProps = { ...item, trigger: { ...item.trigger, w:
 // @ts-expect-error Multiple groups receive a list of opened keys.
 const scalarMultiple: AccordionProps = { multiple: true, value: 'delivery' };
 
-void [multiple, controlledClosed, compoundItem, bareTrigger, legacySettings, triggerAria, panelId, shortTuple, scalarMultiple];
+void [
+  instant, instantItem, customPanelOpen, multiple, controlledClosed, compoundItem,
+  bareTrigger, legacySettings, triggerAria, panelId, shortTuple, scalarMultiple,
+];

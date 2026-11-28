@@ -327,7 +327,8 @@ test('responsive triples and nested padding tuples fit the final document at 120
     const input = `const preset = { p: [[4, 8], [4, 8], [4, 8]], gap: [4, 8, 12] };
 const view = <Flex p={[[4, 8], [4, 8], [4, 8]]} gap={[4, 8, 12]}>{content}</Flex>;`;
     const formatted = await prettier.format(input, responsiveOptions);
-    assert.equal(formatted, `${input}\n`);
+    assert.match(formatted, /const preset = \{\n\s+p: \[\[4, 8\], \[4, 8\], \[4, 8\]\],\n\s+gap: \[4, 8, 12\],\n\};/);
+    assert.match(formatted, /const view = <Flex p=\{\[\[4, 8\], \[4, 8\], \[4, 8\]\]\} gap=\{\[4, 8, 12\]\}>\{content\}<\/Flex>;/);
     assert.deepEqual(jsxFormatRule.count(formatted, file, responsiveOptions), []);
     assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
 });
@@ -362,5 +363,132 @@ const logic = [() => { work(); return result; }, ready ? first : second, getValu
     assert.match(formatted, /\/\* tablet padding \*\//);
     assert.match(formatted, /work\(\);\n\s+return result;/);
     assert.match(formatted, /ready \? first : second/);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('named authoring objects include TS wrappers, fields, assignments and nested slots', async () => {
+    const input = `const tones = { normal: { p: [[4, 8], [4, 8], [4, 8]], states: { warning: { opacity: 0.5, cursor: 'help' } } } } as const satisfies Record<string, unknown>;
+const config: Config = ({ slots: [{ button: { color: 'red', size: 4 } }], empty: {} } satisfies Config)!;
+class Theme { config = { normal: { color: 'red', size: 4 } }; }
+theme.config = { normal: { color: 'blue', size: 8 } };`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /const tones = \{\n\s+normal: \{\n\s+p: \[\[4, 8\], \[4, 8\], \[4, 8\]\],/);
+    assert.match(formatted, /warning: \{\n\s+opacity: 0\.5,\n\s+cursor: 'help',/);
+    assert.match(formatted, /button: \{\n\s+color: 'red',\n\s+size: 4,/);
+    assert.match(formatted, /empty: \{\}/);
+    assert.match(formatted, /config = \{\n\s+normal: \{\n\s+color: 'red',/);
+    assert.match(formatted, /theme\.config = \{\n\s+normal: \{\n\s+color: 'blue',/);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('native comments, spreads and comma policy survive multiline config printing', async () => {
+    const input = `const presets = { /* config comment */ ...base, // preserve spread
+normal: { /* state comment */ color: 'red', /* property comment */ p: [[4, 8], /* tablet */ [4, 8], [4, 8]] }, // normal comment
+empty: { /* dangling comment */ } };`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    for (const comment of ['config comment', 'preserve spread', 'state comment', 'property comment', 'tablet', 'normal comment', 'dangling comment']) {
+        assert.equal(formatted.split(comment).length - 1, 1);
+    }
+    assert.match(formatted, /\.\.\.base,/);
+    assert.match(formatted, /normal: \{\n/);
+    assert.match(formatted, /color: 'red',/);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+    const withoutCommas = await prettier.format(input, { ...responsiveOptions, trailingComma: 'none' });
+    assert.doesNotMatch(withoutCommas, /,\n\s*\}/);
+    assert.equal(await prettier.format(withoutCommas, { ...responsiveOptions, trailingComma: 'none' }), withoutCommas);
+});
+
+test('JSX configuration descendants expand without changing ordinary data, callbacks or compact children', async () => {
+    const input = `const view = <Flex ui={{ form: { scope: 'editor', ready: true } }} preset={{ states: { custom: { opacity: 0.5, cursor: 'help' } } }} collapse={{ open: true, fade: false }}>{label}</Flex>;
+const data = <Other data={{ x: 1, y: 2 }}>{title}</Other>;
+const config = { render: () => ({ x: 1, y: 2 }), make() { return { x: 3, y: 4 }; }, value: build({ x: 5, y: 6 }) };`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /ui=\{\{\n\s+form: \{\n\s+scope: 'editor',\n\s+ready: true,/);
+    assert.match(formatted, /custom: \{\n\s+opacity: 0\.5,\n\s+cursor: 'help',/);
+    assert.match(formatted, /collapse=\{\{\n\s+open: true,\n\s+fade: false,/);
+    assert.match(formatted, /<Other data=\{\{ x: 1, y: 2 \}\}>\{title\}<\/Other>/);
+    assert.match(formatted, /render: \(\) => \(\{ x: 1, y: 2 \}\)/);
+    assert.match(formatted, /return \{ x: 3, y: 4 \};/);
+    assert.match(formatted, /build\(\{ x: 5, y: 6 \}\)/);
+    assert.deepEqual(jsxFormatRule.count(formatted, file, responsiveOptions), []);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('tuple width uses the actual document indentation at 119, 120 and 121 columns', async () => {
+    const padding = 'p'.repeat(27);
+    const input = `const config = { value: [['${padding}', 8], ['${padding}', 8], ['${padding}', 8]] };`;
+    for (const printWidth of [119, 120, 121]) {
+        const options = { ...responsiveOptions, printWidth };
+        const formatted = await prettier.format(input, options);
+        const valueLine = formatted.split('\n').find((text) => text.trimStart().startsWith('value:'));
+        assert.ok(valueLine);
+        // 4-space indent + "value: " + nested triple + comma occupies 120 columns.
+        if (printWidth < 120) assert.equal(valueLine.trim(), 'value: [');
+        else assert.match(valueLine, /value: \[\[/);
+        assert.equal(await prettier.format(formatted, options), formatted);
+    }
+});
+
+test('boolean guards break clauses while native operands, mixed precedence and comments survive', async () => {
+    const input = `function run(a, b, c) {
+if (a && /* middle clause */ (b || c)) return check(a, b);
+while (a && b) break;
+do { a = false; } while (a || b);
+for (; a && b; ) break;
+return a && b ? 'yes' : 'no';
+}
+const disabled: boolean = pending || locked;
+const ready = count > 0 && !failed && Boolean(owner);`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /if \(\n\s+a &&/);
+    assert.match(formatted, /b \|\|\n\s+c/);
+    assert.match(formatted, /while \(\n\s+a &&\n\s+b\n/);
+    assert.match(formatted, /a \|\|\n\s+b/);
+    assert.match(formatted, /for \(\n\s*;\n\s+a &&\n\s+b/);
+    assert.match(formatted, /pending \|\|\n\s+locked/);
+    assert.match(formatted, /count > 0 &&\n\s+!failed &&\n\s+Boolean\(owner\)/);
+    assert.match(formatted, /return check\(a, b\);/);
+    assert.equal(formatted.split('middle clause').length - 1, 1);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('boolean layout preserves short circuit evaluation and native comment ownership', async () => {
+    const input = `function scenario(a, b, c) {
+const trace = [];
+const read = value => { trace.push(value); return value; };
+if (read(a) && // guard line
+(read(b) || /* fallback */ read(c))) trace.push('chosen');
+return trace;
+}`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    const evaluate = (source: string) => new Function(`${source}; return scenario;`)() as (...args: boolean[]) => unknown[];
+    const before = evaluate(input);
+    const after = evaluate(formatted);
+    for (const flags of [[false, false, true], [true, true, false], [true, false, true], [true, false, false]]) {
+        assert.deepEqual(after(...flags), before(...flags));
+    }
+    assert.equal(formatted.split('fallback').length - 1, 1);
+    assert.equal(formatted.split('guard line').length - 1, 1);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('guard operand documents preserve compact calls and literal JSX text', async () => {
+    const input = `function verify(ready) {
+if (check({ x: 1, y: 2 }, [1, 2, 3]) && ready) return true;
+if (ready && <span>&&</span>) return false;
+}`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.match(formatted, /check\(\{ x: 1, y: 2 \}, \[1, 2, 3\]\) &&\n\s+ready/);
+    assert.match(formatted, /ready &&\n\s+<span>&&<\/span>/);
+    assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
+});
+
+test('fallback values, state tokens and JSX short circuit are not classified as boolean guards', async () => {
+    const input = `const fallback = value ?? defaultValue;
+const state = disabled && 'disabled';
+const label = ready && <Text>{title}</Text>;
+const result = getValue(a && b);`;
+    const formatted = await prettier.format(input, responsiveOptions);
+    assert.equal(formatted, `${input}\n`);
     assert.equal(await prettier.format(formatted, responsiveOptions), formatted);
 });

@@ -1,5 +1,6 @@
 {
   "singleQuote": true,
+  "singleAttributePerLine": true,
   "printWidth": 100,
   "tabWidth": 4,
   "plugins": ["./tools/check/prettier-plugin.mjs"],

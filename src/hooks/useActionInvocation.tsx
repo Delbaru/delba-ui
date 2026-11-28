@@ -15,6 +15,7 @@ export type ActionFailureHandler = (error: unknown, context: ActionFailureContex
 export type ActionCancellationPredicate = (error: unknown) => boolean;
 
 interface ActionInvocationServices {
+  admission: ReturnType<typeof createActionAdmission>;
   failureRef: { current: ActionFailureHandler | undefined };
   cancelledRef: { current: ActionCancellationPredicate | undefined };
   scopeKey?: string | number;
@@ -24,7 +25,6 @@ interface ActionInvocationServices {
 }
 
 const InvocationContext = createContext<ActionInvocationServices | null>(null);
-const admission = createActionAdmission();
 const noPending = () => false;
 
 /** A client session boundary owns errors; the kit never imports a CRM service. */
@@ -42,6 +42,7 @@ export function ActionInvocationProvider({
   const cancelledRef = useRef(isCancelled);
   const currentScope = useRef(scopeKey);
   const epoch = useRef(0);
+  const [admission] = useState(createActionAdmission);
   useLayoutEffect(() => {
     failureRef.current = onFailure;
     cancelledRef.current = isCancelled;
@@ -54,7 +55,15 @@ export function ActionInvocationProvider({
   }, []);
   return (
     <InvocationContext.Provider
-        value={{failureRef, cancelledRef, scopeKey, alive, currentScope, epoch}}
+        value={{
+          admission,
+          failureRef,
+          cancelledRef,
+          scopeKey,
+          alive,
+          currentScope,
+          epoch,
+        }}
     >
       {children}
     </InvocationContext.Provider>
@@ -91,6 +100,9 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
   action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel,
 }: ActionInvocationOptions<A>): ActionInvocationController<A> {
   const services = useContext(InvocationContext);
+  // Standalone hooks are isolated; explicit sharing belongs to one provider instance.
+  const [localAdmission] = useState(createActionAdmission);
+  const admission = services?.admission ?? localAdmission;
   const onSettledRef = useRef(onSettled);
   const committed = useRef({ action, onSuccess, onCancel, actionName, services, admissionKey });
   const cancellation = useRef<(() => boolean) | null>(null);
@@ -106,8 +118,10 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
   const [pending, setPending] = useState(false);
 
   const sharedKey = admissionKey === undefined ? undefined : JSON.stringify([services?.scopeKey, identity, admissionKey]);
-  const subscribe = useCallback((listener: () => void) =>
-    sharedKey === undefined ? () => {} : admission.subscribeKey(sharedKey, listener), [sharedKey]);
+  const subscribe = useCallback(
+    (listener: () => void) => sharedKey === undefined ? () => {} : admission.subscribeKey(sharedKey, listener),
+    [admission, sharedKey],
+  );
   const sharedPending = useSyncExternalStore(subscribe,
     () => sharedKey !== undefined && admission.pending(sharedKey), noPending);
 
@@ -118,15 +132,25 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
 
   useLayoutEffect(() => {
     onSettledRef.current = onSettled;
-    committed.current = { action, onSuccess, onCancel, actionName, services, admissionKey };
+    committed.current = {
+        action,
+        onSuccess,
+        onCancel,
+        actionName,
+        services,
+        admissionKey
+    };
     if (currentAdmissionKey.current !== admissionKey) {
       currentAdmissionKey.current = admissionKey;
       // Preserve the ticket through a form's room change, but never deliver its
       // local UI callbacks into another resource (even after changing back).
       deliveryGeneration.current++;
     }
-    if (currentScope.current === services?.scopeKey && currentIdentity.current === identity &&
-        currentProvider.current === services?.alive) return;
+    if (
+        currentScope.current === services?.scopeKey &&
+        currentIdentity.current === identity &&
+        currentProvider.current === services?.alive
+    ) return;
     currentScope.current = services?.scopeKey;
     currentProvider.current = services?.alive;
     currentIdentity.current = identity;
@@ -139,12 +163,25 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
 
   const invoke = (...args: A): Promise<ActionInvocationResult> | undefined => {
     const invocation = committed.current;
-    if (!mounted.current || !invocation.action || invocation.admissionKey !== admissionKey || activeTicket.current !== null ||
-        currentScope.current !== services?.scopeKey || currentIdentity.current !== identity ||
-        currentProvider.current !== services?.alive) return undefined;
-    if (services && (!services.alive.current || services.currentScope.current !== services.scopeKey)) return undefined;
+    if (
+        !mounted.current ||
+        !invocation.action ||
+        invocation.admissionKey !== admissionKey ||
+        activeTicket.current !== null ||
+        currentScope.current !== services?.scopeKey ||
+        currentIdentity.current !== identity ||
+        currentProvider.current !== services?.alive
+    ) return undefined;
+    if (
+        services &&
+        (!services.alive.current ||
+        services.currentScope.current !== services.scopeKey)
+    ) return undefined;
     const release = sharedKey === undefined ? undefined : admission.acquire(sharedKey);
-    if (sharedKey !== undefined && !release) return undefined;
+    if (
+        sharedKey !== undefined &&
+        !release
+    ) return undefined;
 
     // Acquire before calling user code: even synchronous recursion cannot reenter.
     const ticket = ++sequence.current;
@@ -156,14 +193,21 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     const startedEpoch = invocation.services?.epoch.current;
     const currentSession = () => !invocation.services || (invocation.services.alive.current && invocation.services.epoch.current === startedEpoch && invocation.services.currentScope.current === startedScope);
     cancellation.current = invocation.onCancel ? () => {
-      if (activeTicket.current !== ticket || startedDelivery !== deliveryGeneration.current || !currentSession()) return false;
+      if (
+          activeTicket.current !== ticket ||
+          startedDelivery !== deliveryGeneration.current ||
+          !currentSession()
+      ) return false;
       cancellation.current = null;
       try { invocation.onCancel?.(); return true; }
       catch (error) { console.error('UI action cancellation failed', error); return false; }
     } : null;
     const report = (error: unknown) => {
-      if (startedGeneration !== generation.current || startedIdentity !== currentIdentity.current ||
-          startedDelivery !== deliveryGeneration.current) return;
+      if (
+          startedGeneration !== generation.current ||
+          startedIdentity !== currentIdentity.current ||
+          startedDelivery !== deliveryGeneration.current
+      ) return;
       if (!services) {
         console.error('Unhandled UI action failure', error);
         return;
@@ -179,7 +223,9 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     };
     const classify = (error: unknown): ActionInvocationResult => {
       let cancelled = isAbortActionError(error);
-      const predicate = currentSession() && startedGeneration === generation.current && startedDelivery === deliveryGeneration.current
+      const predicate = currentSession() &&
+          startedGeneration === generation.current &&
+          startedDelivery === deliveryGeneration.current
         ? services?.cancelledRef.current : undefined;
       if (predicate) {
         try { cancelled = predicate(error) || cancelled; }
@@ -190,8 +236,15 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     const settle = (result: ActionInvocationResult): ActionInvocationResult => {
       // Provider delivery intentionally survives child unmount, but NOT a session change.
       if (result.status === 'failed') report(result.error);
-      if (mounted.current && activeTicket.current === ticket && startedGeneration === generation.current &&
-          startedDelivery === deliveryGeneration.current && currentSession() && currentScope.current === startedScope && currentIdentity.current === startedIdentity) {
+      if (
+          mounted.current &&
+          activeTicket.current === ticket &&
+          startedGeneration === generation.current &&
+          startedDelivery === deliveryGeneration.current &&
+          currentSession() &&
+          currentScope.current === startedScope &&
+          currentIdentity.current === startedIdentity
+      ) {
         if (result.status === 'success') {
           try { invocation.onSuccess?.(); }
           catch (error) { console.error('UI action success callback failed', error); }
@@ -224,9 +277,13 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
   };
 
   const cancel = () => {
-    if (!mounted.current || currentProvider.current !== services?.alive ||
-        currentScope.current !== services?.scopeKey || currentIdentity.current !== identity ||
-        currentAdmissionKey.current !== admissionKey) return false;
+    if (
+        !mounted.current ||
+        currentProvider.current !== services?.alive ||
+        currentScope.current !== services?.scopeKey ||
+        currentIdentity.current !== identity ||
+        currentAdmissionKey.current !== admissionKey
+    ) return false;
     return cancellation.current?.() ?? false;
   };
   return { pending: pending || sharedPending, invoke, cancel };

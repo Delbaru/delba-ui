@@ -47,6 +47,7 @@ type LayoutKey =
     | 'rowEnd'
     | 'grow'
     | 'shrink'
+    | 'alignSelf'
     | 'ratio'
     | 'aspectRatio'
     | 'hide'
@@ -91,6 +92,7 @@ type VisualKey =
 
 type NativeVisualKey =
     | 'style'
+    | 'indicator'
     | 'variant'
     | 'size'
     | 'font'

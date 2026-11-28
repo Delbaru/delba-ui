@@ -6,6 +6,7 @@ export function defineDisclosure(configuration: DisclosureConfiguration): Disclo
 
 export { DisclosureScope, useDisclosure, useDisclosureItem, type DisclosureController } from './Disclosure';
 export type {
+  DisclosureCollapseOptions,
   DisclosureHeading,
   DisclosureItemProps,
   DisclosureMultipleProps,

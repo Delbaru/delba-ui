@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-import { checkImportBoundaries, checkTestPlacement, fileLengthRule, jsxCompositionRule, responsiveTupleRule } from '@delba/eslint';
+import { checkImportBoundaries, checkTestPlacement, fileLengthRule, jsxCompositionRule, responsiveValueRule } from '@delba/eslint';
 import { checkComponentScaffolds, componentAnatomyRule } from './rules/component-anatomy.mjs';
 import { collapseRule } from './rules/collapse.mjs';
 import { domRefRule } from './rules/dom-ref.mjs';
@@ -18,7 +18,7 @@ export const kitRules = [
   componentAnatomyRule, responsiveHideRule, fileLengthRule,
 ];
 export const projectRules = [
-  domRefRule, responsiveHideRule, jsxCompositionRule, responsiveTupleRule, fileLengthRule,
+  domRefRule, responsiveHideRule, jsxCompositionRule, responsiveValueRule, fileLengthRule,
 ];
 
 function sourceFiles(dir) {

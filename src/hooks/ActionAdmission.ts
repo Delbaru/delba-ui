@@ -1,4 +1,4 @@
-/** Shared admission for explicitly identical operations in one browser realm.
+/** Admission for explicitly identical operations within one owning provider.
  * No payload, credentials or current-session pointer is retained here.
  */
 export function createActionAdmission() {
@@ -25,7 +25,10 @@ export function createActionAdmission() {
       subscribers.add(listener);
       return () => {
         subscribers.delete(listener);
-        if (!subscribers.size && scopedListeners.get(key) === subscribers) scopedListeners.delete(key);
+        if (
+            !subscribers.size &&
+            scopedListeners.get(key) === subscribers
+        ) scopedListeners.delete(key);
       };
     },
     acquire(key: string): (() => void) | undefined {

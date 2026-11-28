@@ -54,6 +54,28 @@ function click() {
   } as MouseEvent<HTMLButtonElement>;
 }
 
+test('panel collapse settings inherit from the group and item overrides preserve disclosure ownership', () => {
+  const intents: string[] = [];
+  const item = readBindings({
+    value: null,
+    onValueChange: value => intents.push(value ?? 'closed'),
+    collapse: { animated: false, fade: false, keepMounted: false },
+  }, {
+    value: 'details',
+    trigger: { content: 'Details' },
+    collapse: { keepMounted: true },
+    panelProps: { 'aria-label': 'Details panel' },
+  });
+  assert.equal(item.panel.collapse.animated, false);
+  assert.equal(item.panel.collapse.fade, false);
+  assert.equal(item.panel.collapse.keepMounted, true);
+  assert.equal(item.panel.collapse.open, false);
+  assert.equal('collapse' in item.root && item.root.collapse !== undefined, false);
+  assert.equal(item.panel['aria-labelledby'], item.trigger.id);
+  item.panel.collapse.onFound();
+  assert.deepEqual(intents, ['details']);
+});
+
 test('trigger settings compose with disclosure and a synchronous cancellation leaves control with the caller', () => {
   const intents: string[] = [];
   const callback = Promise.resolve('done');

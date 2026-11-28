@@ -3,11 +3,23 @@ import test from 'node:test';
 
 import { boxLayout, splitBoxLayout } from '../../../../src/core/layout/box';
 import { createLayoutClasses } from '../../../../src/core/layout/layout-classes';
+import { fieldLayoutClasses, fieldRootLayoutClasses } from '../../../../src/core/base/field-layout';
+import { resolveUtility } from '../../../../src/core/utilities/registry';
 
 const c = createLayoutClasses(
     { height_56: 'Field__height_56', d_height_56: 'Field__d_height_56', m_height_56: 'Field__m_height_56', t_height_56: 'Field__t_height_56', variant_primary: 'Field__variant_primary' },
     { local: { h: 'height' } }
 );
+
+test('alignSelf belongs to the item root and accepts responsive null skips', () => {
+    const { box, rest } = splitBoxLayout({ alignSelf: ['start', null, 'flex_end'], id: 'item' });
+    assert.deepEqual(rest, { id: 'item' });
+    assert.deepEqual(boxLayout(c, box), ['d_alignSelf_start', 't_alignSelf_flex_end']);
+    assert.deepEqual(fieldRootLayoutClasses(c, box), boxLayout(c, box));
+    assert.deepEqual(fieldLayoutClasses(c, box), []);
+    assert.equal(resolveUtility('alignSelf')?.declare('flex_end'), 'align-self: flex-end');
+    assert.equal(resolveUtility('alignSelf')?.declare('auto'), 'align-self: auto');
+});
 
 test('splitBoxLayout: пропсы коробки отделяются, остальное уходит на узел', () => {
     const { box, rest } = splitBoxLayout({ p: [8, null, null], bg: ['var(--white-100)', null, null], grow: [1, null, null], id: 'card', 'aria-label': 'Карточка' });

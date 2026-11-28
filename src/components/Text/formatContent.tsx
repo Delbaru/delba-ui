@@ -3,7 +3,7 @@ import React from 'react';
 import {
   decodeHtmlEntities,
   stripHtmlTags,
-  resolveResponsiveInput,
+  resolveResponsive,
   type ResponsiveValue,
 } from '#core';
 import { DEFAULT_TEXT_FORMAT } from './Text.config';
@@ -26,9 +26,7 @@ export function resolveTextContent(
 ): React.ReactNode {
   if (typeof children !== 'string') return children;
 
-  const resolvedFormat = Array.isArray(format)
-    ? (resolveResponsiveInput(format)[0] ?? 'default')
-    : format;
+  const resolvedFormat = resolveResponsive(format)[0] ?? 'default';
   const decoded = decodeHtmlEntities(children);
 
   if (resolvedFormat === 'plain') return stripHtmlTags(decoded);

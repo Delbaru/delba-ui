@@ -4,6 +4,57 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Checkbox } from '../../../src/components/Checkbox';
 
+test('native indicator visual slots retain mixed form semantics and one owned glyph', () => {
+    const html = renderToStaticMarkup(createElement(Checkbox, {
+        id: 'mixed',
+        name: 'acceptance',
+        form: 'task',
+        indeterminate: true,
+        disabled: true,
+        alignSelf: ['start', 'start', 'start'],
+        preset: {
+            indicator: {
+                box: {
+                    w: [16, 16, 16],
+                    h: [16, 16, 16],
+                    states: {
+                        checked: {
+                            bg: ['blue', 'blue', 'blue'],
+                        },
+                    },
+                },
+                icon: {
+                    w: [12, 12, 12],
+                    h: [12, 12, 12],
+                    fill: 'currentColor',
+                },
+            },
+        },
+    }, 'Partially complete'));
+    const input = html.match(/<input[^>]*>/)?.[0];
+    assert.ok(input);
+    assert.match(input, /aria-checked="mixed"/);
+    assert.match(input, /name="acceptance"/);
+    assert.match(input, /form="task"/);
+    assert.match(input, /disabled=""/);
+    assert.doesNotMatch(input, /indicator=|alignSelf=|indeterminate=/);
+    assert.match(html, /data-custom=""/);
+    assert.match(html, /state="active checked mixed disabled"/);
+    assert.match(html, /--preset-d-checked-background:blue/);
+    assert.match(html, /<rect[^>]*width="16"[^>]*height="4"/);
+    assert.equal((html.match(/<svg\b/g) ?? []).length, 1);
+});
+
+test('indicator false preserves the native input without a second decorative surface', () => {
+    const html = renderToStaticMarkup(createElement(Checkbox, {
+        name: 'plain',
+        indicator: false,
+        defaultChecked: true,
+    }, 'Plain'));
+    assert.equal((html.match(/<input\b/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /<svg\b|data-checked=/);
+});
+
 test('checkbox motion stays on its label while native inputs own form semantics', () => {
     const html = renderToStaticMarkup(
         createElement(

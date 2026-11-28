@@ -6,32 +6,24 @@ import { BREAKPOINT } from './breakpoints';
 
 // Доп. правило: `null` внутри массива означает "не трогать этот брейкпоинт"
 // (то есть не генерировать класс/стиль и оставить значение от базового стиля/variant).
-/** Authored responsive values use exactly three entries. */
-export type ResponsiveValue<T> = readonly [T | null, T | null, T | null];
-/** Internal computed values may broadcast a scalar; authored props use ResponsiveValue. */
-export type ResponsiveInput<T> = T | ResponsiveValue<T>;
+/** Scalars broadcast; array-valued entries belong inside an explicit band tuple. */
+export type ResponsiveValue<T> = Exclude<T, readonly unknown[]> | readonly [T | null, T | null, T | null];
 
-/** Internal scalar broadcasting never fills missing entries of an authored tuple. */
-export const resolveResponsiveInput = <T,>(value: ResponsiveInput<T>): [T | null, T | null, T | null] => {
+/** One normalization for authored props and computed values; null never inherits desktop. */
+export const resolveResponsive = <T,>(value: ResponsiveValue<T>): [T | null, T | null, T | null] => {
   if (!Array.isArray(value)) return [value as T, value as T, value as T];
-  if (value.length !== 3 || value.some(entry => entry === undefined))
+  if (value.length !== 3 || value[0] === undefined || value[1] === undefined || value[2] === undefined)
     throw new Error('Responsive values require [desktop, mobile, tablet]; use null to skip');
   return [value[0] as T | null, value[1] as T | null, value[2] as T | null];
-};
-
-/** Authored responsive values have exactly three entries and never inherit desktop. */
-export const resolveResponsive = <T,>(value: ResponsiveValue<T>): [T | null, T | null, T | null] => {
-  if (!Array.isArray(value)) throw new Error('Responsive values require a three-entry tuple');
-  return resolveResponsiveInput(value);
 };
 
 export function resolveResponsiveWithDefaults<T>(
   value: ResponsiveValue<T> | undefined,
   defaults: ResponsiveValue<T>,
 ): [T | null, T | null, T | null] {
-  const base = resolveResponsive(defaults);
+  const base = resolveResponsive<T>(defaults);
   if (value === undefined) return base;
-  const resolved = resolveResponsive(value);
+  const resolved = resolveResponsive<T>(value);
   return [resolved[0] ?? base[0], resolved[1] ?? base[1], resolved[2] ?? base[2]];
 }
 
@@ -44,12 +36,12 @@ export const getBreakpointIndex = (viewportWidth: number): 0 | 1 | 2 => {
 
 /** Значение на одном брейкпоинте (0 — desktop, 1 — mobile, 2 — tablet) с запасным вариантом. */
 export const resolveResponsiveAtBreakpoint = <T,>(
-  value: ResponsiveInput<T> | undefined,
+  value: ResponsiveValue<T> | undefined,
   fallback: T,
   breakpointIndex: 0 | 1 | 2
 ): T => {
   if (value === undefined) return fallback;
 
-  return resolveResponsiveInput(value)[breakpointIndex] ?? fallback;
+  return resolveResponsive<T>(value)[breakpointIndex] ?? fallback;
 };
 

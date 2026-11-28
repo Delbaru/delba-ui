@@ -1,4 +1,5 @@
 import './styles.scss';
+export type { DisclosureCollapseOptions } from './core/Disclosure';
 export * from './core/Preset';
 export { TooltipScope, useTooltipScope } from './core/Popup/Popup';
 export { useDuration } from './core/Duration';
@@ -40,6 +41,7 @@ export * from './components/Section';
 export * from './components/ScrollArea';
 export * from './components/Skeleton';
 export * from './components/Select';
+export type { AlignSelfProps, AlignSelfValue } from './core/base/shared-props';
 export type {
     FieldValueChangeDetails,
     FieldValueChangeHandler,

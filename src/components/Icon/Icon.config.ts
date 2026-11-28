@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { resolveResponsiveInput, type ResponsiveValue } from '../../core/base/responsive';
+import { resolveResponsive, type ResponsiveValue } from '../../core/base/responsive';
 
 export const ICON_FRAME_LAYOUT = {
   display: ['inline-flex', 'inline-flex', 'inline-flex'],
@@ -17,7 +17,7 @@ interface IconStyleOptions {
 
 function responsiveVariables(prefix: string, value: ResponsiveValue<number | string> | undefined, unit: string) {
   if (value === undefined) return undefined;
-  const [desktop, mobile, tablet] = resolveResponsiveInput(value);
+  const [desktop, mobile, tablet] = resolveResponsive(value);
   const format = (entry: number | string | null | undefined) =>
     entry == null ? undefined : typeof entry === 'number' ? `${entry}${unit}` : entry;
 

@@ -1,4 +1,4 @@
-import { resolveResponsiveInput, type ResponsiveInput } from '../../core/base/responsive';
+import { resolveResponsive, type ResponsiveValue } from '../../core/base/responsive';
 import { imageSizes, type UiScale } from '../../core/base/scale';
 import type { SizeValue } from '../../core/layout/size';
 
@@ -10,10 +10,10 @@ interface SourceDimensions {
 }
 
 interface ImageSizingInput {
-  width?: ResponsiveInput<SizeValue>;
-  height?: ResponsiveInput<SizeValue>;
-  aspectRatio?: ResponsiveInput<string>;
-  objectFit?: ResponsiveInput<ObjectFit>;
+  width?: ResponsiveValue<SizeValue>;
+  height?: ResponsiveValue<SizeValue>;
+  aspectRatio?: ResponsiveValue<string>;
+  objectFit?: ResponsiveValue<ObjectFit>;
   source: unknown;
   scale: UiScale;
 }
@@ -80,10 +80,10 @@ export function imageSourceSizes({
   source,
   scale,
 }: ImageSizingInput): string {
-  const widths = resolveResponsiveInput(width ?? null);
-  const heights = resolveResponsiveInput(height ?? null);
-  const aspects = resolveResponsiveInput(aspectRatio ?? null);
-  const fits = resolveResponsiveInput(objectFit);
+  const widths = resolveResponsive(width ?? null);
+  const heights = resolveResponsive(height ?? null);
+  const aspects = resolveResponsive(aspectRatio ?? null);
+  const fits = resolveResponsive(objectFit);
   const dimensions = sourceDimensions(source);
   const sourceAspect = dimensions ? dimensions.width / dimensions.height : null;
 

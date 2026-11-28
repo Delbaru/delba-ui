@@ -21,3 +21,8 @@ export type CollapseContracts = [
 
 const responsiveGap: CollapseOptions = { defaultOpen: false, gap: [4, 8, 12] };
 export const collapseResponsiveGapContract = responsiveGap;
+export const instantCollapseContract: CollapseOptions = {
+  open: true,
+  animated: false,
+  fade: false,
+};

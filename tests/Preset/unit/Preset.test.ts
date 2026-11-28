@@ -3,6 +3,24 @@ import test from 'node:test';
 import { resolvePresetProps } from '../../../src/core/Preset';
 import styles from '../../../src/core/Preset/Preset.module.scss';
 
+test('alignSelf presets project onto the root including state and explicit override tiers', () => {
+    const result = resolvePresetProps({
+        preset: {
+            alignSelf: ['start', 'stretch', 'center'],
+            states: {
+                hover: {
+                    alignSelf: ['end', 'end', 'end'],
+                },
+            },
+        },
+        alignSelf: ['auto', null, 'flex_end'],
+    });
+    assert.equal(variables(result)['--preset-d-base-align-self'], 'auto');
+    assert.equal(variables(result)['--preset-m-base-align-self'], undefined);
+    assert.equal(variables(result)['--preset-t-explicit-align-self'], 'flex-end');
+    assert.equal(variables(result)['--preset-d-hover-align-self'], 'end');
+});
+
 function variables(props: { style?: unknown }): Record<string, unknown> {
     return props.style as Record<string, unknown>;
 }
@@ -79,10 +97,10 @@ test('scalar values and nested responsive space use the shared grid and number f
     const result = resolvePresetProps({
         p: [[4, 12], [0, 8], null],
         columns: [3, 1, 2],
-        fontSize: [13, 13, 13],
-        borderW: [1, 1, 1],
+        fontSize: 13,
+        borderW: 1,
         opacity: 0.5,
-        lineHeight: [1.25, 1.25, 1.25],
+        lineHeight: 1.25,
     });
     const style = variables(result);
     assert.equal(
@@ -95,6 +113,11 @@ test('scalar values and nested responsive space use the shared grid and number f
     assert.equal(style['--preset-d-base-border-width'], 'calc(var(--rpx) * 1)');
     assert.equal(style['--preset-d-base-line-height'], '1.25');
     assert.equal(style['--preset-d-base-opacity'], '0.5');
+    for (const band of ['d', 'm', 't']) {
+        assert.equal(style[`--preset-${band}-base-font-size`], 'calc(var(--rpx) * 13)');
+        assert.equal(style[`--preset-${band}-base-border-width`], 'calc(var(--rpx) * 1)');
+        assert.equal(style[`--preset-${band}-base-line-height`], '1.25');
+    }
     assert.equal('opacity' in result, false);
 });
 

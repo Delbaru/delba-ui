@@ -73,7 +73,7 @@ test('fontSize accepts CSS lengths for layouts constrained by viewport height', 
 });
 
 test('литерал в пропе — ровно те классы, что выдаст рантайм', () => {
-  const classes = classesOf([{ file: 'a.tsx', text: 'export const A = () => <Flex p={[8, 0, 0]} gap={[16]} />;' }]);
+  const classes = classesOf([{ file: 'a.tsx', text: 'export const A = () => <Flex p={[8, 0, 0]} gap={16} />;' }]);
   assert.ok(classes.has('p_8') && classes.has('n_p_0') && classes.has('gap_16'));
   assert.ok(!classes.has('d_p_8'), 'схлопнутый кортеж не печатает брейкпоинт');
 });
@@ -132,7 +132,7 @@ test('общая коробка поля сохраняет padding и клас�
         return <><input className={classes} value={text} /><Text pl={helper(layoutProps.p, layoutProps.pl)} /></>;
       }
     ` },
-    { file: 'a.tsx', text: '<Field p={[0, 12, 0, 12]} pl={[20, 8, 20]} />;' },
+    { file: 'a.tsx', text: '<Field p={[[0, 12], [0, 12], [0, 12]]} pl={[20, 8, 20]} />;' },
   ]);
   assert.ok(classes.has('p_0_12_0_12'), 'padding поля не вытесняется пробросом в helper');
   for (const name of ['pl_12', 'd_pl_20', 'm_pl_8', 't_pl_20']) assert.ok(classes.has(name), name);

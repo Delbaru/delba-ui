@@ -5,7 +5,6 @@
 export {
     getBreakpointIndex,
     resolveResponsive,
-    resolveResponsiveInput,
     resolveResponsiveAtBreakpoint,
     resolveResponsiveWithDefaults,
 } from './base/responsive';
@@ -70,7 +69,7 @@ export type {
 export { boxLayout, splitBoxLayout } from './layout/box';
 export { containerClass } from './layout/Container';
 export type { BoxLayoutKey, BoxLayoutProps, ContainerProp } from './layout/box';
-export type { ResponsiveInput, ResponsiveValue } from './base/responsive';
+export type { ResponsiveValue } from './base/responsive';
 export { cx, css } from './base/cn';
 export type { ClassValue } from './base/cn';
 
@@ -102,12 +101,11 @@ export type {
 export { MEDIA, UTILITIES, resolveUtility } from './utilities/registry';
 export type { Breakpoint, Utility } from './utilities/registry';
 export { utilityClasses, utilitySlots } from './utilities/classes';
-export type { ResponsiveUtilityValue, UtilitySlot } from './utilities/classes';
+export type { UtilitySlot } from './utilities/classes';
 
 // shared prop types & class helpers
 export {
     layoutSpaceClasses,
-    numericSpaceClasses,
     sizeClasses,
     radiusClasses,
     borderClasses,
@@ -115,7 +113,6 @@ export {
 } from './base/shared-props';
 export type {
     LayoutSpaceProps,
-    NumericSpaceProps,
     SizePropsShort,
     SizeInput,
     RadiusPropsShort,
@@ -125,6 +122,8 @@ export type {
     AspectRatioValue,
     GrowProps,
     ShrinkProps,
+    AlignSelfProps,
+    AlignSelfValue,
 } from './base/shared-props';
 
 // link utilities

@@ -13,6 +13,7 @@ import type {
   DisclosureHeading,
   DisclosureItemProps,
   DisclosureProps,
+  DisclosureCollapseOptions,
 } from './Disclosure.types';
 import { disclosureKeys, nextDisclosureKeys } from './Selection';
 
@@ -22,6 +23,7 @@ export interface DisclosureController {
   readonly definition: DisclosureDefinition;
   readonly headingAs: DisclosureHeading;
   readonly indicator: ReactNode;
+  readonly collapse?: DisclosureCollapseOptions;
   register(node: HTMLElement): () => void;
   isOpen(value: string): boolean;
   isLocked(value: string): boolean;
@@ -53,6 +55,7 @@ export function useDisclosure(definition: DisclosureDefinition, props: WithRef<D
     onValueChange: _onValueChange,
     collapsible = definition.defaults.collapsible,
     indicator,
+    collapse,
     headingAs = definition.defaults.headingAs,
     ...dom
   } = props;
@@ -76,12 +79,14 @@ export function useDisclosure(definition: DisclosureDefinition, props: WithRef<D
   const pendingInner = useRef(inner);
   const controlled = value !== undefined;
   const keys = controlled ? disclosureKeys(value) : inner;
-  const open = multiple || keys.length <= 1 ? keys : keys.slice(0, 1);
+  const open = multiple ||
+      keys.length <= 1 ? keys : keys.slice(0, 1);
   const isOpen = (key: string) => open.includes(key);
 
   const change = (key: string, intent: 'toggle' | 'reveal') => {
     const current = controlled ? open : pendingInner.current;
-    const active = multiple || current.length <= 1 ? current : current.slice(0, 1);
+    const active = multiple ||
+        current.length <= 1 ? current : current.slice(0, 1);
     const next = nextDisclosureKeys(active, key, intent, { multiple, collapsible });
     if (!next) return false;
 
@@ -95,19 +100,20 @@ export function useDisclosure(definition: DisclosureDefinition, props: WithRef<D
   };
 
   const disclosure: DisclosureController = {
-    definition,
-    headingAs,
-    indicator,
-    register: navigation.register,
-    isOpen,
-    isLocked: key => !multiple && !collapsible && isOpen(key),
-    toggle(key, trigger) {
+      definition,
+      headingAs,
+      indicator,
+      collapse,
+      register: navigation.register,
+      isOpen,
+      isLocked: key => !multiple && !collapsible && isOpen(key),
+      toggle(key, trigger) {
       if (!change(key, 'toggle')) return;
 
       releasePosition.current?.();
       releasePosition.current = holdVisibleScrollPosition(trigger, rootNode.current);
     },
-    reveal(key) {
+      reveal(key) {
       change(key, 'reveal');
     },
   };
@@ -136,7 +142,7 @@ function disclosureState(open: boolean, authored: ComponentStateValue) {
 
 export function useDisclosureItem(definition: DisclosureDefinition, props: WithRef<DisclosureItemProps, HTMLElement>) {
   const {
-    value, headingAs, indicator, trigger, panelProps, disabled = false, children: _children, ...shell
+    value, headingAs, indicator, trigger, panelProps, collapse, disabled = false, children: _children, ...shell
   } = props;
   const { content: _content, onClick, ref, ui, ...button } = trigger;
   const disclosure = useContext(DisclosureContext);
@@ -148,7 +154,10 @@ export function useDisclosureItem(definition: DisclosureDefinition, props: WithR
   }, [register]);
   const triggerRef = useMergedRefs(bindTrigger, ref);
 
-  if (!disclosure || disclosure.definition.token !== definition.token) {
+  if (
+      !disclosure ||
+      disclosure.definition.token !== definition.token
+  ) {
     throw new Error('Disclosure item requires a group with the same disclosure definition');
   }
 
@@ -181,15 +190,20 @@ export function useDisclosureItem(definition: DisclosureDefinition, props: WithR
       'aria-disabled': disabled || disclosure.isLocked(value) || undefined,
       ref: triggerRef,
       ui: ui?.popup ? { popup: ui.popup } : undefined,
-      w: defaults?.w ? resolveResponsiveWithDefaults(button.w, defaults.w) : button.w,
-      justifyContent: defaults?.justifyContent
+      w: defaults?.w !== undefined ? resolveResponsiveWithDefaults(button.w, defaults.w) : button.w,
+      justifyContent: defaults?.justifyContent !== undefined
         ? resolveResponsiveWithDefaults(button.justifyContent, defaults.justifyContent)
         : button.justifyContent,
-      textAlign: defaults?.textAlign ? resolveResponsiveWithDefaults(button.textAlign, defaults.textAlign) : button.textAlign,
+      textAlign: defaults?.textAlign !== undefined
+        ? resolveResponsiveWithDefaults(button.textAlign, defaults.textAlign)
+        : button.textAlign,
       state: disclosureState(open, button.state),
       onClick(event: MouseEvent<HTMLButtonElement>) {
         const result = onClick?.(event);
-        if (!event.defaultPrevented && !disabled) disclosure.toggle(value, event.currentTarget);
+        if (
+            !event.defaultPrevented &&
+            !disabled
+        ) disclosure.toggle(value, event.currentTarget);
         return result;
       },
     },
@@ -203,9 +217,11 @@ export function useDisclosureItem(definition: DisclosureDefinition, props: WithR
       href: undefined,
       ui: surfaceUi(panelProps?.ui),
       collapse: {
-        open,
         fade: true,
         keepMounted: true,
+        ...disclosure.collapse,
+        ...collapse,
+        open,
         onFound: () => disclosure.reveal(value),
       },
     },

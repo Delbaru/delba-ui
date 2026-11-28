@@ -2,6 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createActionAdmission } from '../../../src/hooks/ActionAdmission';
 
+test('independent provider pools never share tickets or pending notifications', () => {
+  const first = createActionAdmission();
+  const second = createActionAdmission();
+  let notifications = 0;
+  second.subscribeKey('same-scope-and-key', () => { notifications++; });
+  const releaseFirst = first.acquire('same-scope-and-key')!;
+  assert.equal(second.pending('same-scope-and-key'), false);
+  assert.equal(notifications, 0);
+  const releaseSecond = second.acquire('same-scope-and-key')!;
+  releaseFirst();
+  assert.equal(second.pending('same-scope-and-key'), true);
+  releaseSecond();
+  assert.equal(notifications, 2);
+});
+
 test('two surfaces share admission, unrelated scopes do not', () => {
   const admission = createActionAdmission();
   const release = admission.acquire('owner-a/room-a')!;

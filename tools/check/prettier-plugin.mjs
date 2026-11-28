@@ -7,10 +7,44 @@ import { jsxFormatRule } from './rules/jsx-format.mjs';
 
 const baseParser = typescript.parsers.typescript;
 const basePrinter = estree.printers.estree;
-const { group, hardline, ifBreak, indent, join, line, softline } = builders;
+const { group, hardline, indent, softline } = builders;
+const expressionWrappers = new Set([
+    'TSAsExpression',
+    'TSSatisfiesExpression',
+    'TSTypeAssertion',
+    'TSNonNullExpression',
+    'ParenthesizedExpression',
+]);
+const configProps = new Set([
+    'preset',
+    'states',
+    'ui',
+    'animate',
+    'panel',
+    'field',
+    'layout',
+    'style',
+    'collapse',
+]);
+const booleanOperators = new Set(['&&', '||']);
+const comparisons = new Set(['==', '!=', '===', '!==', '<', '<=', '>', '>=', 'in', 'instanceof']);
+
+function propertyName(node) {
+    return node?.name ?? node?.value;
+}
+
+function logical(node) {
+    return node?.type === 'LogicalExpression' && booleanOperators.has(node.operator);
+}
+
+function unwrap(node) {
+    let current = node;
+    while (expressionWrappers.has(current?.type)) current = current.expression;
+    return current;
+}
 
 function simpleResponsiveValue(node) {
-  if (!node || node.comments?.length) return false;
+  if (!node) return false;
   if (node.type === 'Literal') return !node.regex && !node.bigint;
   if (node.type === 'UnaryExpression') return ['+', '-'].includes(node.operator) && simpleResponsiveValue(node.argument);
   return node.type === 'ArrayExpression' && node.elements.length > 0 && node.elements.every(simpleResponsiveValue);
@@ -20,13 +54,140 @@ function responsiveTriple(node) {
   return node?.type === 'ArrayExpression' && node.elements.length === 3 && simpleResponsiveValue(node);
 }
 
-function stateObject(path) {
-  const node = path.getValue();
-  if (node?.type !== 'ObjectExpression' || !node.properties.length || node.comments?.length) return false;
-  let parent = path.getParentNode();
-  if (parent?.type === 'JSXExpressionContainer') parent = path.getParentNode(1);
-  const key = parent?.type === 'Property' && !parent.computed ? parent.key : parent?.type === 'JSXAttribute' ? parent.name : undefined;
-  return ['states', 'hover', 'active', 'disabled'].includes(key?.name ?? key?.value);
+function authoredObject(path) {
+    let child = path.getValue();
+    if (child?.type !== 'ObjectExpression' || !child.properties.length) return false;
+    for (let level = 0; ; level += 1) {
+        const parent = path.getParentNode(level);
+        if (!parent) return false;
+        if (expressionWrappers.has(parent.type) && parent.expression === child) {
+            child = parent;
+            continue;
+        }
+        if (parent.type === 'VariableDeclarator') return parent.init === child && parent.id.type === 'Identifier';
+        if (['PropertyDefinition', 'ClassProperty', 'ClassPrivateProperty'].includes(parent.type)) {
+            return parent.value === child;
+        }
+        if (parent.type === 'AssignmentExpression') {
+            return parent.right === child && ['Identifier', 'MemberExpression'].includes(parent.left.type);
+        }
+        if (parent.type === 'JSXAttribute') return configProps.has(propertyName(parent.name));
+        if (parent.type === 'Property' && parent.value === child && !parent.method) {
+            child = parent;
+            continue;
+        }
+        if (
+            parent.type === 'ObjectExpression' ||
+            parent.type === 'ArrayExpression' ||
+            parent.type === 'SpreadElement' ||
+            (parent.type === 'JSXExpressionContainer' && parent.expression === child) ||
+            (parent.type === 'ConditionalExpression' && (parent.consequent === child || parent.alternate === child))
+        ) {
+            child = parent;
+            continue;
+        }
+        // Calls, returns and function/method bodies own their own layout; a named
+        // config around a callback does not turn the callback's result into config.
+        return false;
+    }
+}
+
+function booleanValue(node) {
+    if (expressionWrappers.has(node?.type)) {
+        return node.typeAnnotation?.type === 'TSBooleanKeyword' || booleanValue(node.expression);
+    }
+    const value = unwrap(node);
+    if (!value) return false;
+    if (value.type === 'Literal') return typeof value.value === 'boolean';
+    if (value.type === 'UnaryExpression') return value.operator === '!';
+    if (value.type === 'BinaryExpression') return comparisons.has(value.operator);
+    if (value.type === 'CallExpression') return value.callee.type === 'Identifier' && value.callee.name === 'Boolean';
+    if (logical(value)) return booleanValue(value.left) && booleanValue(value.right);
+    if (value.type === 'ConditionalExpression') return booleanValue(value.consequent) && booleanValue(value.alternate);
+    return false;
+}
+
+function booleanGuard(path) {
+    if (!logical(path.getValue())) return false;
+    let child = path.getValue();
+    for (let level = 0; ; level += 1) {
+        const parent = path.getParentNode(level);
+        if (!parent) return false;
+        if (
+            (expressionWrappers.has(parent.type) && parent.expression === child) ||
+            logical(parent) ||
+            (parent.type === 'UnaryExpression' && parent.operator === '!') ||
+            (parent.type === 'BinaryExpression' && comparisons.has(parent.operator))
+        ) {
+            child = parent;
+            continue;
+        }
+        if (['IfStatement', 'WhileStatement', 'DoWhileStatement', 'ForStatement', 'ConditionalExpression'].includes(parent.type)) {
+            return parent.test === child;
+        }
+        if (parent.type === 'VariableDeclarator' && parent.init === child) {
+            return parent.id.typeAnnotation?.typeAnnotation?.type === 'TSBooleanKeyword' || booleanValue(child);
+        }
+        if (['PropertyDefinition', 'ClassProperty', 'ClassPrivateProperty'].includes(parent.type) && parent.value === child) {
+            return parent.typeAnnotation?.typeAnnotation?.type === 'TSBooleanKeyword' || booleanValue(child);
+        }
+        return false;
+    }
+}
+
+function delimiterGroup(native, opening, closing, shouldBreak) {
+    const marker = Symbol('authored-layout');
+    let found = false;
+    utils.traverseDoc(native, (doc) => {
+        if (found) return false;
+        const parts = doc?.type === 'group' && doc.contents;
+        if (Array.isArray(parts) && parts.includes(opening) && parts.includes(closing)) {
+            // Keep the native document: comments (including dangling comments),
+            // parentheses, comma policy and property/element decoration stay native.
+            doc[marker] = true;
+            found = true;
+            return false;
+        }
+    });
+    return utils.mapDoc(native, (doc) => doc[marker] ? { ...doc, break: shouldBreak } : doc);
+}
+
+function operandDocs(path, print, docs) {
+    if (logical(path.getValue())) {
+        path.call((child) => operandDocs(child, print, docs), 'left');
+        path.call((child) => operandDocs(child, print, docs), 'right');
+    } else {
+        docs.add(print(path));
+    }
+}
+
+function leadingBreak(doc, protectedDocs) {
+    if (doc === ' ' || doc?.type === 'line') return hardline;
+    if (!doc || typeof doc !== 'object' || protectedDocs.has(doc)) return doc;
+    if (Array.isArray(doc)) {
+        const index = doc.findIndex((part) => part !== '');
+        return doc.map((part, position) => position === index ? leadingBreak(part, protectedDocs) : part);
+    }
+    return Object.hasOwn(doc, 'contents') ? { ...doc, contents: leadingBreak(doc.contents, protectedDocs) } : doc;
+}
+
+function guardDoc(doc, protectedDocs, operatorAtStart) {
+    if (!doc || typeof doc !== 'object' || protectedDocs.has(doc)) return doc;
+    if (Array.isArray(doc)) {
+        const parts = doc.map((part) => guardDoc(part, protectedDocs, operatorAtStart));
+        if (!operatorAtStart) {
+            for (let index = 0; index < parts.length - 1; index += 1) {
+                if (booleanOperators.has(parts[index])) parts[index + 1] = leadingBreak(parts[index + 1], protectedDocs);
+            }
+        }
+        return parts;
+    }
+    if (doc.type === 'line' && !doc.hard) return hardline;
+    const result = { ...doc };
+    for (const key of ['contents', 'parts', 'expandedStates', 'breakContents', 'flatContents']) {
+        if (Object.hasOwn(doc, key)) result[key] = guardDoc(doc[key], protectedDocs, operatorAtStart);
+    }
+    return result;
 }
 
 function attachSource(node, source, seen = new WeakSet()) {
@@ -83,24 +244,19 @@ export const printers = {
     print(path, options, print) {
       const node = path.getValue();
       if (responsiveTriple(node)) {
-        // Native Prettier forces nested arrays to break. Literal responsive triples
-        // use an ordinary width-sensitive group, preserving nested tuple documents.
-        return group([
-          '[',
-          indent([softline, join([',', line], path.map(print, 'elements'))]),
-          options.trailingComma === 'none' ? '' : ifBreak(','),
-          softline,
-          ']',
-        ]);
+        // Relax only native array-of-arrays shouldBreak. Width and comments still
+        // decide whether the literal tuple can stay flat in its final indentation.
+        return delimiterGroup(basePrinter.print(path, options, print), '[', ']', false);
       }
-      if (stateObject(path)) {
-        return group([
-          '{',
-          indent([hardline, join([',', hardline], path.map(print, 'properties'))]),
-          options.trailingComma === 'none' ? '' : ',',
-          hardline,
-          '}',
-        ]);
+      if (authoredObject(path)) {
+        return delimiterGroup(basePrinter.print(path, options, print), '{', '}', true);
+      }
+      if (booleanGuard(path)) {
+        const protectedDocs = new Set();
+        operandDocs(path, print, protectedDocs);
+        // Break only the logical shell. Native operands retain their own groups,
+        // comments and parentheses; calls/JSX/function bodies are never flattened.
+        return guardDoc(basePrinter.print(path, options, print), protectedDocs, options.experimentalOperatorPosition === 'start');
       }
       const compact = node?.type === 'JSXElement' && compactElement(node);
       if (compact) {
