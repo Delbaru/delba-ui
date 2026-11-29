@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useForm } from '../../../src/core/Form/Form';
+import { SurfaceScope } from '../../../src/core/Surface';
 import type { DraftStorage, FormController, FormOptions } from '../../../src/core/Form/Form.types';
 
 type Values = { text: string; files: File[] };
@@ -81,8 +82,8 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
     }
     return {
         get form() { return current; },
-        async show(draftKey: string, storage: DraftStorage, disabled = false, scope = 'actor-one') {
-            await act(async () => { root.render(createElement(Host, { scope, draftKey, disabled, storage })); });
+        async show(draftKey: string, storage: DraftStorage, disabled = false, scope = 'actor-one', active = true) {
+            await act(async () => { root.render(createElement(SurfaceScope, { active, children: createElement(Host, { scope, draftKey, disabled, storage }) })); });
         },
         async close() {
             if (closed) return;
@@ -96,6 +97,26 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
         },
     };
 }
+
+test('surface suspension blocks retained submit and editing without losing Files or text', async () => {
+    let sends = 0;
+    const h = await mountForm(async () => { sends++; return { id: 'saved' }; });
+    const draft = storageFixture();
+    const file = new File(['bytes'], 'draft.txt');
+    try {
+        await h.show('A', draft.storage);
+        await act(async () => { h.form.set('text', 'kept'); h.form.set('files', [file]); });
+        const submit = h.form.submit;
+        await h.show('A', draft.storage, false, 'actor-one', false);
+        await act(async () => { submit(); h.form.set('text', 'hidden edit'); });
+        assert.equal(sends, 0);
+        assert.equal(h.form.values.text, 'kept');
+        assert.equal(h.form.values.files[0], file);
+        await h.show('A', draft.storage);
+        assert.equal(h.form.values.text, 'kept');
+        assert.equal(h.form.values.files[0], file);
+    } finally { await h.close(); }
+});
 
 test('disabled current draft eviction preserves cached B Files and fences late A acknowledgement', async () => {
     let acknowledge!: (result: Result) => void;

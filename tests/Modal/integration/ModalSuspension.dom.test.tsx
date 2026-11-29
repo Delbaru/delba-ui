@@ -4,6 +4,8 @@ import React, { act, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { Modal, ModalProvider } from '../../../src/components/Modal';
+import { SurfaceScope } from '../../../src/core/Surface';
+import { useActionInvocation } from '../../../src/hooks/useActionInvocation';
 
 test('suspension retains nested editor state and portal targets while releasing active modal behavior', async () => {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', {
@@ -86,6 +88,10 @@ test('suspension retains nested editor state and portal targets while releasing 
     }
 
     type Decision = 'cancel' | 'confirm';
+    function DecisionButton({ value, onDecision }: { value: Decision; onDecision?: (value: Decision) => void }) {
+        const action = useActionInvocation({ action: () => onDecision?.(value) });
+        return <button data-decision={value} onClick={() => void action.invoke()}>{value}</button>;
+    }
     function Fixture({ open = true, suspended = false, other = false, decision = false, decisionSuspended = false, onDecision }: {
         open?: boolean;
         suspended?: boolean;
@@ -97,9 +103,9 @@ test('suspension retains nested editor state and portal targets while releasing 
         return (
             <ModalProvider>
                 <button data-outside>Retry</button>
+                <SurfaceScope active={!suspended}>
                 <Modal
                     open={open}
-                    suspended={suspended}
                     onOpenChange={() => { closeRequests++; }}
                     aria-label="workspace"
                 >
@@ -120,20 +126,11 @@ test('suspension retains nested editor state and portal targets while releasing 
                         onOpenChange={() => onDecision?.('cancel')}
                         aria-label="navigation decision"
                     >
-                        <button
-                            data-decision="cancel"
-                            onClick={() => onDecision?.('cancel')}
-                        >
-                            Stay
-                        </button>
-                        <button
-                            data-decision="confirm"
-                            onClick={() => onDecision?.('confirm')}
-                        >
-                            Continue
-                        </button>
+                        <DecisionButton value="cancel" onDecision={onDecision} />
+                        <DecisionButton value="confirm" onDecision={onDecision} />
                     </Modal>
                 </Modal>
+                </SurfaceScope>
                 <ModalProvider>
                     <Modal
                         open={other}

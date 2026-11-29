@@ -31,8 +31,12 @@ import { composeDropdownTriggerClick } from './trigger';
 import { useInteractionActivity } from '../../core/InteractionScope';
 import type { DropdownProps, DropdownChangeReason } from './Dropdown.types';
 import { DROPDOWN_DEFAULTS } from './Dropdown.config';
+import { useSurfaceActive } from '../../core/Surface';
 
 const NO_VARIABLES: readonly `--${string}`[] = [];
+const focusVisible = (target: HTMLElement | null | undefined) => {
+  if (target?.isConnected && !target.closest('[hidden], [inert], [aria-hidden="true"]')) target.focus({ preventScroll: true });
+};
 export const DropdownAncestors = createContext<readonly string[]>([]);
 
 export function useDropdown({
@@ -62,6 +66,7 @@ export function useDropdown({
   blockOutsideClick = false,
   ...rootProps
 }: WithRef<DropdownProps, HTMLDivElement>) {
+  const surfaceActive = useSurfaceActive();
   const external = !trigger;
   const {
     side = 'start',
@@ -87,7 +92,7 @@ export function useDropdown({
     trigger?.props.disabled ||
     trigger?.props['aria-disabled'] === true ||
     trigger?.props['aria-disabled'] === 'true';
-  const blocked = disabled || !rootCollapse.open;
+  const blocked = disabled || !rootCollapse.open || !surfaceActive;
   const open = requestedOpen && !blocked;
   useInteractionActivity(open);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -258,7 +263,7 @@ export function useDropdown({
       activeElement &&
       (panel?.contains(activeElement) || removedFocusedChild)
     ) {
-      target?.focus({ preventScroll: true });
+      focusVisible(target);
     }
     closeFocusPolicy.current = null;
   }, [open, returnFocus, external, geometryRef]);
@@ -269,7 +274,7 @@ export function useDropdown({
     const target = returnFocus?.current ?? (external ? geometryRef.current : anchorRef.current);
     return () => {
       if (closeFocusPolicy.current !== 'preserve' && panel?.contains(panel.ownerDocument.activeElement)) {
-        target?.focus({ preventScroll: true });
+        focusVisible(target);
       }
     };
   }, [open, returnFocus, external, geometryRef, portalNode]);
@@ -378,6 +383,7 @@ export function useDropdown({
         'data-open': open || undefined,
         'data-match-width': matchTriggerWidth || undefined,
         'aria-hidden': !open,
+        hidden: !surfaceActive,
         inert: !open,
         onClick: composeEventHandlers(
           external ? rootProps.onClick : undefined,
@@ -425,6 +431,6 @@ export function useDropdown({
       },
     },
     children: typeof children === 'function' ? children(() => close()) : children,
-    backdrop,
+    backdrop: surfaceActive ? backdrop : undefined,
   };
 }

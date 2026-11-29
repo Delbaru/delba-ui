@@ -10,6 +10,7 @@ import {
 import { decodeDraft, draftStorageKey, encodeDraft } from './Storage';
 import { createBrowserDraftStorage } from './BrowserStorage';
 import type { DraftStorage, FormController, FormErrors, FormOptions } from './Form.types';
+import { useSurfaceActive } from '../Surface';
 
 type Entry<T extends object> = {
   initial: T;
@@ -35,6 +36,7 @@ function hasErrors(errors: object): boolean {
 
 /** A hook owns its form and in-memory drafts; no module-wide user state. */
 export function useForm<T extends object, R>(options: FormOptions<T, R>): FormController<T> {
+  const surfaceActive = useSurfaceActive();
   const { scope, draft, initial } = options;
   const key = draft?.key ?? '';
   type Owner = { scope: string; token: symbol; entries: Map<string, Entry<T>> };
@@ -57,7 +59,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   // A render may be interrupted. Do not mutate the previously committed owner map.
   const entries = existing ? owner.entries : new Map(owner.entries).set(key, entry);
   if (owner !== storedOwner || entries !== owner.entries) setOwner({ ...owner, entries });
-  const disabled = !!options.disabled || !scope;
+  const disabled = !!options.disabled || !scope || !surfaceActive;
   const current = useRef({ owner: owner.token, entries, entry, disabled, storage, selection: Symbol() });
   useLayoutEffect(() => {
     // Adapter identity is committed, never taken from an interrupted render.

@@ -6,13 +6,16 @@ import { createPortal } from 'react-dom';
 import { DeclarationSlot } from '../DeclarationSlot/DeclarationSlot';
 import { ModalContext, ModalDeclarationsContext, ModalRuntimeContext, useModalStack } from './ModalProvider.model';
 import type { ModalProviderProps } from './ModalProvider.types';
+import { SurfaceScope } from '../../../core/Surface';
 
 /** Internal portal: rendering stays in the declaration's React subtree and retains all its contexts. */
 export function ModalDeclarationPortal({ id, children }: { id: string; children: ReactNode }) {
   const entry = useContext(ModalDeclarationsContext).get(id);
   if (!entry?.target) return null;
   return createPortal(
-    <ModalRuntimeContext.Provider value={entry.runtime}>{children}</ModalRuntimeContext.Provider>,
+    <ModalRuntimeContext.Provider value={entry.runtime}>
+      <SurfaceScope active={entry.runtime.active && !entry.runtime.suspended} inherit={false}>{children}</SurfaceScope>
+    </ModalRuntimeContext.Provider>,
     entry.target,
   );
 }
@@ -34,7 +37,7 @@ export function ModalProvider({ children }: ModalProviderProps) {
 
         return (
           <ModalRuntimeContext.Provider key={item.id} value={modal.runtime(item)}>
-            {item.node}
+            <SurfaceScope active={modal.runtime(item).active && !item.suspended} inherit={false}>{item.node}</SurfaceScope>
           </ModalRuntimeContext.Provider>
         );
       }), document.body)

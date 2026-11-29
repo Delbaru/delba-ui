@@ -19,9 +19,11 @@ import { calendar, useCalendar } from '#core/Calendar';
 import { useScopedSmoothScroll } from '#core/Scroll/Smooth';
 import { useEdit, useEditActivity } from '#core/Edit';
 import { useDuration } from '#core/Duration';
+import { SurfaceScope, useSurface } from './core/Surface';
 
 /** Shared UI mechanisms; product owners supply their own commands and scopes. */
 export const ui = {
+    surface: { Scope: SurfaceScope, use: useSurface },
     popup: { use: usePopup },
     async: { use: useAsync },
     form: { use: useForm, field: { use: useFormField } },

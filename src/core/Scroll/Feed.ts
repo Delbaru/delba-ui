@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { centeredScrollTop, historyScrollTop } from './History';
+import { useSurfaceActive } from '../Surface';
+import { createFeedEdgeRequests, type FeedBoundary, type FeedEdges } from './Edges';
 
 type FeedAnchorCandidate = { id: string; offset: number };
 type FeedAnchorSnapshot = { candidates: readonly FeedAnchorCandidate[]; gesture: number };
@@ -90,264 +92,330 @@ export function createFeedAnchorRetention(input: {
     };
 }
 
-/** Follow content growth without moving a reader who explicitly left the end. */
-export function useFeedScroll(input: {
+export type FeedTarget = {
+    readonly revision: number;
+    readonly id: string | null;
+    readonly pending: boolean;
+    /** False on a settled target means the collection recovered to its latest window. */
+    readonly found: boolean;
+};
+
+export type FeedScrollOptions = {
+    /** Stable collection and viewport identity, independent of target and retained pages. */
     scope: string;
     enabled: boolean;
+    /** Already-resolved anchor for callers that have no collection intent. */
     anchorId?: string | null;
-    /** Attribute supplied by the content owner; no knowledge of message IDs. */
+    target?: FeedTarget;
+    onTargetCancel?: (target: FeedTarget) => void;
+    edges?: FeedEdges;
+    liveEdge?: FeedBoundary;
     itemAttribute: `data-${string}`;
     viewport: RefObject<HTMLDivElement | null>;
     content: RefObject<HTMLDivElement | null>;
-}) {
-    const itemAttribute = input.itemAttribute;
+};
+
+const nearEdge = 100;
+const scrollIdleMs = 120;
+
+/** Load a collection's near edges and keep its reader positioned inside this viewport. */
+export function useFeedScroll(input: FeedScrollOptions) {
+    const surfaceActive = useSurfaceActive();
+    const { itemAttribute, liveEdge = 'end' } = input;
     if (!/^data-[a-z0-9-]+$/.test(itemAttribute)) throw new Error('Invalid feed item attribute');
     const selector = `[${itemAttribute}]`;
-    const history = useRef<(() => (() => boolean) | null) | null>(null);
-    const readerPosition = useRef<ReturnType<typeof createFeedAnchorRetention> | null>(null);
-    const captureHistoryAnchor = useCallback(() => history.current?.() ?? null, []);
-    const following = useRef(true),
-        anchored = useRef(false),
-        [showBottom, setShowBottom] = useState(false);
-    const latest = useCallback(() => {
-        following.current = true;
-        anchored.current = false;
-        readerPosition.current?.clear();
-        const node = input.viewport.current;
-        if (node) node.scrollTop = node.scrollHeight;
-        setShowBottom(false);
-    }, [input.viewport]);
-    // An external attention change releases the anchor without scrolling.
-    const releaseAnchor = useCallback(() => {
-        if (!anchored.current) return;
-        anchored.current = false;
-        const node = input.viewport.current;
-        if (!node) return;
-        const away = node.scrollHeight - node.scrollTop - node.clientHeight > 100;
-        following.current = !away;
-        if (away) readerPosition.current?.retain();
-        else readerPosition.current?.clear();
-        setShowBottom(away);
-    }, [input.viewport]);
+    const state = {
+        surfaceActive,
+        edges: input.edges,
+        target: input.target ?? (input.anchorId
+            ? { revision: 0, id: input.anchorId, found: true, pending: false }
+            : undefined),
+        onTargetCancel: input.onTargetCancel,
+    };
+    const current = useRef(state);
+    const wake = useRef<(() => void) | null>(null);
+    const controls = useRef<{
+        latest(): void;
+        releaseAnchor(): void;
+        capture(): (() => boolean) | null;
+    } | null>(null);
+    const [showBottom, setShowBottom] = useState(false);
+    const [targetId, setTargetId] = useState<string>();
+
     useLayoutEffect(() => {
-        const viewport = input.viewport.current,
-            content = input.content.current;
-        following.current = !input.anchorId;
-        anchored.current = false;
+        current.current = state;
+        wake.current?.();
+    });
+
+    useLayoutEffect(() => {
+        const viewport = input.viewport.current;
+        const content = input.content.current;
         setShowBottom(false);
+        setTargetId(undefined);
         if (!input.enabled || !viewport || !content) return;
         const view = viewport.ownerDocument.defaultView;
         if (!view) return;
-        let active = true, gesture = 0, frameRevision = 0, manualRevision = 0;
-        let initialized = false,
-            frame = 0,
-            manualFrame = 0,
-            manualIdle = 0,
-            manual = false,
-            pendingManual = false,
-            pointerIntent = false,
-            positioning = false;
-        let positionedTop: number | null = null;
+
+        let active = true;
+        let initialized = false;
+        let following = true;
+        let layoutDirty = true;
+        let frame = 0;
+        let manualIdle = 0;
+        let manual = false;
+        let gesture = 0;
+        let positionedTop: number | undefined;
+        let appliedTarget: number | undefined;
+        let ignoredTarget: number | undefined;
         const heldPointers = new Set<number>();
-        anchored.current = Boolean(input.anchorId);
-        // This is the existing near-bottom affordance, not permission for a resize to scroll.
-        const away = () => viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight > 100;
+
+        const usable = () => active && current.current.surfaceActive && viewport.isConnected &&
+            input.viewport.current === viewport && input.content.current === content &&
+            viewport.clientHeight > 0 && !viewport.closest('[hidden], [inert], [aria-hidden="true"]');
+        const distanceFrom = (edge: FeedBoundary) => edge === 'start'
+            ? viewport.scrollTop : viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+        const liveReached = () => {
+            const edge = current.current.edges?.[liveEdge];
+            return !edge || edge.complete === true;
+        };
+        const atLive = () => liveReached() && distanceFrom(liveEdge) <= 1;
+        const away = () => !liveReached() || distanceFrom(liveEdge) > nearEdge;
+        const pendingTarget = () => {
+            const target = current.current.target;
+            if (target && target.revision !== appliedTarget && target.revision !== ignoredTarget) return target;
+        };
         const retention = createFeedAnchorRetention({
             viewport,
             content,
             itemAttribute,
             gesture: () => gesture,
-            current: () => active && initialized && !following.current && !anchored.current &&
-                input.viewport.current === viewport && input.content.current === content && viewport.isConnected,
+            current: () => usable() && initialized,
         });
-        readerPosition.current = retention;
+        const retainReader = () => {
+            if (!following) retention.retain();
+        };
         const position = <Result,>(operation: () => Result): Result => {
-            positioning = true;
-            try {
-                return operation();
-            } finally {
-                positioning = false;
-                positionedTop = viewport.scrollTop;
+            const result = operation();
+            positionedTop = viewport.scrollTop;
+            return result;
+        };
+        const scrollToLive = () => position(() => {
+            viewport.scrollTop = liveEdge === 'end' ? viewport.scrollHeight : 0;
+        });
+        const cancelTarget = () => {
+            const target = pendingTarget();
+            if (target) {
+                ignoredTarget = target.revision;
+                if (target.pending) current.current.onTargetCancel?.(target);
             }
+            setTargetId(undefined);
         };
-        history.current = () => {
-            const restore = retention.capture();
-            return restore ? () => {
-                if (pendingManual) return false;
-                const restored = position(restore);
-                if (restored) {
-                    if (!heldPointers.size && !pointerIntent) manual = false;
-                    setShowBottom(away());
-                }
-                return restored;
-            } : null;
+
+        const schedule = (changedLayout = false) => {
+            layoutDirty ||= changedLayout;
+            if (active && !frame && current.current.surfaceActive) frame = view.requestAnimationFrame(reconcile);
         };
-        const reconcile = (scheduledGesture: number, revision: number) => {
-            if (!active || revision !== frameRevision) return;
-            frame = 0;
-            if (scheduledGesture !== gesture || pendingManual || input.viewport.current !== viewport ||
-                input.content.current !== content || !viewport.isConnected) return;
-            if (!content.querySelector(selector)) return;
-            if (anchored.current) {
-                const target = Array.from(
-                    content.querySelectorAll<HTMLElement>(selector),
-                ).find((node) => node.getAttribute(itemAttribute) === input.anchorId);
-                if (!target) return;
-                const bounds = viewport.getBoundingClientRect();
-                const rect = target.getBoundingClientRect();
-                position(() => {
-                    viewport.scrollTop = centeredScrollTop(viewport.scrollTop,
-                        rect.top - bounds.top - viewport.clientTop, rect.height,
-                        viewport.scrollHeight, viewport.clientHeight);
-                });
-                initialized = true;
-                retention.clear();
-            } else if (!initialized || following.current) {
-                position(() => { viewport.scrollTop = viewport.scrollHeight; });
-                initialized = true;
-                retention.clear();
-            } else {
-                if (!heldPointers.size && !pointerIntent) manual = false;
-                if (!position(retention.restore)) retention.retain();
-            }
-            setShowBottom(away());
-        };
-        const schedule = () => {
-            if (!active || frame) return;
-            const scheduledGesture = gesture;
-            const revision = ++frameRevision;
-            frame = view.requestAnimationFrame(() => reconcile(scheduledGesture, revision));
-        };
-        const settleManual = () => {
-            if (manualFrame) view.cancelAnimationFrame(manualFrame);
-            manualFrame = 0;
-            if (manualIdle) view.clearTimeout(manualIdle);
-            manualIdle = 0;
-            const scrolledGesture = gesture;
-            const revision = ++manualRevision;
-            // Scrollbar/touch pointers can be held through several frames before
-            // their first scroll. After release, retain ownership through momentum.
-            if (heldPointers.size > 0) return;
-            if (pointerIntent) {
-                manualIdle = view.setTimeout(() => {
-                    manualIdle = 0;
-                    if (!active || revision !== manualRevision) return;
-                    pointerIntent = false;
-                    settleManual();
-                }, 120);
+        const edgeRequests = createFeedEdgeRequests(schedule);
+        const loadNearEdges = () => {
+            const { edges } = current.current;
+            if (!edges) return;
+            const start = distanceFrom('start');
+            const end = distanceFrom('end');
+            const first = start <= end ? 'start' : 'end';
+            const candidates: FeedBoundary[] = first === 'start' ? ['start', 'end'] : ['end', 'start'];
+            const near = candidates.filter(edge => (edge === 'start' ? start : end) <= nearEdge &&
+                edgeRequests.canLoad(edge, edges[edge]));
+            if (!near.length) return;
+            const items = content.querySelectorAll<HTMLElement>(selector);
+            for (const edge of near) {
+                const node = edge === 'start' ? items[0] : items[items.length - 1];
+                const boundary = node?.getAttribute(itemAttribute);
+                if (boundary == null || !edgeRequests.canLoad(edge, edges[edge], boundary)) continue;
+                // Adding a page at the opposite end can evict the live window.
+                // Take a fallback anchor even while following the live edge.
+                if (following && edge !== liveEdge) retention.retain();
+                void edgeRequests.load(edge, edges[edge], boundary);
                 return;
             }
-            manualFrame = view.requestAnimationFrame(() => {
-                if (!active || revision !== manualRevision) return;
-                manualFrame = 0;
-                if (gesture !== scrolledGesture) return;
-                manual = false;
-                if (pendingManual) {
-                    // A wheel at an edge or a touch tap may never emit scroll.
-                    pendingManual = false;
-                    schedule();
-                }
-            });
         };
-        const scroll = () => {
-            if (!active || !initialized || input.viewport.current !== viewport || input.content.current !== content) return;
-            const ownPosition = positioning || positionedTop !== null && Math.abs(viewport.scrollTop - positionedTop) < 0.5;
-            positionedTop = null;
-            // Native layout, scroll anchoring and our own positioning also emit scroll.
-            // Only a reader gesture may change the follow latch.
-            if (manual && !ownPosition) {
-                ++gesture;
-                following.current = !away();
-                pendingManual = false;
-                retention.retain();
-                settleManual();
+
+        function reconcile() {
+            frame = 0;
+            if (!usable()) return;
+
+            const target = pendingTarget();
+            if (target) {
+                setTargetId(undefined);
+                if (target.pending || manual) return;
+                if (target.found) {
+                    const item = Array.from(content.querySelectorAll<HTMLElement>(selector))
+                        .find(node => node.getAttribute(itemAttribute) === target.id);
+                    if (!item) return;
+                    const bounds = viewport.getBoundingClientRect();
+                    const rect = item.getBoundingClientRect();
+                    position(() => {
+                        viewport.scrollTop = centeredScrollTop(viewport.scrollTop,
+                            rect.top - bounds.top - viewport.clientTop, rect.height,
+                            viewport.scrollHeight, viewport.clientHeight);
+                    });
+                    initialized = true;
+                    following = false;
+                    retainReader();
+                    setTargetId(target.id ?? undefined);
+                } else {
+                    // The collection already replaced the unavailable target with its latest window.
+                    scrollToLive();
+                    initialized = true;
+                    following = liveReached();
+                    retention.clear();
+                    retainReader();
+                }
+                appliedTarget = target.revision;
+                layoutDirty = false;
+            } else if (!manual && layoutDirty && content.querySelector(selector)) {
+                if (!initialized || (following && liveReached())) {
+                    scrollToLive();
+                    initialized = true;
+                    following = liveReached();
+                    retention.clear();
+                    retainReader();
+                } else {
+                    following = false;
+                    if (!position(retention.restore)) retention.retain();
+                }
+                layoutDirty = false;
             }
             setShowBottom(away());
+            if (initialized) loadNearEdges();
+        }
+
+        const settleManual = () => {
+            if (manualIdle) view.clearTimeout(manualIdle);
+            manualIdle = 0;
+            if (heldPointers.size) return;
+            manual = false;
+            schedule();
+        };
+        const waitForScrollIdle = () => {
+            if (manualIdle) view.clearTimeout(manualIdle);
+            manualIdle = heldPointers.size ? 0 : view.setTimeout(settleManual, scrollIdleMs);
+        };
+        const scroll = () => {
+            if (!usable()) return;
+            const ownPosition = positionedTop !== undefined && Math.abs(viewport.scrollTop - positionedTop) < 0.5;
+            positionedTop = undefined;
+            if (manual && !ownPosition) {
+                ++gesture;
+                following = atLive();
+                retainReader();
+                waitForScrollIdle();
+            }
+            schedule();
         };
         const interact = () => {
-            if (!active) return;
-            gesture++;
-            anchored.current = false;
+            if (!usable()) return;
+            ++gesture;
             manual = true;
-            pendingManual = true;
-            retention.retain();
-            if (frame) view.cancelAnimationFrame(frame);
-            frame = 0;
-            ++frameRevision;
-            settleManual();
+            positionedTop = undefined;
+            cancelTarget();
+            following = atLive();
+            retainReader();
+            edgeRequests.onGesture();
+            waitForScrollIdle();
+            schedule();
+        };
+        const wheel = (event: WheelEvent) => {
+            if (!event.ctrlKey && !event.shiftKey && Math.abs(event.deltaY) >= Math.abs(event.deltaX) && event.deltaY)
+                interact();
         };
         const pointerdown = (event: PointerEvent) => {
-            // Clicking a reaction/button must not disable feed following. Touch
-            // scrolling or a native scrollbar drag is a possible scroll gesture.
-            if (event.isPrimary === false || event.button > 0) return;
+            if (event.isPrimary === false || event.button > 0 || !usable()) return;
             if (event.pointerType === 'touch' || event.target === viewport) {
-                heldPointers.add(event.pointerId ?? 0);
-                pointerIntent = true;
+                heldPointers.add(event.pointerId);
                 interact();
             }
         };
         const pointerend = (event: PointerEvent) => {
-            if (!heldPointers.delete(event.pointerId ?? 0)) return;
-            if (!heldPointers.size) settleManual();
+            if (heldPointers.delete(event.pointerId)) waitForScrollIdle();
         };
         const scrollend = () => {
-            if (!active || heldPointers.size) return;
-            pointerIntent = false;
-            settleManual();
+            // A scripted smooth wheel flight can emit scrollend between frame writes.
+            if (manual) waitForScrollIdle();
         };
         const blur = () => {
-            if (!active) return;
             heldPointers.clear();
-            pointerIntent = false;
             settleManual();
         };
         const keydown = (event: KeyboardEvent) => {
             if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
             if ((event.target as Element | null)?.closest?.('input,textarea,select,button,a,[contenteditable]:not([contenteditable="false"])')) return;
-            if (
-                ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(
-                    event.key,
-                )
-            )
-                interact();
+            if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) interact();
+        };
+
+        wake.current = () => {
+            edgeRequests.observe(current.current.edges);
+            if (current.current.surfaceActive) {
+                if (!current.current.target) setTargetId(undefined);
+                schedule();
+            } else {
+                heldPointers.clear();
+                settleManual();
+                if (frame) view.cancelAnimationFrame(frame);
+                frame = 0;
+            }
+        };
+        controls.current = {
+            latest() {
+                if (!usable()) return;
+                cancelTarget();
+                initialized = true;
+                following = liveReached();
+                scrollToLive();
+                retention.clear();
+                retainReader();
+                setShowBottom(away());
+                schedule();
+            },
+            releaseAnchor() {
+                if (!usable()) return;
+                cancelTarget();
+                following = atLive();
+                retainReader();
+            },
+            capture() {
+                const restore = following ? null : retention.capture();
+                return restore ? () => {
+                    const restored = !manual && !following && position(restore);
+                    if (restored) schedule();
+                    return restored;
+                } : null;
+            },
         };
         viewport.addEventListener('scroll', scroll, { passive: true });
-        viewport.addEventListener('wheel', interact, { passive: true });
+        viewport.addEventListener('wheel', wheel, { passive: true });
         viewport.addEventListener('pointerdown', pointerdown, { passive: true });
         viewport.ownerDocument.addEventListener('pointerup', pointerend, { capture: true, passive: true });
         viewport.ownerDocument.addEventListener('pointercancel', pointerend, { capture: true, passive: true });
         viewport.addEventListener('scrollend', scrollend, { passive: true });
         view.addEventListener('blur', blur);
         viewport.addEventListener('keydown', keydown);
-        // Content images and delayed loading placeholders can reposition a retained anchor.
-        // A shorter viewport caused by adjacent controls is deliberately observation-only.
-        const resize = new ResizeObserver((entries) => {
-            if (!active || input.viewport.current !== viewport || input.content.current !== content) return;
-            if (entries.some((entry) => entry.target === content)) {
-                schedule();
-            } else setShowBottom(away());
-        });
+        const resize = new ResizeObserver(() => schedule(true));
         resize.observe(viewport);
         resize.observe(content);
-        const mutation = new MutationObserver(() => {
-            schedule();
-        });
-        mutation.observe(content, { childList: true, subtree: true, characterData: true });
-        schedule();
+        const mutation = new MutationObserver(() => schedule(true));
+        mutation.observe(content, { childList: true, subtree: true, characterData: true,
+            attributes: true, attributeFilter: [itemAttribute] });
+        wake.current();
         return () => {
             active = false;
-            ++manualRevision;
-            retention.clear();
-            if (readerPosition.current === retention) readerPosition.current = null;
-            history.current = null;
+            wake.current = null;
+            controls.current = null;
             if (frame) view.cancelAnimationFrame(frame);
-            if (manualFrame) view.cancelAnimationFrame(manualFrame);
             if (manualIdle) view.clearTimeout(manualIdle);
-            heldPointers.clear();
             resize.disconnect();
             mutation.disconnect();
             viewport.removeEventListener('scroll', scroll);
-            viewport.removeEventListener('wheel', interact);
+            viewport.removeEventListener('wheel', wheel);
             viewport.removeEventListener('pointerdown', pointerdown);
             viewport.ownerDocument.removeEventListener('pointerup', pointerend, { capture: true });
             viewport.ownerDocument.removeEventListener('pointercancel', pointerend, { capture: true });
@@ -355,6 +423,13 @@ export function useFeedScroll(input: {
             view.removeEventListener('blur', blur);
             viewport.removeEventListener('keydown', keydown);
         };
-    }, [input.scope, input.enabled, input.anchorId, input.viewport, input.content, itemAttribute, selector]);
-    return { showBottom, latest, releaseAnchor, captureHistoryAnchor };
+    }, [input.scope, input.enabled, input.anchorId, input.viewport, input.content, itemAttribute, liveEdge, selector]);
+
+    return {
+        showBottom,
+        targetId,
+        latest: useCallback(() => controls.current?.latest(), []),
+        releaseAnchor: useCallback(() => controls.current?.releaseAnchor(), []),
+        captureHistoryAnchor: useCallback(() => controls.current?.capture() ?? null, []),
+    };
 }

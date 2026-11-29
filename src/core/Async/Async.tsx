@@ -1,19 +1,19 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { asyncSourceState, type AsyncSource } from './State';
+import { asyncSourceState, asyncSelectionState, type AsyncSource, type AsyncSelection, type AsyncResources, type AsyncValues } from './State';
+import { useSurfaceActive } from '../Surface';
 import { useAsyncPresence } from './Presence';
 import type { AsyncPhase } from './Phase';
 import styles from './Async.module.scss';
 
-export interface AsyncOptions<T = unknown> {
+export type AsyncOptions<T = unknown> = AsyncSelection<T> & {
     preset: 'default';
-    from: AsyncSource<T>;
     loading?: ReactNode;
     empty?: ReactNode;
     error?: ReactNode | ((error: unknown, retry?: () => unknown) => ReactNode);
     timing?: { delay?: number; hide?: number };
-}
+};
 
 export type AsyncSnapshot<T> = ReturnType<typeof asyncSourceState<T>> & {
     phase: AsyncPhase;
@@ -29,14 +29,19 @@ export interface AsyncContentOptions<T> {
     error?: ReactNode | ((state: AsyncSnapshot<T>) => ReactNode);
 }
 
-function useAsyncState<T>(from: AsyncSource<T>, timing: AsyncOptions['timing'], enabled: boolean) {
-    const state = asyncSourceState(from);
-    const phase = useAsyncPresence(state.pending, timing, enabled);
-    return { ...state, phase, retry: from.refetch };
+function useAsyncState<T>(input: AsyncSource<T> | AsyncSelection<T>, timing: AsyncOptions['timing'], enabled: boolean) {
+    const active = useSurfaceActive();
+    const state = 'resource' in input || 'resources' in input || 'from' in input
+        ? asyncSelectionState(input as AsyncSelection<T>) : asyncSourceState(input as AsyncSource<T>);
+    const phase = useAsyncPresence(state.pending, timing, enabled && active);
+    return { ...state, phase };
 }
 
-export function useAsync<T>(from: AsyncSource<T>, timing?: AsyncOptions['timing']) {
-    return useAsyncState(from, timing, true);
+export function useAsync<S extends AsyncResources>(input: { resources: S; resource?: never }, timing?: AsyncOptions['timing']): AsyncSnapshot<AsyncValues<S>>;
+export function useAsync<T>(input: { resource: AsyncSource<T>; resources?: never }, timing?: AsyncOptions['timing']): AsyncSnapshot<T>;
+export function useAsync<T>(input: AsyncSource<T>, timing?: AsyncOptions['timing']): AsyncSnapshot<T>;
+export function useAsync(input: AsyncSource<unknown> | AsyncSelection<unknown>, timing?: AsyncOptions['timing']): AsyncSnapshot<unknown> {
+    return useAsyncState(input, timing, true);
 }
 
 /** Render an existing snapshot without creating another lifecycle or timer. */
@@ -45,6 +50,7 @@ export function renderAsyncContent<T>(
     options: AsyncContentOptions<T>,
     children: ReactNode | ((data: T) => ReactNode),
 ) {
+    if (state.disabled) return { children: options.empty ?? null, busy: false };
     const failure = state.hasError
         ? typeof options.error === 'function'
             ? options.error(state)
@@ -79,8 +85,8 @@ export function renderAsyncContent<T>(
     let content: ReactNode = null;
     if (state.empty && options.empty !== undefined) {
         content = options.empty;
-    } else if (state.data !== undefined) {
-        content = typeof children === 'function' ? children(state.data) : children;
+    } else if (state.ready) {
+        content = typeof children === 'function' ? children(state.data as T) : children;
     }
 
     return { children: <>{failure}{content}</>, busy: state.refreshing };
@@ -88,7 +94,7 @@ export function renderAsyncContent<T>(
 
 /** Preserve the host element; only its children reflect the source state. */
 export function useAsyncContent(options: AsyncOptions | undefined, children: ReactNode) {
-    const state = useAsyncState(options?.from ?? { data: true }, options?.timing, Boolean(options));
+    const state = useAsyncState(options ?? { data: true }, options?.timing, Boolean(options));
     if (!options) return { children, busy: undefined };
     return renderAsyncContent(state, {
         loading: options.loading,

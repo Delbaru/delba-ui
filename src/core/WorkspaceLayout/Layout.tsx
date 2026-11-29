@@ -86,4 +86,15 @@ function bindLayout<Id extends LayoutId>(id: Id): LayoutBinding<Id> {
     } as LayoutBinding<Id>;
 }
 
-export const layout = Object.assign(bindLayout, { Scope: LayoutScope });
+/** A reusable declaration; Scope owns the one existing store, use() only looks it up. */
+export function defineLayout<const Areas extends LayoutAreas>(id: string, config: LayoutOptions<Areas>) {
+    return Object.freeze({
+        id, config,
+        Scope: function DefinedLayoutScope(props: Omit<LayoutScopeProps<Areas>, 'id' | 'config'> & { config?: LayoutOptions<Areas> }) {
+            return <LayoutScope {...props} id={id} config={props.config ?? config} />;
+        },
+        use: function useDefinedLayout() { return useLayout<Areas>(id); },
+    });
+}
+
+export const layout = Object.assign(bindLayout, { Scope: LayoutScope, define: defineLayout });

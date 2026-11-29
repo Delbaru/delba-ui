@@ -16,6 +16,7 @@ import { Tooltip } from '../../components/Tooltip';
 import { useTooltip } from '../../hooks/useTooltip';
 import { ContextPopup, type ContextPoint } from './Context';
 import { useMergedRefs } from '../useMergedRefs';
+import { useSurfaceActive } from '../Surface';
 import styles from './Popup.module.scss';
 import { useTooltipScope } from './TooltipScope';
 export { TooltipScope, useTooltipScope } from './TooltipScope';
@@ -86,9 +87,10 @@ function coarsePointer(element: HTMLElement) {
 }
 
 export function usePopup(input?: PopupOptions) {
+    const active = useSurfaceActive();
     const tooltipScope = useTooltipScope();
     const options = resolvePopupOptions(
-        input?.preset === 'tooltip' && input.scoped && !tooltipScope ? undefined : input,
+        !active || (input?.preset === 'tooltip' && input.scoped && !tooltipScope) ? undefined : input,
     );
     const anchor = useRef<HTMLElement | null>(null);
     const surface = useRef<HTMLElement | null>(null);

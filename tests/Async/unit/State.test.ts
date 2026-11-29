@@ -1,12 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asyncSourceState, isAsyncEmpty } from '../../../src/core/Async/State';
+import { asyncSourceState, asyncResourcesState, isAsyncEmpty } from '../../../src/core/Async/State';
 import { syncAsyncPhase, completeAsyncPhase } from '../../../src/core/Async/Phase';
 
 test('currentData never falls back to a previous query argument', () => {
     const state = asyncSourceState({ data: ['old'], currentData: undefined, isLoading: false });
     assert.equal(state.data, undefined);
     assert.equal(state.pending, true);
+});
+
+test('canonical Resource authority wins over unsafe legacy flags and aggregates required reads', async () => {
+    const ready = { status: 'ready' as const, ready: true, data: [], empty: true };
+    const denied = { status: 'denied' as const, data: ['private'], isLoading: true, error: { category: 'denied' } };
+    assert.equal(asyncSourceState(denied).data, undefined);
+    assert.equal(asyncSourceState(denied).pending, false);
+    assert.equal(asyncSourceState({ status: 'disabled', data: ['private'] }).disabled, true);
+    const workspace = asyncResourcesState({ room: { status: 'ready', data: { id: 'room' } }, messages: ready });
+    assert.equal(workspace.ready, true);
+    assert.equal(workspace.empty, false, 'An empty message list is a valid conversation');
+    let retries = 0;
+    const group = asyncResourcesState({ room: denied, messages: { status: 'error', error: 'offline', retry: () => { retries++; } } });
+    assert.equal(group.data, undefined);
+    assert.ok(group.retry);
+    await group.retry();
+    assert.equal(retries, 1);
+    const unselected = asyncResourcesState({ room: { status: 'disabled' }, messages: denied });
+    assert.equal(unselected.status, 'disabled');
+    assert.equal(unselected.error, undefined);
+    assert.equal(unselected.retry, undefined);
 });
 
 test('background refresh retains confirmed data and network failures retain current data only', () => {

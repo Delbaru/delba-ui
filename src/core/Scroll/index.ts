@@ -1,4 +1,6 @@
 export { useFeedScroll } from './Feed';
+export type { FeedScrollOptions, FeedTarget } from './Feed';
+export type { FeedBoundary, FeedEdge, FeedEdges } from './Edges';
 export { useScrollSurface } from './Surface';
 export type { ScrollOptions } from './Surface';
 export { SmoothScope, useScopedSmoothScroll, SMOOTH_SCROLL_IGNORE } from './Smooth';

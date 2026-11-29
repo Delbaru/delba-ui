@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createFeedAnchorRetention } from '../../../src/core/Scroll/Feed';
+import { createFeedEdgeRequests, type FeedEdge } from '../../../src/core/Scroll/Edges';
 
 function feed() {
     let gesture = 0;
@@ -155,4 +156,69 @@ test('releasing deep-link recenter into retention preserves the currently visibl
     scope.heights.set('a', 160);
     assert.equal(scope.retention.restore(), true);
     assert.equal(scope.offset('b'), offset);
+});
+
+function edge(load: FeedEdge['load'], state?: Partial<FeedEdge>): FeedEdge {
+    return { available: true, pending: false, load, retry: async () => undefined, ...state };
+}
+
+test('automatic requests admit one edge at a time and require boundary progress', async () => {
+    const requests = createFeedEdgeRequests(() => {});
+    const calls: string[] = [];
+    let finishStart!: () => void;
+    const start = edge(() => {
+        calls.push('start');
+        return new Promise<void>(resolve => { finishStart = resolve; });
+    });
+    const end = edge(async () => { calls.push('end'); });
+    const pending = requests.load('start', start, 'first');
+    await requests.load('start', start, 'different-first');
+    await requests.load('end', end, 'last');
+    assert.deepEqual(calls, ['start']);
+    finishStart();
+    await pending;
+    await requests.load('start', start, 'first');
+    await requests.load('end', end, 'last');
+    await requests.load('end', end, 'last');
+    assert.deepEqual(calls, ['start', 'end']);
+});
+
+test('declined admission can reconsider the same boundary when the collection becomes ready', async () => {
+    const requests = createFeedEdgeRequests(() => {});
+    let declined = 0;
+    let accepted = 0;
+    const start = edge(async () => { declined++; return false; });
+    const end = edge(async () => { accepted++; return true; });
+    requests.observe({ start, end });
+    await requests.load('start', start, 'first');
+    await requests.load('start', start, 'first');
+    await requests.load('end', end, 'last');
+    assert.equal(declined, 1);
+    assert.equal(accepted, 1);
+    requests.observe({ start: { ...start, pending: true }, end });
+    await requests.load('end', end, 'other-last');
+    assert.equal(accepted, 1);
+    requests.observe({ start, end });
+    await requests.load('start', edge(end.load), 'first');
+    assert.equal(accepted, 2);
+});
+
+test('blocked or rejected requests stay blocked and viewport filling has a per-gesture limit', async () => {
+    const requests = createFeedEdgeRequests(() => {});
+    const calls: string[] = [];
+    const load = (id: string) => async () => { calls.push(id); };
+    await requests.load('end', edge(load('pending'), { pending: true }), '0');
+    await requests.load('end', edge(load('error'), { error: '' }), '0');
+    await requests.load('end', edge(load('exhausted'), { available: false }), '0');
+    await requests.load('end', edge(async () => {
+        calls.push('rejected');
+        throw new Error('network error');
+    }), '0');
+    await requests.load('end', edge(load('retry')), '0');
+    assert.deepEqual(calls, ['rejected']);
+    for (const id of ['1', '2', '3', '4', '5']) await requests.load('end', edge(load(id)), id);
+    assert.deepEqual(calls, ['rejected', '1', '2', '3']);
+    requests.onGesture();
+    await requests.load('end', edge(load('4')), '4');
+    assert.deepEqual(calls, ['rejected', '1', '2', '3', '4']);
 });

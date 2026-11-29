@@ -1,4 +1,4 @@
-export { layout, LayoutScope } from './Layout';
+export { layout, LayoutScope, defineLayout } from './Layout';
 export type { LayoutBinding } from './Layout';
 export type {
     LayoutActive,

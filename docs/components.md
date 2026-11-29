@@ -123,6 +123,22 @@ Frontend подписи выводит Text; библиотека не импо�
 
 ## Отображение async-состояния
 
+`ui.async.use({resource})` принимает канонический Resource, а
+`ui.async.use({resources:{project,messages}})` — именованный набор обязательных
+чтений с точным data object. Формы взаимоисключающие; optional данные читаются
+отдельно. Пустая дочерняя коллекция не делает весь workspace пустым. UI не
+переопределяет authority и допустимое удержание данных владельца Resource.
+`ui.surface.Scope active={visible}` приостанавливает действия, Form и Feed,
+сохраняя их owners и черновики; `.use().props` применяется к реальному host.
+Modal/Backdrop продолжают использовать существующий modal owner и guard policy.
+
+`ui.scroll.feed.use` принимает структурные `edges`, viewport-local `target` и
+`scope`; автоматически загружает обе границы, сохраняет видимый anchor и
+не повторяет упавший край до явного retry. Типы — `FeedScrollOptions`, `FeedEdges`,
+`FeedTarget`. Scroll/DOM остаются Frontend, курсоры/retention — у SDK.
+`ui.layout.define(id,config)` объявляет геометрию для одного `.Scope`, а `.use()`
+читает этот же controller; новый layout store не создаётся у каждого consumer.
+
 `renderAsyncContent(snapshot, options, children)` — чистый renderer поверх снимка
 `ui.async.use`, общий для native Async и проектных адаптеров. Публичные типы —
 `AsyncSnapshot<T>` и `AsyncContentOptions<T>`. Ошибка без `keepCurrent` имеет
