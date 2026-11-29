@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { asyncSourceState, asyncResourcesState, isAsyncEmpty } from '../../../src/core/Async/State';
 import { syncAsyncPhase, completeAsyncPhase } from '../../../src/core/Async/Phase';
 
-test('currentData never falls back to a previous query argument', () => {
-    const state = asyncSourceState({ data: ['old'], currentData: undefined, isLoading: false });
+test('loading authority masks data from a retired argument', () => {
+    const state = asyncSourceState({ status: 'loading', data: ['old'] });
     assert.equal(state.data, undefined);
     assert.equal(state.pending, true);
 });
 
-test('canonical Resource authority wins over unsafe legacy flags and aggregates required reads', async () => {
+test('canonical Resource authority wins over loading flags and aggregates required reads', async () => {
     const ready = { status: 'ready' as const, ready: true, data: [], empty: true };
-    const denied = { status: 'denied' as const, data: ['private'], isLoading: true, error: { category: 'denied' } };
+    const denied = { status: 'denied' as const, data: ['private'], loading: true, error: { category: 'denied' } };
     assert.equal(asyncSourceState(denied).data, undefined);
     assert.equal(asyncSourceState(denied).pending, false);
     assert.equal(asyncSourceState({ status: 'disabled', data: ['private'] }).disabled, true);
@@ -32,9 +32,9 @@ test('canonical Resource authority wins over unsafe legacy flags and aggregates 
 
 test('background refresh retains confirmed data and network failures retain current data only', () => {
     assert.equal(asyncSourceState({ data: ['current'], loading: true }).pending, false);
-    assert.equal(asyncSourceState({ data: ['current'], error: { status: 0 } }).keepCurrent, true);
+    assert.equal(asyncSourceState({ status: 'ready', data: ['current'], error: { category: 'transport' } }).keepCurrent, true);
     assert.equal(asyncSourceState({ data: ['current'], error: { status: 403 } }).keepCurrent, false);
-    assert.equal(asyncSourceState({ data: ['old'], currentData: undefined, error: { status: 0 } }).keepCurrent, false);
+    assert.equal(asyncSourceState({ data: undefined, error: { status: 0 } }).keepCurrent, false);
 });
 
 test('empty distinguishes lists from valid false and zero', () => {
@@ -56,11 +56,11 @@ test('loading phase reverses and reduced motion releases immediately', () => {
 });
 
 test('explicit empty is a completed result, but never falls back to stale data', () => {
-    const empty = asyncSourceState({ data: ['previous'], currentData: undefined, empty: true });
+    const empty = asyncSourceState({ data: undefined, empty: true });
     assert.equal(empty.data, undefined);
     assert.equal(empty.pending, false);
     assert.equal(empty.empty, true);
-    assert.equal(asyncSourceState({ currentData: undefined, empty: true, loading: true }).pending, true);
+    assert.equal(asyncSourceState({ data: undefined, empty: true, loading: true }).pending, true);
 });
 
 
@@ -81,7 +81,7 @@ test('only null and undefined mean no error; object errors preserve identity', (
         assert.equal(state.error, error);
     }
     const error = { status: 0, detail: 'offline' };
-    const state = asyncSourceState({ data: ['current'], error });
+    const state = asyncSourceState({ status: 'ready', data: ['current'], error });
     assert.equal(state.error, error);
     assert.equal(state.hasError, true);
     assert.equal(state.keepCurrent, true);

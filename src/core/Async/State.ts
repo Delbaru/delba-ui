@@ -1,16 +1,12 @@
-/** A source is scoped by its data owner, not by the UI. currentData is authoritative when present. */
+/** Data and authority are scoped by the Resource owner before presentation. */
 export type AsyncSource<T> = {
     status?: 'disabled' | 'loading' | 'ready' | 'denied' | 'missing' | 'expired' | 'error';
     ready?: boolean;
     data?: T;
-    currentData?: T;
-    isLoading?: boolean;
-    isFetching?: boolean;
     loading?: boolean;
     refreshing?: boolean;
     /** Explicit empty result, including successful undefined data. */
     empty?: boolean;
-    refetch?: () => unknown;
     retry?: () => unknown;
     error?: unknown;
 };
@@ -35,24 +31,22 @@ export function asyncSourceState<T>(from: AsyncSource<T>) {
             empty: ready && (from.empty ?? isAsyncEmpty(from.data)),
             refreshing: ready && Boolean(from.refreshing), retry: from.retry };
     }
-    const data = 'currentData' in from ? from.currentData : from.data;
+    const data = from.data;
     const hasError = from.error !== undefined && from.error !== null;
-    const pending = data === undefined && Boolean((from.loading ?? from.isLoading) || (!hasError && from.empty !== true));
-    const networkFailure = Boolean(from.error !== undefined && from.error !== null &&
-        typeof from.error === 'object' && 'status' in from.error && from.error.status === 0);
-    const keepCurrent = networkFailure && data !== undefined;
+    const pending = data === undefined && Boolean(from.loading || (!hasError && from.empty !== true));
+    // Retention requires the owner's explicit ready authority.
+    const keepCurrent = false;
     return { data, error: from.error, hasError, pending, keepCurrent, empty: !pending && (from.empty ?? isAsyncEmpty(data)),
-        refreshing: Boolean(from.refreshing ?? from.isFetching) && data !== undefined,
+        refreshing: Boolean(from.refreshing) && data !== undefined,
         ready: data !== undefined, disabled: false,
         status: hasError && !keepCurrent ? 'error' as const : pending ? 'loading' as const : 'ready' as const,
-        retry: from.retry ?? from.refetch };
+        retry: from.retry };
 }
 
 export type AsyncResources = Readonly<Record<string, AsyncSource<unknown>>>;
 export type AsyncValues<S extends AsyncResources> = { [K in keyof S]: S[K] extends AsyncSource<infer T> ? T : never };
-export type AsyncSelection<T> = { resource: AsyncSource<T>; resources?: never; from?: never }
-    | { resources: AsyncResources; resource?: never; from?: never }
-    | { from: AsyncSource<T>; resource?: never; resources?: never };
+export type AsyncSelection<T> = { resource: AsyncSource<T>; resources?: never }
+    | { resources: AsyncResources & { readonly [Key in keyof T]-?: AsyncSource<T[Key]> }; resource?: never };
 
 /** A required set is ready only as a whole. Empty child arrays do not empty the containing workspace. */
 export function asyncResourcesState<S extends AsyncResources>(resources: S) {
@@ -85,7 +79,7 @@ export function asyncResourcesState<S extends AsyncResources>(resources: S) {
 
 export function asyncSelectionState<T>(selection: AsyncSelection<T>) {
     if (selection.resources !== undefined) return asyncResourcesState(selection.resources);
-    const source = selection.resource ?? selection.from;
+    const source = selection.resource;
     if (!source) throw new Error('An async resource is required');
     return asyncSourceState(source);
 }

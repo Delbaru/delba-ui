@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { LayoutStore } from './Store';
-import type { LayoutAreas, LayoutController, LayoutOptions, LayoutRegistry, LayoutScopeProps, LayoutStorage } from './Types';
+import type { LayoutArea, LayoutAreas, LayoutController, LayoutOptions, LayoutRegistry, LayoutScopeProps, LayoutStorage } from './Types';
 
 const LayoutContext = createContext<ReadonlyMap<string, LayoutStore>>(new Map());
 
@@ -90,7 +90,9 @@ function bindLayout<Id extends LayoutId>(id: Id): LayoutBinding<Id> {
 export function defineLayout<const Areas extends LayoutAreas>(id: string, config: LayoutOptions<Areas>) {
     return Object.freeze({
         id, config,
-        Scope: function DefinedLayoutScope(props: Omit<LayoutScopeProps<Areas>, 'id' | 'config'> & { config?: LayoutOptions<Areas> }) {
+        Scope: function DefinedLayoutScope(props: Omit<LayoutScopeProps<Areas>, 'id' | 'config'> & {
+            config?: LayoutOptions<{ readonly [Key in keyof Areas]: LayoutArea }>;
+        }) {
             return <LayoutScope {...props} id={id} config={props.config ?? config} />;
         },
         use: function useDefinedLayout() { return useLayout<Areas>(id); },

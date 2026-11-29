@@ -104,8 +104,6 @@ export type FeedScrollOptions = {
     /** Stable collection and viewport identity, independent of target and retained pages. */
     scope: string;
     enabled: boolean;
-    /** Already-resolved anchor for callers that have no collection intent. */
-    anchorId?: string | null;
     target?: FeedTarget;
     onTargetCancel?: (target: FeedTarget) => void;
     edges?: FeedEdges;
@@ -127,9 +125,7 @@ export function useFeedScroll(input: FeedScrollOptions) {
     const state = {
         surfaceActive,
         edges: input.edges,
-        target: input.target ?? (input.anchorId
-            ? { revision: 0, id: input.anchorId, found: true, pending: false }
-            : undefined),
+        target: input.target,
         onTargetCancel: input.onTargetCancel,
     };
     const current = useRef(state);
@@ -423,13 +419,12 @@ export function useFeedScroll(input: FeedScrollOptions) {
             view.removeEventListener('blur', blur);
             viewport.removeEventListener('keydown', keydown);
         };
-    }, [input.scope, input.enabled, input.anchorId, input.viewport, input.content, itemAttribute, liveEdge, selector]);
+    }, [input.scope, input.enabled, input.viewport, input.content, itemAttribute, liveEdge, selector]);
 
     return {
         showBottom,
         targetId,
         latest: useCallback(() => controls.current?.latest(), []),
         releaseAnchor: useCallback(() => controls.current?.releaseAnchor(), []),
-        captureHistoryAnchor: useCallback(() => controls.current?.capture() ?? null, []),
     };
 }

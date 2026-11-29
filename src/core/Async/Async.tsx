@@ -31,7 +31,7 @@ export interface AsyncContentOptions<T> {
 
 function useAsyncState<T>(input: AsyncSource<T> | AsyncSelection<T>, timing: AsyncOptions['timing'], enabled: boolean) {
     const active = useSurfaceActive();
-    const state = 'resource' in input || 'resources' in input || 'from' in input
+    const state = 'resource' in input || 'resources' in input
         ? asyncSelectionState(input as AsyncSelection<T>) : asyncSourceState(input as AsyncSource<T>);
     const phase = useAsyncPresence(state.pending, timing, enabled && active);
     return { ...state, phase };
@@ -39,8 +39,8 @@ function useAsyncState<T>(input: AsyncSource<T> | AsyncSelection<T>, timing: Asy
 
 export function useAsync<S extends AsyncResources>(input: { resources: S; resource?: never }, timing?: AsyncOptions['timing']): AsyncSnapshot<AsyncValues<S>>;
 export function useAsync<T>(input: { resource: AsyncSource<T>; resources?: never }, timing?: AsyncOptions['timing']): AsyncSnapshot<T>;
-export function useAsync<T>(input: AsyncSource<T>, timing?: AsyncOptions['timing']): AsyncSnapshot<T>;
-export function useAsync(input: AsyncSource<unknown> | AsyncSelection<unknown>, timing?: AsyncOptions['timing']): AsyncSnapshot<unknown> {
+export function useAsync<T>(input: AsyncSelection<T>, timing?: AsyncOptions['timing']): AsyncSnapshot<T>;
+export function useAsync(input: AsyncSelection<unknown>, timing?: AsyncOptions['timing']): AsyncSnapshot<unknown> {
     return useAsyncState(input, timing, true);
 }
 

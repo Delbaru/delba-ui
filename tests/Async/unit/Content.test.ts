@@ -47,7 +47,7 @@ test('network failure retains only current data even during an unfinished exit',
     const error = { status: 0 };
     const retry = () => undefined;
     const state = {
-        ...asyncSourceState({ data: 'previous', currentData: 'current', error, isFetching: true }),
+        ...asyncSourceState({ status: 'ready', data: 'current', error, refreshing: true }),
         phase: 'leaving' as const,
         retry,
     };
@@ -63,10 +63,10 @@ test('network failure retains only current data even during an unfinished exit',
     assert.equal(result.busy, true);
 });
 
-test('an authoritative undefined currentData never reaches the typed child', () => {
+test('undefined resource data never reaches the typed child', () => {
     let called = false;
     const result = renderAsyncContent({
-        ...asyncSourceState({ data: 'previous', currentData: undefined, empty: true }),
+        ...asyncSourceState({ data: undefined, empty: true }),
         phase: 'idle',
     }, {}, () => {
         called = true;
@@ -87,7 +87,7 @@ for (const data of [false, 0, '', null]) {
         assert.equal(received, data);
 
         function NativeContent() {
-            return useAsyncContent({ preset: 'default', from: { data } }, 'native content').children;
+            return useAsyncContent({ preset: 'default', resource: { data } }, 'native content').children;
         }
         assert.match(renderToStaticMarkup(createElement(NativeContent)), /native content/);
     });
@@ -111,7 +111,7 @@ test('native content uses the same immediate error decision and retains retry', 
     function NativeContent() {
         return useAsyncContent({
             preset: 'default',
-            from: { error: 0, loading: true, refetch: retry },
+            resource: { error: 0, loading: true, retry },
             loading: 'skeleton',
             error: (error, refetch) => {
                 assert.equal(error, 0);

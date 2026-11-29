@@ -36,9 +36,16 @@ export const scrollOptions: ScrollOptions = {
 };
 export const asyncOptions: AsyncOptions<Item> = {
   preset: 'default',
-  from: { data: { id: 'one', label: 'One' } },
+  resource: { data: { id: 'one', label: 'One' } },
   timing: { delay: 100, hide: 150 },
 };
+export const groupedAsyncOptions: AsyncOptions<{ item: Item }> = {
+  preset: 'default', resources: { item: { data: { id: 'one', label: 'One' } } },
+};
+// @ts-expect-error Required named resources determine the corresponding data type.
+export const invalidGroupedAsyncOptions: AsyncOptions<{ count: number }> = { preset: 'default', resources: { count: { data: 'one' } } };
+// @ts-expect-error A required resource group is a named record, never primitive data.
+export const invalidPrimitiveAsyncOptions: AsyncOptions<number> = { preset: 'default', resources: 3 };
 export const actionOptions: ActionOptions = {
   preset: 'default',
   run: async () => undefined,

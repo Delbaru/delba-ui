@@ -9,7 +9,7 @@ export type FeedEdge = {
     readonly complete?: boolean;
     /** False means the resource declined admission, so this boundary can still load. */
     load(): Promise<boolean | void>;
-    retry(): Promise<void>;
+    retry(): Promise<boolean | void>;
 };
 
 export type FeedEdges = Readonly<Record<FeedBoundary, FeedEdge>>;
