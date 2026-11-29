@@ -197,7 +197,12 @@ export function createNavigationInstance<State extends object>(initialOptions: W
                     ? await awaitNavigationStep(options.guard(attempted), controller.signal)
                     : true;
                 if (allowed === aborted || stale()) return superseded();
-                if (!allowed) return { status: 'cancelled', state, revision: intentRevision };
+                if (!allowed) {
+                    // An explicit guard rejection cancels this deferred target.
+                    // An unrelated local action must retain the earlier intent.
+                    if (!canRetainDeferred) deferred = undefined;
+                    return { status: 'cancelled', state, revision: intentRevision };
+                }
                 approvedTarget = to;
                 // A background directory refresh retains the user target and guard promise,
                 // then re-authorizes against fresh product data before publishing anything.

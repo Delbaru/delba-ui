@@ -76,6 +76,44 @@ test('cancel preserves accepted state and URL, while a newer A→B→A intent fe
     assert.equal(writes.length, 0);
 });
 
+test('explicit guard cancellation retires a previously deferred target', async () => {
+    let available = false;
+    const attemptedRooms: Array<string | null> = [];
+    const writes: string[] = [];
+    const instance = createNavigationInstance(options({
+        initial: { roomId: 'A' },
+        route: { search: 'room=A&tab=live', write: search => { writes.push(search); } },
+        policy: ({ to }) => {
+            attemptedRooms.push(to.roomId);
+            return to.roomId === 'B' && !available ? false : {};
+        },
+        guard: ({ from, to }) => from.roomId === to.roomId,
+    }));
+    assert.equal((await instance.set({ roomId: 'B' })).status, 'cancelled');
+    available = true;
+    assert.equal((await instance.revalidate()).status, 'cancelled');
+    assert.equal(instance.getSnapshot().roomId, 'A');
+    assert.equal((await instance.revalidate()).status, 'committed');
+    assert.equal(instance.getSnapshot().roomId, 'A');
+    assert.deepEqual(attemptedRooms, ['B', 'B', 'A']);
+    assert.deepEqual(writes, []);
+});
+
+test('rejecting an unrelated local action preserves the deferred room intent', async () => {
+    let available = false;
+    const instance = createNavigationInstance(options({
+        initial: { roomId: 'A' },
+        policy: ({ to }) => to.roomId === 'B' && !available ? false : {},
+        guard: ({ to }) => !to.settingsOpen,
+    }));
+    await instance.set({ roomId: 'B' });
+    assert.equal((await instance.set({ settingsOpen: true })).status, 'cancelled');
+    available = true;
+    assert.equal((await instance.revalidate()).status, 'committed');
+    assert.equal(instance.getSnapshot().roomId, 'B');
+    assert.equal(instance.getSnapshot().settingsOpen, false);
+});
+
 test('directory loading defers a deep link and revalidate resolves it after data arrives', async () => {
     let rooms: string[] | undefined;
     const policy = ({ to }: NavigationTransition<State>) => {
