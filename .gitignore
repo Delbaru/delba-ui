@@ -27,3 +27,4 @@ src/core/theme.css
 src/core/theme.generated.ts
 src/core/_responsive-generated.scss
 src/core/_typography-generated.scss
+src/core/Navigation/Registry.generated.d.ts

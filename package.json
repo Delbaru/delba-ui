@@ -43,7 +43,9 @@
     "./theme": "./src/theme.ts",
     "./styles.scss": "./src/styles.scss",
     "./theme.css": "./src/core/theme.css",
-    "./calendar": "./src/core/Calendar/Calendar.ts"
+    "./calendar": "./src/core/Calendar/Calendar.ts",
+    "./navigation": "./src/navigation.ts",
+    "./layout": "./src/layout.ts"
   },
   "scripts": {
     "typecheck": "node tools/check/typecheck.mjs",
@@ -80,6 +82,8 @@
   },
   "devDependencies": {
     "@delba/eslint": "workspace:*",
+    "@types/jsdom": "28.0.3",
+    "jsdom": "30.0.1",
     "prettier": "~3.6.2",
     "@types/node": "^25.6.0"
   },

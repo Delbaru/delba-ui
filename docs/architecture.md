@@ -65,7 +65,7 @@ DButton описаны в архитектуре приложения и не д
 | Механизм | Публичное применение |
 | --- | --- |
 | Popup | `ui.popup.use` собирает tooltip/menu/context для поддерживающих их компонентов. Dropdown владеет позиционированием и площадкой. ContextPopup принимает точку и opener. Клавиатура, dismiss и возврат фокуса действуют и через порталы. Ссылки и submit сохраняют штатное действие. |
-| Form | `ui.form.use` создаёт controller, `ui.form.field.use` читает состояние поля в этой форме. Refresh сохраняет dirty, submit фиксирует отправленный snapshot. Ошибка сохраняет правки для повтора. Нативная форма сохраняет `name`, FormData, reset и единый submit. |
+| Form | `ui.form.use` создаёт controller, `ui.form.field.use` читает состояние поля в этой форме. Refresh сохраняет dirty, submit фиксирует отправленный snapshot. Ошибка сохраняет правки для повтора. `draftKeys` перечисляет живые entries владельца; `discardDraft(key)` адресно удаляет draft отозванного ресурса, включая File references, и блокирует его поздние callbacks, сохраняя другие entries. Очистка работает при disabled; доступ определяет продукт. Нативная форма сохраняет `name`, FormData, reset и единый submit. |
 | Edit | `ui.edit.use` ведёт черновик, фокус, клавиатуру и асинхронный commit. Ошибка оставляет ввод для повтора. `ui.edit.activity.use(scope)` собирает активность редакторов для guard владельца. |
 | Action | `ui.action.use` управляет вызовом и pending. ActionInvocationProvider задаёт обработку ошибок и отмены. Нативный submit и прикладное действие исполняют команду один раз на намерение. |
 | Async | `ui.async.use` адаптирует источник данных. Модель различает loading, empty и error. Проверяется наличие ошибки, включая falsy payload. Запрос и его отмена принадлежат потребителю. |
@@ -74,9 +74,10 @@ DButton описаны в архитектуре приложения и не д
 | Calendar | `ui.calendar.use` возвращает дни, недели, данные по датам, видимый месяц, выбор и навигацию фокуса. Разметка принадлежит вызывающему компоненту. |
 | Duration | `ui.duration.use({ value, onChange, maxMinutes, disabled, scope })` ведёт числовые черновики часов/минут, границы, клавиатуру и wheel. Возвращает hoursProps/minutesProps и rootRef; разметка и подписи принадлежат потребителю. |
 | Disclosure | `ui.disclosure.define` задаёт defaults и навигацию, `ui.disclosure.use` создаёт controller. Flex передаёт его детям пропом `ui.disclosure`; `ui.disclosure.item.use` собирает trigger, heading и panel. Accordion и Accordion.Item используют этот механизм. |
-| Navigation | `ui.navigation.use` даёт scoped навигацию по доступным элементам. Accordion и Dropdown разделяют правила клавиатурного обхода и сохраняют свои действия при выборе и закрытии. |
+| Navigation | `ui.navigation.use` сохраняет keyboard traversal. `ui.navigation.define` объявляет workspace state; `ui.navigation(id).use()` читает ближайший экземпляр и возвращает `set(patch)` с исходом перехода. Host задаёт session/window scope, policy, guards и URL bridge. |
+| Layout | `ui.layout.Scope` объявляет области один раз у host. `ui.layout(id).use()` получает тот же controller: контейнерные ограничения, resize, responsive geometry, preferences и focus. Открытие контролирует принятая навигация, отдельного open store нет. |
 | Element | `ui.element.use` собирает refs, слои событий, стили и motion для `HTMLElement` или `SVGElement`. `useInteractiveElement` добавляет выбор HTML-хоста, ссылки, prefetch, popup и ARIA. |
-| Scroll | Flex `ui.scroll` оформляет область прокрутки. Пресет `smooth` подключает плавную прокрутку окна (`target: 'window'`) или вертикального контейнера (`target: 'self'`). `ui.scroll.smooth.use` даёт команды внутри этой области. `ui.scroll.feed.use` обслуживает историю и удерживает позицию при подгрузке. |
+| Scroll | Flex `ui.scroll` оформляет область прокрутки. Пресет `smooth` подключает плавную прокрутку окна (`target: 'window'`) или вертикального контейнера (`target: 'self'`). `ui.scroll.smooth.use` даёт команды внутри этой области. `ui.scroll.feed.use` обслуживает историю: follow конца, deep-link anchor и сохранение видимого элемента при явной подгрузке, автоматическом обновлении старых страниц и позднем media layout. Новый жест отменяет старую коррекцию; SDK не получает DOM callbacks. |
 | Collapse | `ui.collapse.use` возвращает trigger, настройки панели и controls. Компоненты используют общий DOM-механизм раскрытия, включая focus, скрытых детей и смену направления при прерывании. |
 
 TSX показывает композицию. Модель, когда она нужна, собирает props, состояние
@@ -133,6 +134,8 @@ body с нужным CSP nonce. Скрипт ждёт layout шрифтов и �
 | `@delba/frontend` | React-компоненты, `ui`, hooks и публичные utilities; включает стили |
 | `@delba/frontend/carousel`, `@delba/frontend/phone-field` | Выделенные React-входы со стилями пакета |
 | `@delba/frontend/calendar` | Расчёты дат, сетки, диапазонов и группировки без React и CSS |
+| `@delba/frontend/navigation` | Чистые navigation definitions и codec metadata для author config; без React, CSS и I/O |
+| `@delba/frontend/layout` | Scoped Layout controller и публичный type-only LayoutRegistry для типизированных областей продукта |
 | `@delba/frontend/config`, `@delba/frontend/theme` | Авторская схема и типизированные селекторы темы |
 | `@delba/frontend/skin`, `@delba/frontend/skin/runtime`, `@delba/frontend/skin/effects` | Проекции кожи, React runtime пресетов и Sass-эффекты |
 | `@delba/frontend/rich-text`, `@delba/frontend/validation`, `@delba/frontend/url` | Роли, санитайзер, валидация и URL helpers для сценариев без React UI |

@@ -107,6 +107,7 @@ interface ModalSurfaceState {
     open: boolean;
     active: boolean;
     closing: boolean;
+    suspended: boolean;
     escape: boolean;
     ignoreWithin?: string;
     close(): void;
@@ -119,6 +120,7 @@ function useDialogLifecycle({
     open,
     active,
     closing,
+    suspended,
     escape,
     ignoreWithin,
     close,
@@ -138,18 +140,23 @@ function useDialogLifecycle({
         const document = node?.ownerDocument;
         const view = document?.defaultView;
         if (!open || !active || !node || !document || !view) return;
-        if (!captured.current) {
-            const current = document.activeElement;
-            const previous = current instanceof view.HTMLElement ? current : null;
-            const parent = previous?.closest<HTMLElement>('[role="dialog"]');
-            origins.current = previous
-                ? [previous, ...(parent ? (focusOrigins.get(parent) ?? []) : [])]
-                : [];
-            focusOrigins.set(node, origins.current);
-            captured.current = true;
+        // Separate providers share the document. A background resume does not
+        // capture or move foreground focus, but keeps a listener ready for when
+        // that other provider closes; the trap checks the foreground dynamically.
+        if (modalFocus.dialogs(document).at(-1) === node) {
+            if (!captured.current) {
+                const current = document.activeElement;
+                const previous = current instanceof view.HTMLElement ? current : null;
+                const parent = previous?.closest<HTMLElement>('[role="dialog"]');
+                origins.current = previous
+                    ? [previous, ...(parent ? (focusOrigins.get(parent) ?? []) : [])]
+                    : [];
+                focusOrigins.set(node, origins.current);
+                captured.current = true;
+            }
+            if (!node.contains(document.activeElement))
+                (focusStops(node)[0] ?? node).focus({ preventScroll: true });
         }
-        if (!node.contains(document.activeElement))
-            (focusStops(node)[0] ?? node).focus({ preventScroll: true });
         const trap = (event: globalThis.KeyboardEvent) =>
             modalFocus.trap(event, node, escape, () => closeRef.current(), ignoreWithin);
         document.addEventListener('keydown', trap);
@@ -157,11 +164,11 @@ function useDialogLifecycle({
     }, [active, escape, ignoreWithin, open, panel]);
 
     useLayoutEffect(() => {
-        if (open || !captured.current) return;
+        if (open || suspended || !closing || !captured.current) return;
         restoreOrigin(origins.current);
         origins.current = [];
         captured.current = false;
-    }, [open, active]);
+    }, [open, active, closing, suspended]);
 
     useEffect(
         () => () => {
@@ -253,7 +260,7 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
         linkState,
         ...panelBox
     } = resolvePresetProps(input);
-    const { open, active, closing, dismiss: onClose, exitAfter } = useModalRuntime();
+    const { open, active, closing, suspended, dismiss: onClose, exitAfter } = useModalRuntime();
     const closeOnEscape = closeOn?.escape ?? true;
     // Коробка делится на две: отступы root* и grow — у слоя-подложки, остальное — у панели диалога.
     const root = boxLayout(c, {
@@ -277,10 +284,10 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
     useEffect(() => {
         if (!open) {
             gesture.current?.cancel();
-            setOffset({ x: 0, y: 0 });
+            if (closing && !suspended) setOffset({ x: 0, y: 0 });
         }
         return () => gesture.current?.cancel();
-    }, [open]);
+    }, [open, closing, suspended]);
     const move = (event: PointerEvent<HTMLElement>) => {
         const node = panelRef.current;
         const target = event.target;
@@ -339,6 +346,7 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
         open,
         active,
         closing,
+        suspended,
         escape: closeOnEscape,
         ignoreWithin: closeOn?.ignoreWithin,
         close: onClose,

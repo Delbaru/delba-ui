@@ -67,6 +67,10 @@ export interface FormController<T extends object> extends FormScope {
   loading: boolean;
   persisted: boolean;
   unsaved: boolean;
+  /** Known live draft keys of this owner. Discarded entries are excluded until fresh admission/editing. */
+  readonly draftKeys: readonly string[];
+  /** Addressed revocation/deletion cleanup. Works while disabled; unrelated drafts and Files are preserved. */
+  discardDraft(key: string): void;
   set<K extends FieldName<T>>(name: K, value: T[K]): void;
   update<K extends FieldName<T>>(name: K, change: (previous: T[K]) => T[K]): void;
   reset(): void;

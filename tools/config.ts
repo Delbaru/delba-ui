@@ -154,6 +154,8 @@ export interface FrontendMotion extends UiMotion {
 
 /** One complete visual contract per application. Paths belong to its explicit host root. */
 export interface FrontendConfig {
+    /** Registered workspace navigation definitions; runtime instances belong to their hosts. */
+    readonly navigation?: readonly import('../src/core/Navigation/Definition').NavigationRegistration[];
     readonly responsive: FrontendResponsive;
     readonly fonts: Readonly<Record<string, FrontendFont>> & { readonly primary: FrontendFont };
     readonly colors: FrontendColors;

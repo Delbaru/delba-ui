@@ -200,6 +200,29 @@ export {
 } from './core/base/pointer-gesture';
 
 export { ui } from './ui';
+export type {
+    NavigationDefinition,
+    NavigationRegistration,
+    NavigationRegistry,
+    NavigationField,
+    NavigationFields,
+    NavigationController,
+    NavigationScopeProps,
+    NavigationInstance,
+    NavigationOutcome,
+    NavigationTransition,
+    NavigationRoute,
+} from './core/Navigation';
+export type {
+    LayoutActive,
+    LayoutArea,
+    LayoutAreas,
+    LayoutOptions,
+    LayoutController,
+    LayoutRegistry,
+    LayoutScopeProps,
+    LayoutResizeBinding,
+} from './core/WorkspaceLayout';
 export { useFormField } from './core/Form';
 export type {
     DraftStorage,

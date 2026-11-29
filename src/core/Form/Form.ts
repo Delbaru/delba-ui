@@ -12,7 +12,11 @@ import { createBrowserDraftStorage } from './BrowserStorage';
 import type { DraftStorage, FormController, FormErrors, FormOptions } from './Form.types';
 
 type Entry<T extends object> = {
+  initial: T;
   draft: DraftSnapshot<T>;
+  discarded: boolean;
+  /** Discarded durable data stays blocked until this entry makes a fresh successful write. */
+  storageSuppressed: boolean;
   ready: boolean;
   persisted: boolean;
   error: unknown;
@@ -44,6 +48,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   const storageKey = persist.length ? admissionKey : undefined;
   const existing = owner.entries.get(key);
   const entry: Entry<T> = existing ?? {
+    initial: snapshotValue(initial), discarded: false, storageSuppressed: false,
     draft: createDraft(initial), ready: !draft || !persist.length, persisted: !draft, error: undefined, storageKey, persist,
     browserStorage: storageKey ? createBrowserDraftStorage(storageKey) : undefined,
   };
@@ -53,7 +58,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   const entries = existing ? owner.entries : new Map(owner.entries).set(key, entry);
   if (owner !== storedOwner || entries !== owner.entries) setOwner({ ...owner, entries });
   const disabled = !!options.disabled || !scope;
-  const current = useRef({ owner: owner.token, entry, disabled, storage, selection: Symbol() });
+  const current = useRef({ owner: owner.token, entries, entry, disabled, storage, selection: Symbol() });
   useLayoutEffect(() => {
     // Adapter identity is committed, never taken from an interrupted render.
     if (!entry.storageBinding || entry.storageBinding.storage !== storage) {
@@ -61,20 +66,28 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     }
     const previous = current.current;
     const sameSelection = previous.owner === owner.token && previous.entry === entry && previous.storage === storage;
-    current.current = { owner: owner.token, entry, disabled, storage, selection: sameSelection ? previous.selection : Symbol() };
-  }, [owner.token, entry, disabled, storage]);
+    current.current = { owner: owner.token, entries, entry, disabled, storage, selection: sameSelection ? previous.selection : Symbol() };
+  }, [owner.token, entries, entry, disabled, storage]);
   const mounted = useRef(false);
   useLayoutEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
 
+  useLayoutEffect(() => {
+    if (!entry.discarded || disabled) return;
+    // Re-authorized resources start from clean memory, never the discarded durable payload.
+    entry.discarded = false;
+    notify();
+  }, [entry, disabled]);
+
   const save = () => {
     if (!storageKey || !storage) return;
     try {
       const raw = encodeDraft(entry.draft.values, persist);
-      if (browserStorage && entry.persisted && raw === entry.persistedText) return;
+      if (browserStorage && !entry.storageSuppressed && entry.persisted && raw === entry.persistedText) return;
       entry.persisted = storage.write(raw);
+      if (entry.persisted) entry.storageSuppressed = false;
       if (entry.persisted && browserStorage) entry.persistedText = raw;
       if (entry.persisted || !browserStorage) entry.storageRevision = storage.read().revision;
     } catch {
@@ -83,6 +96,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   };
 
   const readStored = (restore: boolean) => {
+    if (!isOwner() || entry.discarded || entry.storageSuppressed) return;
     if (!storageKey || !storage || (browserStorage && !restore && !entry.persisted)) return;
     try {
       const stored = storage.read();
@@ -110,35 +124,52 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   // which the subscription was first established.
   const subscription = useRef<{
     entry: Entry<T>; storageKey: string | undefined; storage: DraftStorage | undefined;
+    disabled: boolean;
     read: (restore: boolean) => void;
   } | null>(null);
   useLayoutEffect(() => {
-    subscription.current = { entry, storageKey, storage, read: readStored };
+    subscription.current = { entry, storageKey, storage, disabled, read: readStored };
     return () => { subscription.current = null; };
   });
 
   useEffect(() => {
     if (!storageKey) return;
     let active = true;
+    const binding = entry.storageBinding;
     const read = (restore: boolean) => {
       const latest = subscription.current;
       if (!active || !latest || latest.entry !== entry ||
+          latest.disabled || entry.discarded || entry.storageBinding !== binding ||
           latest.storageKey !== storageKey || latest.storage !== storage) return false;
       latest.read(restore);
       return true;
     };
-    if (!read(!entry.ready)) return;
-    entry.ready = true;
-    notify();
+    if (!entry.discarded && !disabled) {
+      if (!read(!entry.ready)) return;
+      entry.ready = true;
+      notify();
+    }
     const receive = () => {
       if (read(false)) notify();
     };
     if (!storage) return;
-    const unsubscribe = storage.subscribe(receive);
-    return () => { active = false; unsubscribe(); };
-  }, [entry, storageKey, storage]);
+    let unsubscribe: () => void;
+    try {
+      unsubscribe = storage.subscribe(receive);
+    } catch {
+      entry.persisted = false;
+      notify();
+      return;
+    }
+    return () => {
+      active = false;
+      try { unsubscribe(); }
+      catch { /* A broken persistence adapter must not prevent form cleanup. */ }
+    };
+  }, [entry, storageKey, storage, disabled, entry.storageBinding]);
 
   useEffect(() => {
+    if (!isOwner() || entry.discarded) return;
     const incoming = options.refresh;
     if (!incoming || sameValue(entry.lastReceived, incoming)) return;
     entry.lastReceived = snapshotValue(incoming);
@@ -156,6 +187,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     if (storage) readStored(false);
     const before = entry.draft;
     entry.draft = setField(before, name, change(before.values[name]));
+    if (entry.draft !== before) entry.discarded = false;
     entry.error = undefined;
     save();
     if (entry.draft !== before) options.onChange?.(name, snapshotValue(entry.draft.values));
@@ -239,6 +271,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     if (!canEdit()) return;
     if (storage) readStored(false);
     entry.draft = next(entry.draft);
+    entry.discarded = false;
     entry.error = undefined;
     save();
     notify();
@@ -252,6 +285,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     return invocation.invoke();
   };
   const unsaved = [...entries.values()].some(target =>
+    !target.discarded &&
     (Object.keys(target.draft.values) as FieldName<T>[]).some(name => {
       const value = target.draft.values[name];
       if (equal(name, value, target.draft.baseline[name])) return false;
@@ -259,10 +293,46 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     }),
   );
 
+  const discardDraft = (draftKey: string) => {
+    if (!isOwner()) return;
+    const target = current.current.entries.get(draftKey);
+    if (!target || target.discarded) return;
+    const targetStorage = target.storageBinding?.storage;
+    // Keep only a clean tombstone in the existing entries map. The entry's old
+    // closures lose their binding identity before any storage adapter can notify.
+    target.discarded = true;
+    target.storageSuppressed = true;
+    target.storageBinding = { storage: targetStorage };
+    target.submission = undefined;
+    target.error = undefined;
+    target.draft = createDraft(target.initial);
+    target.lastReceived = undefined;
+    target.storageRevision = undefined;
+    target.persistedText = undefined;
+    target.ready = true;
+    target.persisted = !target.storageKey;
+    if (target.storageKey && targetStorage) {
+      try {
+        const raw = encodeDraft(target.initial, target.persist);
+        target.persisted = targetStorage.write(raw);
+        if (target.persisted) {
+          if (targetStorage === target.browserStorage) target.persistedText = raw;
+          target.storageRevision = targetStorage.read().revision;
+        }
+      } catch {
+        target.persisted = false;
+        target.storageSuppressed = true;
+      }
+    }
+    notify();
+  };
+
   return {
     values, changes, conflicts: entry.draft.conflicts ?? {}, dirty, valid, errors, disabled, ready: entry.ready,
     error: entry.error, persisted: entry.persisted,
     unsaved,
+    draftKeys: Object.freeze([...entries].filter(([, target]) => !target.discarded).map(([draftKey]) => draftKey)),
+    discardDraft,
     loading: invocation.pending,
     set,
     update,

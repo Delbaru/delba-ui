@@ -30,6 +30,8 @@ export function Modal(props: WithRef<ModalProps, HTMLDivElement>) {
     open: _open,
     defaultOpen: _defaultOpen,
     onOpenChange: _onOpenChange,
+    suspended: _suspended,
+    inheritSuspension: _inheritSuspension,
     ...surface
   } = props;
   return <ModalSurface {...surface} />;

@@ -5,6 +5,77 @@
 [выделенным entrypoints](architecture.md#границы-импорта). Проектные экраны
 сначала используют свои D-роли и пресеты. Указанные примеры описывают публичный API.
 
+## Workspace Navigation и Layout
+
+В E1 от 29.11.2026 эти механизмы реализованы в исходниках. Все исполняемые
+проверки отложены владельцем до общего финала; примеры не являются runtime PASS.
+
+`ui.navigation.define<State>` создаёт чистую декларацию. Её регистрируют один раз
+в `FrontendConfig.navigation`; вход для config без React/CSS —
+`@delba/frontend/navigation`. Enum alternatives задают через `field.enum`.
+Существующий `ui.navigation.use` продолжает обслуживать keyboard traversal.
+
+Host создаёт `ui.navigation.Scope` без дополнительного DOM. Его `scope` —
+стабильное окно, `session` — полная effective-session generation. `policy`
+разрешает предметный target, `guard` возвращает boolean/Promise<boolean>, `route`
+связывает принятые переходы с router. `set` возвращает Promise с `status`:
+`committed`, `cancelled`, `superseded` или `error`. Потомки и portals читают
+ближайший экземпляр; отсутствие scope — ошибка. Для команды снаружи используется
+явный `navigation.instance`, а не глобальный поиск первого окна.
+
+```tsx
+const navigation = ui.navigation('chat').use();
+// В обработчике, не во время render:
+await navigation.set({ chatId: room.id });
+```
+
+URL принимает только whitelist полей с runtime codec. Отмена сохраняет прежние
+state и route; новые намерения отменяют старые. Фоновое обновление policy повторно
+проверяет target, сохраняя уже ожидающее намерение. Данные и права продуктовых
+объектов не хранятся в navigation.
+
+`ui.layout.Scope` объявляет области у реального workspace host:
+
+```tsx
+<ui.layout.Scope
+    id="chat"
+    scope={windowId}
+    session={sessionScope}
+    config={{
+        areas: {
+            directory: { width: 376, minWidth: 272, overlayBelow: 800 },
+            conversation: { grow: 1, minWidth: 280 },
+            task: {
+                width: { wide: 440, constrained: 400 },
+                minWidth: 320,
+                maxWidth: 760,
+                active: Boolean(taskId),
+                resize: 'left',
+                remember: true,
+                onClose: closeTask,
+            },
+        },
+    }}
+>
+    {children}
+</ui.layout.Scope>
+```
+
+`ui.layout('chat').use()` возвращает тот же controller: `container`, `onKeyDown`,
+`narrow`, `fits` и именованные области. Реальный контейнер получает ref и Escape
+handler явно. `layout.task.width` — ограниченная ширина, `layout.task.resize` —
+готовые separator handlers/ARIA, которым проект добавляет label и оформление.
+Отдельного width/open store у handle нет. `active` — boolean или явные
+`{wide, constrained?, narrow?}`; закрытие вызывает owner command, возврат focus
+происходит после принятого `active:false`. `onClose` возвращает false при отмене.
+
+Типы именованных областей выводятся из авторской конфигурации через однократное
+расширение публичного `LayoutRegistry` в `@delba/frontend/layout`.
+Предпочтения хранят только разрешённые поля/ширины. Для восстановления после
+reload `preferences.scope` у Navigation и `preferenceScope` у Layout принимают
+стабильный effective actor/role/view-as key; полная session generation продолжает
+отсекать старые команды и callbacks.
+
 ## Авторские пресеты
 
 `ButtonPresets`, `FlexPresets`, `InputPresets`, `TextPresets` и типы других
@@ -343,7 +414,7 @@ export function OrderStatus({ status }: { status: string }) {
 | Dropdown | Панель возле триггера. Позиционирование, dismiss, overlay и nested portal принадлежат поверхности. |
 | ContextPopup | Контекстная панель в переданной `point` с opener и возвратом фокуса. |
 | MediaDropDown | Выбор медиа через URL или загрузку файла. |
-| Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. |
+| Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `suspended` временно скрывает уже открытый диалог, сохраняя portal и state детей; активные focus/Escape/scroll lock отключаются. Вложенные диалоги наследуют suspension, настоящее закрытие уничтожает скрытое содержимое. `inheritSuspension` по умолчанию `true`; независимое решение может отключить наследование, но собственный `suspended` всегда имеет приоритет. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. |
 | ModalProvider | Стек модальных окон и программное открытие через `useModal`. |
 | Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. |
 | ActionInvocationProvider | Область обработки pending, ошибок и отмены прикладного действия. |

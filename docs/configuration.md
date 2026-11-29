@@ -28,6 +28,39 @@ export default withFrontend({}, { settings: delbaFrontendConfig });
 | `variables` | Дополнительные CSS-переменные. Строка, RPX-число или строгая адаптивная тройка. |
 | `scrollbar` | Все width/color/trackColor/inset/gutter/autoHide/hideDelay/showDuration/fadeDuration. |
 | `images`, `messages` | Необязательные политики изображений и текстов UI. |
+| `navigation` | Декларации workspace navigation. Уникальные id, начальные скалярные значения, URL whitelist и validation metadata. Экземпляр создаёт host, а не config. |
+
+Декларации для Node-конфига импортируют `ui` из `@delba/frontend/navigation`.
+Это чистый вход без React, CSS и I/O, с теми же `ui.navigation.define` и
+`ui.navigation.field`, что у React-входа. Декларация не создаёт store.
+
+```ts
+import { ui } from '@delba/frontend/navigation';
+
+export const broadcasts = ui.navigation.define<{
+    broadcastId: string | null;
+    tab: 'live' | 'history';
+    settingsOpen: boolean;
+}>({
+    id: 'broadcasts',
+    initial: { broadcastId: null, tab: 'live', settingsOpen: false },
+    url: ['broadcastId', 'tab'],
+    fields: { tab: ui.navigation.field.enum(['live', 'history']) },
+});
+
+// В единственном FrontendConfig:
+// navigation: [broadcasts]
+```
+
+Обычная `prepareFrontendSources` выводит типизированный registry из этих
+деклараций в `src/core/Navigation/Registry.generated.d.ts` библиотеки. Переключение
+на standalone config без navigation очищает прежний registry. Полный config и
+серверные настройки не импортируются в эту browser-safe проекцию. Enum alternatives
+задаются metadata явно: начальный `'live'` сам не описывает вариант `'history'`.
+Регистрация не даёт прав на объекты; предметную политику и ACL сохраняет продукт.
+
+Этот стык реализуется в source-пакете E1 от 29.11.2026. Генерация, compile и
+IntelliSense подлежат общей финальной проверке; source-review не означает PASS.
 
 Начальная ширина mobile равна 0. `scale: 'fixed'` даёт 1 RPX = 1 px.
 `'fluid'` масштабируется относительно `designWidth` с `scaleLimit` на desktop.

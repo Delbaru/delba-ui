@@ -23,6 +23,7 @@ type StackItem = {
   options: PresentModalOptions & { requestClose?: () => void };
   open: boolean;
   declarative: boolean;
+  suspended: boolean;
 };
 
 type OpeningFrame = { view: Window; id: number; generation: number };
@@ -33,7 +34,7 @@ type ModalContextValue = {
 };
 
 type ModalRegistryValue = ModalContextValue & {
-  sync: (id: string, open: boolean, requestClose: () => void) => void;
+  sync: (id: string, open: boolean, requestClose: () => void, suspended?: boolean) => void;
   remove: (id: string) => void;
 };
 
@@ -43,6 +44,7 @@ type ModalRuntime = {
   open: boolean;
   active: boolean;
   closing: boolean;
+  suspended: boolean;
   dismiss: () => void;
   exitAfter: (duration: number) => void;
 };
@@ -60,7 +62,7 @@ export function useModalStack() {
   const openingGenerationRef = useRef(0);
   const idRef = useRef(0);
   const baseId = useId();
-  const hasModals = stack.length > 0;
+  const hasModals = stack.some(item => !item.suspended);
   const [targets, setTargets] = useState<ReadonlyMap<string, HTMLElement>>(new Map());
   const attach = useCallback((id: string, node: HTMLElement | null) => {
     setTargets((current) => {
@@ -109,7 +111,7 @@ export function useModalStack() {
           openingFramesRef.current.delete(id);
           if (!closingRef.current.has(id)) {
             updateStack((items) =>
-              items.map((item) => (item.id === id ? { ...item, open: true } : item)),
+              items.map((item) => (item.id === id && !item.suspended ? { ...item, open: true } : item)),
             );
           }
         }),
@@ -193,7 +195,7 @@ export function useModalStack() {
   );
 
   const show = useCallback(
-    (id: string, node: ReactNode, options: StackItem['options'], declarative = false) => {
+    (id: string, node: ReactNode, options: StackItem['options'], declarative = false, suspended = false) => {
       cancelOpening(id);
       const timer = timersRef.current.get(id);
       if (timer) clearTimeout(timer);
@@ -201,10 +203,10 @@ export function useModalStack() {
       closingRef.current.delete(id);
       updateStack((current) =>
         options.stackBehavior === 'replace'
-          ? [{ id, node, options, open: false, declarative }]
-          : [...current, { id, node, options, open: false, declarative }],
+          ? [{ id, node, options, open: false, declarative, suspended }]
+          : [...current, { id, node, options, open: false, declarative, suspended }],
       );
-      scheduleOpening(id);
+      if (!suspended) scheduleOpening(id);
     },
     [cancelOpening, scheduleOpening, updateStack],
   );
@@ -219,35 +221,38 @@ export function useModalStack() {
   );
 
   const sync = useCallback(
-    (id: string, open: boolean, requestClose: () => void) => {
-      if (!open) {
-        closeById(id);
-        return;
-      }
+    (id: string, open: boolean, requestClose: () => void, suspended = false) => {
       const item = stackRef.current.find((entry) => entry.id === id);
-      if (!item) {
-        show(id, null, { requestClose }, true);
+      if (!open) {
+        if (suspended || item?.suspended) {
+          if (item) remove(id);
+        } else closeById(id);
         return;
       }
-      if (item.options.requestClose === requestClose && !closingRef.current.has(id)) return;
+      if (!item) {
+        show(id, null, { requestClose }, true, suspended);
+        return;
+      }
+      if (item.options.requestClose === requestClose && item.suspended === suspended && !closingRef.current.has(id)) return;
       const timer = timersRef.current.get(id);
       if (timer) clearTimeout(timer);
       timersRef.current.delete(id);
-      const reopening = closingRef.current.delete(id);
-      if (reopening) scheduleOpening(id);
+      const reopening = closingRef.current.delete(id) || item.suspended;
+      if (suspended) cancelOpening(id);
       updateStack((current) =>
         current.map((item) =>
           item.id === id
-            ? { ...item, options: { requestClose }, open: reopening ? false : item.open }
+            ? { ...item, options: { requestClose }, suspended, open: reopening || suspended ? false : item.open }
             : item,
         ),
       );
+      if (reopening && !suspended) scheduleOpening(id);
     },
-    [closeById, scheduleOpening, show, updateStack],
+    [cancelOpening, closeById, remove, scheduleOpening, show, updateStack],
   );
 
   const dismiss = useCallback(() => {
-    const top = stackRef.current.at(-1);
+    const top = stackRef.current.filter(item => !item.suspended).at(-1);
     if (top) dismissById(top.id);
   }, [dismissById]);
 
@@ -256,9 +261,10 @@ export function useModalStack() {
     [present, dismiss, sync, remove],
   );
   const runtime = (item: StackItem): ModalRuntime => ({
-    open: item.open,
-    active: stack.filter((entry) => entry.open).at(-1)?.id === item.id,
-    closing: closingRef.current.has(item.id),
+    open: item.open && !item.suspended,
+    active: !item.suspended && stack.filter((entry) => entry.open && !entry.suspended).at(-1)?.id === item.id,
+    closing: !item.suspended && closingRef.current.has(item.id),
+    suspended: item.suspended,
     dismiss: () => dismissById(item.id),
     exitAfter: (duration) => exitAfter(item.id, duration),
   });

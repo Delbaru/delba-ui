@@ -22,7 +22,14 @@ export function ModalProvider({ children }: ModalProviderProps) {
   const portal = modal.stack.length > 0 && typeof document !== 'undefined'
     ? createPortal(modal.stack.map(item => {
         if (item.declarative) {
-          return <DeclarationSlot key={item.id} id={item.id} attach={modal.attach} />;
+          return (
+            <DeclarationSlot
+              key={item.id}
+              id={item.id}
+              attach={modal.attach}
+              suspended={item.suspended}
+            />
+          );
         }
 
         return (

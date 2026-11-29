@@ -14,9 +14,11 @@ async function generateSources({ root, settings }) {
     if (typeof root !== 'string' || !path.isAbsolute(root)) throw new Error('Frontend root must be absolute');
     const { settings: config } = await resolveFrontendConfiguration(settings);
     const { generateFrontendTheme } = await import('./visual/generate.ts');
+    const { generateNavigationRegistry } = await import('./navigation.ts');
     const { collectSpacingValues } = await import('./visual/spacing.ts');
     const spacingValues = collectSpacingValues([path.join(root, 'src'), path.join(KIT, 'src')], config);
     generateFrontendTheme(config, spacingValues);
+    generateNavigationRegistry(config.navigation);
     const [motion, images, messages, icons, scrollbar] = await Promise.all([
         import('./motion.ts'), import('./images.ts'), import('./messages.ts'), import('./icons.ts'),
         import('./scrollbar.ts'),

@@ -7,6 +7,7 @@ import { MOTION_DEFAULTS, MOTION_TIMING_DEFAULTS, CAROUSEL_BEHAVIOR_DEFAULTS, SC
 import { DEFAULT_EASING_ROLES } from '../../src/core/base/easing';
 import { SCROLLBAR_DEFAULTS } from '../../src/core/base/scrollbar';
 import { renderFrontendTheme } from './render';
+import { validateNavigationRegistrations } from '../navigation';
 
 type Dictionary = Record<string, unknown>;
 const fail = (path: string, message: string): never => { throw new Error(`delbaFrontend.${path}: ${message}`); };
@@ -48,7 +49,8 @@ function tuple(value: unknown, path: string, validate: (entry: unknown, path: st
 export function validateFrontend(value: unknown): asserts value is FrontendConfig {
     const sections = ['responsive', 'fonts', 'colors', 'gradients', 'typography', 'geometry', 'motion', 'variables', 'scrollbar'];
     required(value, sections, '');
-    for (const section of Object.keys(value)) if (![...sections, 'images', 'messages'].includes(section)) fail(section, 'is unsupported');
+    for (const section of Object.keys(value)) if (![...sections, 'images', 'messages', 'navigation'].includes(section)) fail(section, 'is unsupported');
+    if (value.navigation !== undefined) validateNavigationRegistrations(value.navigation);
 
     required(value.responsive, ['mobile', 'tablet', 'desktop'], 'responsive');
     const responsive = value.responsive;

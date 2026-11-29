@@ -103,6 +103,14 @@ export interface ModalSurfaceProps
 }
 
 export type ModalProps = ModalSurfaceProps & {
+    /** Temporarily hide and deactivate an open declarative dialog without unmounting its editor.
+     * Requested open state remains owned by the caller; closing still disposes the content.
+     */
+    suspended?: boolean;
+    /** Inherit a paused parent dialog by default. Independent navigation decisions
+     * may opt out; this never overrides this dialog's own suspended flag.
+     */
+    inheritSuspension?: boolean;
     /** Declarative opener. Its click handler runs first and can cancel opening. */
     trigger?: ReactElement<ModalTriggerProps>;
 } & (

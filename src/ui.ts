@@ -12,7 +12,9 @@ import {
 } from './core/Collection';
 import { defineDisclosure, useDisclosure, useDisclosureItem } from '#core/Disclosure';
 import { useElement } from '#core/Element';
-import { useNavigation } from '#core/Navigation';
+import { navigation } from '#core/Navigation';
+import { layout } from '#core/WorkspaceLayout';
+import type {} from './core/Navigation/Registry.generated';
 import { calendar, useCalendar } from '#core/Calendar';
 import { useScopedSmoothScroll } from '#core/Scroll/Smooth';
 import { useEdit, useEditActivity } from '#core/Edit';
@@ -39,6 +41,7 @@ export const ui = {
     },
     collapse: { use: useCollapse },
     disclosure: { define: defineDisclosure, use: useDisclosure, item: { use: useDisclosureItem } },
-    navigation: { use: useNavigation },
+    navigation,
+    layout,
     element: { use: useElement },
 };

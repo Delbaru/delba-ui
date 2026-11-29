@@ -1,10 +1,11 @@
 'use client';
 
-import { useRef, useEffect, useCallback, useState, useId, useLayoutEffect } from 'react';
+import { useRef, useEffect, useCallback, useState, useId, useLayoutEffect, useContext } from 'react';
 import { composeEventHandlers, MEDIA_QUERY, type WithRef } from '#core';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useInteractionActivity } from '../../core/InteractionScope';
 import { useModalRegistry } from './ModalProvider';
+import { ModalRuntimeContext } from './ModalProvider/ModalProvider.model';
 import type { ModalProps, ModalTriggerProps } from './Modal.types';
 
 export function useDeclarativeModal({
@@ -13,9 +14,13 @@ export function useDeclarativeModal({
   open: controlledOpen,
   defaultOpen = false,
   onOpenChange,
+  suspended: ownSuspended = false,
+  inheritSuspension = true,
   ...props
 }: WithRef<ModalProps, HTMLDivElement>) {
   const registry = useModalRegistry();
+  const parentRuntime = useContext(ModalRuntimeContext);
+  const suspended = ownSuspended || (inheritSuspension && Boolean(parentRuntime?.suspended));
   const generatedId = useId();
   const id = props.id ?? generatedId;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -24,7 +29,7 @@ export function useDeclarativeModal({
     props.closeOn?.breakpoint ? MEDIA_QUERY[props.closeOn.breakpoint] : 'not all',
   );
   const open = requestedOpen && !breakpointMatches;
-  useInteractionActivity(open);
+  useInteractionActivity(open && !suspended);
   const changeOpenRef = useRef<(next: boolean) => void>(() => {});
   changeOpenRef.current = (next) => {
     if (requestedOpen === next) return;
@@ -34,7 +39,7 @@ export function useDeclarativeModal({
   const close = useCallback(() => changeOpenRef.current(false), []);
 
   useLayoutEffect(() => {
-    registry.sync(id, open, close);
+    registry.sync(id, open, close, suspended);
   });
   useLayoutEffect(() => () => registry.remove(id), [registry, id]);
   useEffect(() => {
@@ -49,13 +54,13 @@ export function useDeclarativeModal({
     onClick: composeEventHandlers(
       trigger?.props.onClick,
       () => {
-        if (!disabled && !breakpointMatches) changeOpenRef.current(true);
+        if (!disabled && !breakpointMatches && !suspended) changeOpenRef.current(true);
       },
       { cancelable: true },
     ),
     'aria-haspopup': 'dialog',
-    'aria-expanded': open,
-    'aria-controls': open ? id : undefined,
+    'aria-expanded': open && !suspended,
+    'aria-controls': open && !suspended ? id : undefined,
   };
 
   return { id, trigger, triggerProps, surface: { ...props, id, ref } };
