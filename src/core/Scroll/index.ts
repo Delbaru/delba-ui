@@ -9,3 +9,5 @@ export type {
 } from './Smooth';
 export { centeredScrollTop, historyScrollTop } from './History';
 export { holdVisibleScrollPosition } from './Position';
+export { useFeedBinding } from './FeedBinding';
+export type { FeedResource, FeedBindingOptions } from './FeedBinding';

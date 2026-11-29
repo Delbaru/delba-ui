@@ -1,6 +1,5 @@
 'use client';
 
-import { useRef } from 'react';
 import { Flex, ui, type FeedScrollOptions } from '@delba/frontend';
 
 type Activity = { readonly id: string; readonly description: string };
@@ -14,23 +13,15 @@ export function ProjectActivity({ project, activity, newestFirst = true }: {
     activity: ActivityRead;
     newestFirst?: boolean;
 }) {
-    const viewport = useRef<HTMLDivElement>(null);
-    const content = useRef<HTMLDivElement>(null);
-    const feed = ui.scroll.feed.use({
+    const feed = ui.scroll.feed.resource.use({
+        ...activity,
         scope: project,
         enabled: true,
-        viewport,
-        content,
-        itemAttribute: 'data-activity-id',
-        liveEdge: newestFirst ? 'start' : 'end',
-        edges: activity.edges,
-        target: activity.target,
-        onTargetCancel: activity.onTargetCancel,
-    });
+    }, { itemAttribute: 'data-activity-id', liveEdge: newestFirst ? 'start' : 'end' });
 
     return (
         <Flex
-            ref={viewport}
+            ref={feed.viewportRef}
             h={240}
             dir="column"
             ui={{ scroll: { preset: 'feed' } }}
@@ -39,7 +30,7 @@ export function ProjectActivity({ project, activity, newestFirst = true }: {
             tabIndex={0}
         >
             <Flex
-                ref={content}
+                ref={feed.contentRef}
                 dir="column"
                 shrink={0}
             >

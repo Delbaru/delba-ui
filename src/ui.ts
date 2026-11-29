@@ -2,7 +2,7 @@ import { usePopup } from './core/Popup/Popup';
 import { useAsync } from './core/Async/Async';
 import { useActionInvocation } from './hooks/useActionInvocation';
 import { useForm, useFormField } from './core/Form';
-import { useFeedScroll } from './core/Scroll';
+import { useFeedScroll, useFeedBinding } from './core/Scroll';
 import { useCollapse } from './core/Collapse/Collapse';
 import {
     defineCollection,
@@ -38,7 +38,7 @@ export const ui = {
     edit: { use: useEdit, activity: { use: useEditActivity } },
     duration: { use: useDuration },
     scroll: {
-        feed: { use: useFeedScroll },
+        feed: { use: useFeedScroll, resource: { use: useFeedBinding } },
         smooth: { use: useScopedSmoothScroll },
     },
     collapse: { use: useCollapse },

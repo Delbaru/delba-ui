@@ -74,3 +74,6 @@ export const fieldConflicts: DraftConflicts<{ title: string; count: number }> = 
 };
 // @ts-expect-error A numeric field cannot receive a string conflict value.
 export const invalidConflict: DraftConflicts<{ count: number }> = { count: { previous: 1, incoming: '2' } };
+
+/** DOM-free input from an independent collection; no refs or manual target wiring. */
+export const useResourceFeed = () => ui.scroll.feed.resource.use({ scope: 'activity', enabled: true });

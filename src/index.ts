@@ -246,7 +246,7 @@ export type {
 
 export { applyCheckRange, checkRangeItems } from './core/Collection';
 
-export type { ScrollOptions, FeedBoundary, FeedEdge, FeedEdges, FeedScrollOptions, FeedTarget } from './core/Scroll';
+export type { ScrollOptions, FeedBoundary, FeedEdge, FeedEdges, FeedScrollOptions, FeedTarget, FeedResource, FeedBindingOptions } from './core/Scroll';
 export { defineLayout } from './core/WorkspaceLayout';
 export type { SurfaceAnimate, SurfaceFillHover, SurfaceIdleGlow } from './core/Motion';
 export type { ScrollbarOptions } from './components/ScrollArea/scrollbar';
