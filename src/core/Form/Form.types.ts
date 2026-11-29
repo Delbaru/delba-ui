@@ -47,6 +47,7 @@ export interface FormScope {
   readField(name: string): unknown;
   writeField(name: string, value: unknown): void;
   updateField(name: string, change: (previous: unknown) => unknown): void;
+  /** Message currently presented by a named field. */
   fieldError(name: string): string | undefined;
   submit: ActionInvocationController<[]>['invoke'];
 }
@@ -62,6 +63,7 @@ export interface FormController<T extends object> extends FormScope {
   conflicts: DraftConflicts<T>;
   dirty: boolean;
   valid: boolean;
+  /** Complete validation state, including errors on pristine fields. */
   errors: FormErrors<T>;
   error: unknown;
   loading: boolean;

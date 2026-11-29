@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { useForm } from '../../../src/core/Form/Form';
 import { SurfaceScope } from '../../../src/core/Surface';
 import type { DraftStorage, FormController, FormOptions } from '../../../src/core/Form/Form.types';
+import { formSurfaceEvents } from '../../../src/core/Form/Surface';
 
 type Values = { text: string; files: File[] };
 type Result = { id: string };
@@ -51,6 +52,8 @@ function storageFixture(raw: string | null = null, acknowledge?: DraftStorage['a
 async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options: {
     preset?: 'default' | 'message';
     onSuccess?: FormOptions<Values, Result>['onSuccess'];
+    validate?: FormOptions<Values, Result>['validate'];
+    errorsFrom?: FormOptions<Values, Result>['errorsFrom'];
 } = {}) {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost' });
     const globals = {
@@ -77,11 +80,19 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
             disabled,
             submit,
             onSuccess: options.onSuccess,
+            validate: options.validate,
+            errorsFrom: options.errorsFrom,
         });
-        return null;
+        return options.validate ? (
+            <form data-ui-form-scope {...formSurfaceEvents(current, true)}>
+                <button type="button" data-ui-form-field="text">{current.fieldError('text')}</button>
+                <button type="button" data-ui-form-field="files">{current.fieldError('files')}</button>
+            </form>
+        ) : null;
     }
     return {
         get form() { return current; },
+        document: dom.window.document,
         async show(draftKey: string, storage: DraftStorage, disabled = false, scope = 'actor-one', active = true) {
             await act(async () => { root.render(createElement(SurfaceScope, { active, children: createElement(Host, { scope, draftKey, disabled, storage }) })); });
         },
@@ -97,6 +108,70 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
         },
     };
 }
+
+test('client field errors follow edits and submit attempts, then reset after success or clear', async () => {
+    let sends = 0;
+    const h = await mountForm(() => { sends++; return { id: 'saved' }; }, {
+        validate: ({ text, files }) => ({
+            text: text.trim() ? undefined : 'Enter text',
+            files: files.length ? undefined : 'Attach a file',
+        }),
+    });
+    const draft = storageFixture();
+    try {
+        await h.show('A', draft.storage);
+        assert.equal(h.form.valid, false);
+        assert.equal(h.form.action.disabled, true);
+        assert.equal(h.form.errors.text, 'Enter text');
+        const textField = h.document.querySelector('[data-ui-form-field="text"]')!;
+        const filesField = h.document.querySelector('[data-ui-form-field="files"]')!;
+        assert.equal(textField.textContent, '');
+        assert.equal(filesField.textContent, '');
+        await act(async () => h.form.set('text', ' '));
+        assert.equal(textField.textContent, 'Enter text');
+        assert.equal(filesField.textContent, '');
+        await act(async () => h.form.reset());
+        assert.equal(textField.textContent, '');
+        await act(async () => h.document.querySelector('form')!.requestSubmit());
+        assert.equal(textField.textContent, 'Enter text');
+        assert.equal(filesField.textContent, 'Attach a file');
+        assert.equal(h.document.activeElement, textField);
+        assert.equal(sends, 0);
+
+        await act(async () => {
+            h.form.set('text', 'Ready');
+            h.form.set('files', [new File(['bytes'], 'ready.txt')]);
+        });
+        await act(async () => { await h.form.submit(); });
+        assert.equal(sends, 1);
+        assert.equal(h.form.valid, false);
+        assert.equal(textField.textContent, '');
+        assert.equal(filesField.textContent, '');
+        await act(async () => h.form.set('text', ' '));
+        assert.equal(textField.textContent, 'Enter text');
+        await act(async () => h.form.clear());
+        assert.equal(textField.textContent, '');
+    } finally { await h.close(); }
+});
+
+test('addressed server errors appear on both edited and untouched fields', async () => {
+    const failure = new Error('Invalid upload');
+    const h = await mountForm(() => { throw failure; }, {
+        validate: ({ text }) => ({ text: text ? undefined : 'Enter text', files: undefined }),
+        errorsFrom: error => error === failure ? { text: 'Text rejected', files: 'Upload rejected' } : {},
+    });
+    try {
+        await h.show('A', storageFixture().storage);
+        await act(async () => h.form.set('text', 'Ready'));
+        assert.equal(h.form.valid, true);
+        await act(async () => { await h.form.submit(); });
+        assert.equal(h.form.fieldError('text'), 'Text rejected');
+        assert.equal(h.form.fieldError('files'), 'Upload rejected');
+        assert.equal(h.form.errors.text, 'Text rejected');
+        assert.equal(h.form.valid, false);
+        assert.equal(h.form.action.disabled, true);
+    } finally { await h.close(); }
+});
 
 test('surface suspension blocks retained submit and editing without losing Files or text', async () => {
     let sends = 0;

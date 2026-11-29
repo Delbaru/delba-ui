@@ -21,6 +21,8 @@ type Entry<T extends object> = {
   ready: boolean;
   persisted: boolean;
   error: unknown;
+  editedFields: Set<FieldName<T>>;
+  revealErrors: boolean;
   submission?: symbol;
   storageKey?: string;
   persist: readonly FieldName<T>[];
@@ -52,6 +54,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   const entry: Entry<T> = existing ?? {
     initial: snapshotValue(initial), discarded: false, storageSuppressed: false,
     draft: createDraft(initial), ready: !draft || !persist.length, persisted: !draft, error: undefined, storageKey, persist,
+    editedFields: new Set(), revealErrors: false,
     browserStorage: storageKey ? createBrowserDraftStorage(storageKey) : undefined,
   };
   const storage = storageKey ? draft?.storage ?? entry.browserStorage : undefined;
@@ -189,7 +192,10 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     if (storage) readStored(false);
     const before = entry.draft;
     entry.draft = setField(before, name, change(before.values[name]));
-    if (entry.draft !== before) entry.discarded = false;
+    if (entry.draft !== before) {
+      entry.discarded = false;
+      entry.editedFields.add(name);
+    }
     entry.error = undefined;
     save();
     if (entry.draft !== before) options.onChange?.(name, snapshotValue(entry.draft.values));
@@ -198,7 +204,12 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
   const set = <K extends FieldName<T>>(name: K, value: T[K]) => update(name, () => value);
   const clientErrors: FormErrors<T> = options.validate?.(entry.draft.values) ?? {};
   const serverErrors = entry.error === undefined ? undefined : options.errorsFrom?.(entry.error);
-  const errors: FormErrors<T> = { ...serverErrors, ...clientErrors };
+  const errors: FormErrors<T> = { ...clientErrors };
+  if (serverErrors) {
+    for (const name of Object.keys(serverErrors) as FieldName<T>[]) {
+      if (serverErrors[name]) errors[name] = serverErrors[name];
+    }
+  }
   const valid = !hasErrors(errors);
   const invocation = useActionInvocation({
     // Switching rooms does not release the active ticket. The old request may still commit.
@@ -238,6 +249,10 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
           (options.preset === 'message' ? initial : submitted.values);
         // A second surface may have changed persisted text while the request was in flight.
         if (storage) readStored(false);
+        for (const name of entry.editedFields) {
+          if (entry.draft.revisions[name] === submitted.revisions[name]) entry.editedFields.delete(name);
+        }
+        entry.revealErrors = false;
         entry.draft = acknowledgeDraft(entry.draft, submitted, saved, options.consume);
         if (entry.submission === submission) entry.error = undefined;
         save();
@@ -269,12 +284,16 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     if (!sameValue(values[name], entry.draft.baseline[name])) changes[name] = values[name];
   }
   const dirty = (Object.keys(values) as FieldName<T>[]).some(name => !equal(name, values[name], entry.draft.baseline[name]));
-  const replace = (next: (current: DraftSnapshot<T>) => DraftSnapshot<T>) => {
+  const replace = (next: (current: DraftSnapshot<T>) => DraftSnapshot<T>, resetValidation = false) => {
     if (!canEdit()) return;
     if (storage) readStored(false);
     entry.draft = next(entry.draft);
     entry.discarded = false;
     entry.error = undefined;
+    if (resetValidation) {
+      entry.editedFields.clear();
+      entry.revealErrors = false;
+    }
     save();
     notify();
   };
@@ -283,7 +302,11 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     if (!canEdit()) return undefined;
     if (storageKey) readStored(false);
     const serverValidation = entry.error === undefined ? {} : options.errorsFrom?.(entry.error) ?? {};
-    if (hasErrors(serverValidation) || hasErrors(options.validate?.(entry.draft.values) ?? {})) { notify(); return undefined; }
+    if (hasErrors(serverValidation) || hasErrors(options.validate?.(entry.draft.values) ?? {})) {
+      entry.revealErrors = true;
+      notify();
+      return undefined;
+    }
     return invocation.invoke();
   };
   const unsaved = [...entries.values()].some(target =>
@@ -307,6 +330,8 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     target.storageBinding = { storage: targetStorage };
     target.submission = undefined;
     target.error = undefined;
+    target.editedFields.clear();
+    target.revealErrors = false;
     target.draft = createDraft(target.initial);
     target.lastReceived = undefined;
     target.storageRevision = undefined;
@@ -348,9 +373,12 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
       const field = name as FieldName<T>;
       update(field, previous => change(previous) as T[typeof field]);
     },
-    fieldError: name => errors[name as FieldName<T>],
-    reset: () => replace(current => resetDraft(current, current.baseline)),
-    clear: () => replace(current => resetDraft(current, initial)),
+    fieldError: name => {
+      const field = name as FieldName<T>;
+      return entry.revealErrors || entry.editedFields.has(field) ? errors[field] : serverErrors?.[field];
+    },
+    reset: () => replace(current => resetDraft(current, current.baseline), true),
+    clear: () => replace(current => resetDraft(current, initial), true),
     receive: next => replace(current => receiveDraft(current, next, options.equal)),
     submit,
     cancel: invocation.cancel,
