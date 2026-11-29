@@ -20,6 +20,10 @@ type Declarations = Map<string, string>;
 const styleOnly = new Set<string>(PRESET_STYLE_ONLY);
 const nativeStates = new Set<string>(PRESET_STATES);
 const nativeVisual = new Set<string>(PRESET_NATIVE_VISUAL);
+const declarationOrder = new Map<string, number>();
+for (const name of ['variant', 'font', ...UTILITIES.map(utility => utility.name)]) {
+    if (!declarationOrder.has(name)) declarationOrder.set(name, declarationOrder.size);
+}
 const ordinaryProperties: Readonly<Record<string, string>> = {
     opacity: 'opacity',
     cursor: 'cursor',
@@ -82,7 +86,10 @@ function declarations(name: string, entry: unknown, band: Band): Declarations {
         if (separator < 0) return result;
         const property = declaration.slice(0, separator).trim();
         const formatted = declaration.slice(separator + 1).trim();
-        result.set(property, formatted.replace(/\s*!important$/, ''));
+        const formattedValue = formatted.replace(/\s*!important$/, '');
+        // `inherit` on a custom property inherits that variable's tier, not the
+        // parent's actual color. On the color property currentColor means inherit.
+        result.set(property, property === 'color' && formattedValue.toLowerCase() === 'inherit' ? 'currentColor' : formattedValue);
         return result;
     }
     const property = ordinaryProperty(name);
@@ -94,14 +101,17 @@ function declarations(name: string, entry: unknown, band: Band): Declarations {
 }
 
 /** Registry order preserves shorthand/longhand and typography precedence regardless of object order. */
-function visualDeclarations(props: Props, band: Band, index: number): Declarations {
+function visualDeclarations(props: Props, band: Band, index: number, rawState = false): Declarations {
     const result: Declarations = new Map();
-    const ordered = new Set([
-        'variant',
-        'font',
-        ...UTILITIES.map((utility) => utility.name),
-        ...Object.keys(props),
-    ]);
+    // Keep registry precedence without visiting every utility for every element/state.
+    // Stable sorting leaves non-registry aliases in their authored order, as before.
+    const own = Object.keys(props);
+    // Raw explicit states can contain class getters or non-enumerable registry props.
+    const ordered = rawState
+        ? new Set([...declarationOrder.keys(), ...own])
+        : own.sort((left, right) =>
+            (declarationOrder.get(left) ?? declarationOrder.size) -
+            (declarationOrder.get(right) ?? declarationOrder.size));
     for (const name of ordered) {
         const value = props[name];
         if (value === undefined || name === 'states' || name === 'preset') continue;
@@ -179,6 +189,7 @@ export function resolvePresetProps<P extends object>(
     const variables: Record<string, string> = {};
     const targetKey = options.target === 'field' ? 'field_' : '';
     const targetVariable = options.target === 'field' ? 'field-' : '';
+    const explicitStates = isObject(instance.states) ? instance.states : {};
     function assign(state: string, band: Band, values: Declarations) {
         for (const [property, value] of values) {
             const key = `${targetKey}${band}_${state}_${property.replaceAll('-', '_')}`;
@@ -193,16 +204,11 @@ export function resolvePresetProps<P extends object>(
         assign('base', band, visualDeclarations(merged, band, index));
         assign('explicit', band, visualDeclarations(instance, band, index));
         for (const name of PRESET_STATES) {
-            const values = visualDeclarations(states[name] ?? {}, band, index);
-            const explicitState = visualDeclarations(
-                isObject(instance.states) && isObject(instance.states[name])
-                    ? instance.states[name]
-                    : {},
-                band,
-                index,
-            );
-            assign(name, band, values);
-            assign(`explicit_${name}`, band, explicitState);
+            const state = states[name];
+            const explicit = explicitStates[name];
+            if (state) assign(name, band, visualDeclarations(state, band, index));
+            if (isObject(explicit))
+                assign(`explicit_${name}`, band, visualDeclarations(explicit, band, index, true));
         }
     });
     merged.className = classNames.filter(Boolean).join(' ');

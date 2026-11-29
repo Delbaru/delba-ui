@@ -8,6 +8,8 @@ const plugin = new URL('../../../tools/next.mjs', import.meta.url).href;
 const registration = new URL('../../../tools/registration.mjs', import.meta.url).href;
 const starter = new URL('../../../tools/visual/starter.ts', import.meta.url).href;
 const root = fileURLToPath(new URL('../../../', import.meta.url));
+const platformEnvironment = Object.fromEntries(['SystemRoot', 'TEMP', 'TMP']
+    .filter(name => process.env[name] !== undefined).map(name => [name, process.env[name]]));
 
 function execute(source) {
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', source], {
@@ -27,7 +29,7 @@ test('selected host ENV replaces stale Next initialEnv and rejects unprojected p
         next.updateInitialEnv({ STALE_HOST_SECRET: 'old' });
         assert.throws(() => prepareNextEnvironment({ NEXT_PUBLIC_LEAK: 'secret' }), /public projection/);
         assert.throws(() => prepareNextEnvironment({ DELBA_PUBLIC_ENV: '{"bad":{}}' }), /Invalid public/);
-        const selected = { DELBA_ENV: 'test', HOST_SECRET: 'private',
+        const selected = { ...${JSON.stringify(platformEnvironment)}, DELBA_ENV: 'test', HOST_SECRET: 'private',
             DELBA_PUBLIC_ENV: '{"NEXT_PUBLIC_LABEL":"public","PUBLIC_FLAG":true,"PUBLIC_EMPTY":null}' };
         const projection = prepareNextEnvironment(selected);
         assert.equal(process.env.STALE_HOST_SECRET, undefined);
@@ -46,7 +48,7 @@ test('Next receives only explicit public projection and never server secrets', (
         import assert from 'node:assert/strict';
         import { prepareNextEnvironment } from ${JSON.stringify(helper)};
         import { withFrontend } from ${JSON.stringify(plugin)};
-        prepareNextEnvironment({ HOST_SECRET: 'private', DELBA_PUBLIC_ENV: '{"NEXT_PUBLIC_LABEL":"public"}' });
+        prepareNextEnvironment({ ...${JSON.stringify(platformEnvironment)}, HOST_SECRET: 'private', DELBA_PUBLIC_ENV: '{"NEXT_PUBLIC_LABEL":"public"}' });
         const { registerFrontendSources } = await import(${JSON.stringify(registration)});
         await registerFrontendSources();
         const { starterFrontend: settings } = await import(${JSON.stringify(starter)});

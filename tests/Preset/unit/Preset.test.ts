@@ -25,6 +25,48 @@ function variables(props: { style?: unknown }): Record<string, unknown> {
     return props.style as Record<string, unknown>;
 }
 
+test('registry precedence and authored aliases survive reversed property order in all tiers', () => {
+    const layout = { alignItems: ['end', 'start', 'center'], align: ['center', 'end', 'start'] };
+    const reversed = Object.fromEntries(Object.entries(layout).reverse());
+    const resolve = (values: typeof layout) => resolvePresetProps({
+        preset: { ...values, states: { hover: values } },
+        ...values,
+        states: { hover: values },
+    });
+    const expected = resolve(layout);
+    const actual = resolve(reversed as typeof layout);
+    assert.deepEqual(variables(actual), variables(expected));
+    assert.equal(actual.className, expected.className);
+    assert.equal(variables(actual)['--preset-d-base-align-items'], 'end');
+    assert.equal(variables(actual)['--preset-m-explicit_hover-align-items'], 'start');
+    assert.equal(variables(actual)['--preset-t-hover-align-items'], 'center');
+});
+
+test('raw explicit states retain prototype getters and non-enumerable registry values', () => {
+    class Hover {
+        get w() { return 12; }
+    }
+    const hover = Object.defineProperty(new Hover(), 'bg', { value: 'red' });
+    const result = resolvePresetProps({ states: { hover } });
+    for (const band of ['d', 'm', 't']) {
+        assert.equal(variables(result)[`--preset-${band}-explicit_hover-width`], 'calc(var(--rpx) * 12)');
+        assert.equal(variables(result)[`--preset-${band}-explicit_hover-background`], 'red');
+    }
+});
+
+test('color inheritance resolves at the element instead of inheriting another preset tier', () => {
+    const result = resolvePresetProps({
+        preset: { color: 'red', states: { hover: { color: 'inherit' } } },
+        color: 'inherit',
+        states: { focus: { color: 'inherit' } },
+    });
+    assert.equal(result.color, 'inherit', 'Native models keep the authored color prop');
+    for (const band of ['d', 'm', 't']) {
+        for (const tier of ['base', 'explicit', 'hover', 'focus', 'explicit_focus'])
+            assert.equal(variables(result)[`--preset-${band}-${tier}-color`], 'currentColor');
+    }
+});
+
 test('preset defaults retain full native props and ignore undefined overrides', () => {
     const ref = { current: null };
     const onClick = () => undefined;

@@ -368,6 +368,8 @@ export function useDropdown({
       props: {
         ...(external ? rootProps : {}),
         ...(external ? stateProps(state) : {}),
+        ...(panelProps.minW !== undefined ? { minW: panelProps.minW } : {}),
+        ...(panelProps.maxW !== undefined ? { maxW: panelProps.maxW } : {}),
         ref: setPanelRef,
         id,
         tabIndex: rootProps.tabIndex ?? (initialFocus ? -1 : undefined),

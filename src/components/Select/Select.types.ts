@@ -84,7 +84,7 @@ export interface SelectBaseProps<T extends string = string>
     visibleOptions?: number;
 
     /** Оформление и движение списка через общий API панели Dropdown; состоянием управляет Select. */
-    panel?: Pick<DropdownPanelOptions, 'animate' | 'collapse' | 'offset' | 'r' | 'side'>;
+    panel?: Pick<DropdownPanelOptions, 'animate' | 'collapse' | 'offset' | 'r' | 'side' | 'minW' | 'maxW'>;
 
     state?: ComponentStateValue;
 

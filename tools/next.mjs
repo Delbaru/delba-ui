@@ -32,10 +32,17 @@ export function withFrontend(nextConfig, options = {}) {
                 process.once('exit', () => watcher.close());
             } else await prepareFrontend({ root, settings, env: process.env });
         }
+        const transpilePackages = [...new Set([...(config.transpilePackages ?? []), '@delba/frontend'])];
+        const sanitizerTranspiled = transpilePackages.includes('isomorphic-dompurify') ||
+            config.experimental?.optimizePackageImports?.includes('isomorphic-dompurify');
         return {
             ...config,
             env: Object.fromEntries(Object.entries(publicEnvironment).map(([name, value]) => [name, String(value)])),
-            transpilePackages: [...new Set([...(config.transpilePackages ?? []), '@delba/frontend'])],
+            transpilePackages,
+            // Its Node entry uses JSDOM assets relative to the installed package.
+            // Respect an explicit caller choice to transpile instead of externalizing.
+            serverExternalPackages: [...new Set([...(config.serverExternalPackages ?? []),
+                ...(sanitizerTranspiled ? [] : ['isomorphic-dompurify'])])],
             sassOptions: {
                 api: 'modern-compiler', ...config.sassOptions,
                 loadPaths: [FRONTEND_SASS, ...(config.sassOptions?.loadPaths ?? [])],

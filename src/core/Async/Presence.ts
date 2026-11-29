@@ -8,7 +8,8 @@ import { completeAsyncPhase, syncAsyncPhase, type AsyncPhase } from './Phase';
 export function useAsyncPresence(pending: boolean, timing: { delay?: number; hide?: number } = {}, enabled = true) {
     const reduced = useMediaQuery(MEDIA_QUERY.reducedMotion, enabled);
     const [phase, setPhase] = useState<AsyncPhase>(pending ? 'waiting' : 'idle');
-    const next = enabled ? syncAsyncPhase(phase, pending, reduced) : 'idle';
+    const synchronized = enabled ? syncAsyncPhase(phase, pending, reduced) : 'idle';
+    const next = synchronized === 'waiting' && timing.delay === 0 ? 'visible' : synchronized;
     if (next !== phase) setPhase(next);
     const duration = next === 'waiting' ? timing.delay ?? 0 : timing.hide ?? 0;
     useLayoutEffect(() => {

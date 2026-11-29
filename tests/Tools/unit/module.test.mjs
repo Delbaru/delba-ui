@@ -56,6 +56,30 @@ test('native Next requires explicit settings and never accepts config paths', ()
     assert.equal(typeof withFrontend({}, { settings: {} }), 'function');
 });
 
+test('native Next keeps the server sanitizer external while preserving caller packages', async () => {
+    const configure = withFrontend({
+        serverExternalPackages: ['pg'],
+        transpilePackages: ['project-widget'],
+    }, { settings: starterFrontend });
+    const config = await configure('phase-production-server', {});
+    assert.deepEqual(config.serverExternalPackages, ['pg', 'isomorphic-dompurify']);
+    assert.deepEqual(config.transpilePackages, ['project-widget', '@delba/frontend']);
+});
+
+test('native Next respects explicit sanitizer transpilation and optimized imports', async () => {
+    for (const caller of [
+        { transpilePackages: ['isomorphic-dompurify'] },
+        { experimental: { optimizePackageImports: ['isomorphic-dompurify'] } },
+    ]) {
+        const config = await withFrontend(caller, { settings: starterFrontend })('phase-production-server', {});
+        assert.deepEqual(config.serverExternalPackages, []);
+        if (caller.transpilePackages)
+            assert.ok(config.transpilePackages.includes('isomorphic-dompurify'));
+        if (caller.experimental)
+            assert.deepEqual(config.experimental, caller.experimental);
+    }
+});
+
 test('generator imports do not require their own generated runtime config', () => {
     const motion = readFileSync(new URL('../../../tools/motion.ts', import.meta.url), 'utf8');
     const scrollbar = readFileSync(new URL('../../../tools/scrollbar.ts', import.meta.url), 'utf8');
