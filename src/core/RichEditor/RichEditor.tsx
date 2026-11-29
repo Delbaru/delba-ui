@@ -38,16 +38,16 @@ export const richEditorTheme = {
     quote: styles.quote,
     tableScrollableWrapper: `${styles.tableScroll} ui-scrollbar`,
     codeHighlight: {
-        keyword: styles.tokenKeyword,
-        boolean: styles.tokenKeyword,
-        string: styles.tokenString,
-        comment: styles.tokenComment,
-        function: styles.tokenFunction,
-        number: styles.tokenNumber,
-        operator: styles.tokenKeyword,
-        punctuation: styles.tokenComment,
-        tag: styles.tokenKeyword,
-        attr: styles.tokenString,
+        keyword: styles.tokenKeyword!,
+        boolean: styles.tokenKeyword!,
+        string: styles.tokenString!,
+        comment: styles.tokenComment!,
+        function: styles.tokenFunction!,
+        number: styles.tokenNumber!,
+        operator: styles.tokenKeyword!,
+        punctuation: styles.tokenComment!,
+        tag: styles.tokenKeyword!,
+        attr: styles.tokenString!,
     },
 } satisfies EditorThemeClasses;
 
@@ -89,10 +89,7 @@ export function RichEditorContent({ editable, document }: RichEditorContentProps
         <div {...document} className={cx(styles.document, document?.className)}>
             <RichTextPlugin
                 contentEditable={
-                    <ContentEditable
-                        {...editable}
-                        className={cx(styles.content, editable.className)}
-                    />
+                    <ContentEditable {...editable} className={cx(styles.content, editable.className)} />
                 }
                 placeholder={null}
                 ErrorBoundary={LexicalErrorBoundary}

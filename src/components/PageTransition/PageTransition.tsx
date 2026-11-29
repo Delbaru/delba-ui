@@ -12,7 +12,12 @@ export function PageTransition({ children, location, name, animate }: PageTransi
     const Boundary = React.ViewTransition;
     if (!Boundary) return <>{children}</>;
     return (
-        <Boundary name={name ?? transition.id} default="none" update={PAGE_TRANSITION_CLASS} onUpdate={transition.update}>
+        <Boundary
+            name={name ?? transition.id}
+            default="none"
+            update={PAGE_TRANSITION_CLASS}
+            onUpdate={transition.update}
+        >
             {children}
         </Boundary>
     );

@@ -193,6 +193,7 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
             font,
             'data-ui-form-field': bound ? name : undefined,
             'aria-invalid': props['aria-invalid'] ?? select.trigger.accessibility['aria-invalid'],
+            'aria-controls': select.trigger.accessibility['aria-controls'],
             select,
             search: search
                 ? { ...search, placeholder: search.placeholder ?? placeholder }

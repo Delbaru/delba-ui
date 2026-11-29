@@ -81,7 +81,7 @@ test('real Img routes root markers and native image attributes without nested li
   assert.match(lightbox, /href="\/api\/private\/photo.webp"/);
   assert.match(lightbox, /aria-label="Изображение"/);
   assert.match(lightbox, /data-img-blur=""/);
-  assert.doesNotMatch(lightbox, /(?:class="| )ImgBlur(?: |")/);
+  assert.match(lightbox, /<img[^>]*data-img-blur=""[^>]*class="[^"]*\bImgBlur\b/);
   assert.match(lightbox, /aria-hidden="true"/);
 });
 

@@ -19,11 +19,7 @@ export function InputActions({ actions }: { actions: Actions }) {
   if (!password.visible && !calendar.visible && !number.visible) return null;
 
   return (
-    <Flex
-        className={styles.InputActions}
-        align={['center', 'center', 'center']}
-        data-input-action="true"
-    >
+    <Flex className={styles.InputActions} align={['center', 'center', 'center']} data-input-action="true">
       {password.visible && (
         <Button
             type="button"

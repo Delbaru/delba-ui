@@ -5,10 +5,10 @@ import { ListNode, ListItemNode } from '@lexical/list';
 import type { RefObject } from 'react';
 
 class DocumentToken extends TextNode {
-    static getType() {
+    static override getType() {
         return 'document-token';
     }
-    static clone(node: DocumentToken) {
+    static override clone(node: DocumentToken) {
         return new DocumentToken(node.getTextContent(), node.getKey());
     }
 }

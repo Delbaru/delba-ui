@@ -67,6 +67,6 @@ test('native presets preserve field attributes and route styles to the actual co
     assert.match(html, />hello<\/textarea>/);
     assert.match(html, /Attachment/);
     assert.match(html, /Send/);
-    assert.match(html, /--preset-d-base-font-size:/);
+    assert.match(html, /--preset-field-d-base-font-size:calc\(var\(--rpx\) \* 14\)/);
     assert.doesNotMatch(html, /\s(?:preset|states|autoGrow|autoContinue|fontSize)=/i);
 });

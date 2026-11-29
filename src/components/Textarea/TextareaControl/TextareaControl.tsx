@@ -63,11 +63,7 @@ export function TextareaControl({
             {control.slots?.attachments}
 
             {control.slots?.actions && (
-                <Flex
-                    justify={['end', 'end', 'end']}
-                    align={['center', 'center', 'center']}
-                    gap={[4, 4, 4]}
-                >
+                <Flex justify={['end', 'end', 'end']} align={['center', 'center', 'center']} gap={[4, 4, 4]}>
                     {control.slots.actions}
                 </Flex>
             )}

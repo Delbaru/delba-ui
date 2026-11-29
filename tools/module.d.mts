@@ -2,13 +2,13 @@ import type { FrontendConfig } from './config';
 export interface FrontendActionContext {
     root: string;
     settings: FrontendConfig;
-    env?: NodeJS.ProcessEnv;
+    env?: Record<string, string | undefined>;
     args?: readonly string[];
 }
 export declare function vendorEmojiAssets(options: {
     root: string; emojis: readonly string[]; directory: string; manifest: string;
 }): Promise<number>;
-export declare function resolveFrontendConfiguration(settings: FrontendConfig, rawEnv?: NodeJS.ProcessEnv,
+export declare function resolveFrontendConfiguration(settings: FrontendConfig, rawEnv?: Record<string, string | undefined>,
     context?: { operation: string; environment: string }): Promise<{
         settings: FrontendConfig; environment: Record<string, never>; public: Record<string, never>;
     }>;

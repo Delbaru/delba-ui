@@ -14,7 +14,9 @@ export function ModalDeclarationPortal({ id, children }: { id: string; children:
   if (!entry?.target) return null;
   return createPortal(
     <ModalRuntimeContext.Provider value={entry.runtime}>
-      <SurfaceScope active={entry.runtime.active && !entry.runtime.suspended} inherit={false}>{children}</SurfaceScope>
+      <SurfaceScope active={entry.runtime.active} visible={!entry.runtime.suspended} inherit={false}>
+        {children}
+      </SurfaceScope>
     </ModalRuntimeContext.Provider>,
     entry.target,
   );
@@ -26,18 +28,16 @@ export function ModalProvider({ children }: ModalProviderProps) {
     ? createPortal(modal.stack.map(item => {
         if (item.declarative) {
           return (
-            <DeclarationSlot
-              key={item.id}
-              id={item.id}
-              attach={modal.attach}
-              suspended={item.suspended}
-            />
+            <DeclarationSlot key={item.id} id={item.id} attach={modal.attach} suspended={item.suspended} />
           );
         }
 
+        const runtime = modal.runtime(item);
         return (
-          <ModalRuntimeContext.Provider key={item.id} value={modal.runtime(item)}>
-            <SurfaceScope active={modal.runtime(item).active && !item.suspended} inherit={false}>{item.node}</SurfaceScope>
+          <ModalRuntimeContext.Provider key={item.id} value={runtime}>
+            <SurfaceScope active={runtime.active} visible={!runtime.suspended} inherit={false}>
+              {item.node}
+            </SurfaceScope>
           </ModalRuntimeContext.Provider>
         );
       }), document.body)

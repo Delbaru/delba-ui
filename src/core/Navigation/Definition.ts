@@ -68,7 +68,7 @@ type RequiredNavigationFields<State extends object> = [LiteralFields<State>] ext
     ? object
     : { readonly fields: NavigationFields<State> & Required<Pick<NavigationFields<State>, LiteralFields<State>>> };
 
-function validateField(field: NavigationField, key: string): void {
+function validateField(field: NavigationField | undefined, key: string): void {
     if (!isPlain(field) || !['string', 'number', 'boolean', 'enum'].includes(field.kind)) {
         throw new Error(`Invalid Navigation field metadata: ${key}`);
     }
@@ -101,6 +101,7 @@ export function defineNavigation<State extends object>(definition: NavigationDef
     if (!isPlain(definition) || typeof definition.id !== 'string' || !definition.id || definition.id.length > 128) throw new Error('Navigation definition requires a bounded id.');
     if (!isPlain(definition.initial)) throw new Error('Navigation initial state must be a plain scalar object.');
     if (!Array.isArray(definition.url)) throw new Error('Navigation URL fields must be an array.');
+    const url: NavigationDefinition<State>['url'] = definition.url;
     if (definition.fields !== undefined && !isPlain(definition.fields)) throw new Error('Navigation fields must be metadata.');
     if (definition.query !== undefined && !isPlain(definition.query)) throw new Error('Navigation query mapping must be an object.');
     const keys = Object.keys(definition.initial);
@@ -108,8 +109,8 @@ export function defineNavigation<State extends object>(definition: NavigationDef
     for (const key of keys) {
         if (reserved.has(key)) throw new Error(`Navigation field is reserved: ${key}`);
     }
-    if (new Set(definition.url).size !== definition.url.length) throw new Error('Navigation URL fields must be unique.');
-    for (const key of definition.url) {
+    if (new Set(url).size !== url.length) throw new Error('Navigation URL fields must be unique.');
+    for (const key of url) {
         if (!own(definition.initial, key)) throw new Error(`Unknown Navigation URL field: ${key}`);
     }
     for (const key of Object.keys(definition.fields ?? {})) {
@@ -118,20 +119,20 @@ export function defineNavigation<State extends object>(definition: NavigationDef
     }
     const queryNames = new Set<string>();
     for (const key of Object.keys(definition.query ?? {})) {
-        if (!definition.url.includes(key as Extract<keyof State, string>)) {
+        if (!url.includes(key as Extract<keyof State, string>)) {
             throw new Error(`Navigation query mapping is not whitelisted: ${key}`);
         }
     }
-    for (const key of definition.url) {
+    for (const key of url) {
         const query = definition.query?.[key] ?? key;
         if (typeof query !== 'string' || !query || query.length > 128 || queryNames.has(query)) throw new Error('Navigation query names must be bounded and unique.');
         queryNames.add(query);
     }
     validateNavigationPatch(definition, definition.initial);
-    return Object.freeze({
+    return Object.freeze<NavigationDefinition<State>>({
         ...definition,
         initial: Object.freeze({ ...definition.initial }),
-        url: Object.freeze([...definition.url]),
+        url: Object.freeze([...url]),
         fields: definition.fields ? Object.freeze(Object.fromEntries(
             Object.entries(definition.fields as Record<string, NavigationField>).map(([key, field]) => [key, Object.freeze({
                 ...field,
@@ -205,8 +206,8 @@ export function decodeNavigationSearch<State extends object>(definition: Navigat
         const values = params.getAll(name);
         const field = navigationFieldFor(definition, key);
         let value: unknown = definition.initial[key];
-        if (values.length === 1) {
-            const text = values[0];
+        const text = values[0];
+        if (values.length === 1 && text !== undefined) {
             if (field.kind === 'boolean') value = text === 'true' ? true : text === 'false' ? false : undefined;
             else if (field.kind === 'number') value = text.trim() ? Number(text) : undefined;
             else if (field.kind === 'enum') value = field.values?.find(candidate => String(candidate) === text);

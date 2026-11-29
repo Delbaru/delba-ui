@@ -6,17 +6,9 @@ import checkIcon from '#icons/controls/check.svg';
 import { Flex } from '../Flex';
 import { Icon } from '../Icon';
 import { useCheckbox } from './Checkbox.model';
+import { MixedMark } from './MixedMark';
 import type { CheckboxProps } from './Checkbox.types';
 import styles from './Checkbox.module.scss';
-import type { SVGProps } from 'react';
-
-function MixedMark(props: SVGProps<SVGSVGElement>) {
-    return (
-        <svg {...props} viewBox="0 0 24 24">
-            <rect x="4" y="10" width="16" height="4" rx="1" />
-        </svg>
-    );
-}
 
 export type { CheckboxProps } from './Checkbox.types';
 

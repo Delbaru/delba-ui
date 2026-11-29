@@ -7,21 +7,17 @@ import type { VideoProps } from './Video.types';
 import styles from './Video.module.scss';
 
 export function Video(props: WithRef<VideoProps, HTMLVideoElement>) {
-  const video = useVideo(props);
+  const { root, media, play } = useVideo(props);
+  const label = UI_MESSAGES.video.open;
 
   return (
-    <span {...video.root}>
-      {video.play && (
-        <button
-            type="button"
-            className={styles.VideoPlayButton}
-            aria-label={UI_MESSAGES.video.open}
-            onClick={video.play}
-        >
+    <span {...root}>
+      {play && (
+        <button type="button" className={styles.VideoPlayButton} aria-label={label} onClick={play}>
           <span className={styles.VideoPlayButtonIcon} aria-hidden="true">▶</span>
         </button>
       )}
-      <video {...video.media} />
+      <video {...media} />
     </span>
   );
 }

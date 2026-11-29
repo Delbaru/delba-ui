@@ -2,7 +2,7 @@
 
 import { useRef, type Ref } from 'react';
 
-import styles from './Counter.module.scss';
+import styles from './CounterValue.module.scss';
 
 import { useInView } from '../../../../core/useInView';
 import { useCountUpNode } from './useCountUp';
@@ -59,7 +59,7 @@ export function CounterValue({ ref, valueRef, finalText, currentText }: {
   currentText: string;
 }) {
   return (
-    <span ref={ref} className={styles.Counter}>
+    <span ref={ref} className={styles.CounterValue}>
       <span aria-hidden className={styles.Reserve}>{finalText}</span>
       <span ref={valueRef} className={styles.Value}>{currentText}</span>
     </span>

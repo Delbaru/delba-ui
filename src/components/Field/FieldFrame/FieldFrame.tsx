@@ -12,11 +12,7 @@ import { Text } from '../../Text';
 /** Shared field presentation; input modes and commands belong to the caller. */
 export function FieldFrame({ layout, label, feedback, children }: FieldFrameProps) {
   return (
-    <Flex
-        {...layout}
-        className={cx(styles.FieldFrame, layout.className)}
-        dir={['column', 'column', 'column']}
-    >
+    <Flex {...layout} className={cx(styles.FieldFrame, layout.className)} dir={['column', 'column', 'column']}>
       {label && (
         <Flex dir={['row', 'row', 'row']} gap={[4, 4, 4]} mb={[8, 8, 8]}>
           <Text
@@ -30,12 +26,7 @@ export function FieldFrame({ layout, label, feedback, children }: FieldFrameProp
             {label.text}
           </Text>
           {label.required && (
-            <Text
-                as="span"
-                aria-hidden="true"
-                color="var(--error)"
-                variant={['caption', 'caption', 'caption']}
-            >
+            <Text as="span" aria-hidden="true" color="var(--error)" variant={['caption', 'caption', 'caption']}>
               *
             </Text>
           )}

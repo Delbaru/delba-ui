@@ -20,12 +20,7 @@ export function ImgContent({ resource, className, onLoad, onError }: ImgContentP
   return (
     <picture className={styles.ImgContent}>
       {resource.sources.map(source => (
-        <source
-            key={source.media}
-            media={media[source.media]}
-            srcSet={source.srcSet}
-            sizes={source.sizes}
-        />
+        <source key={source.media} media={media[source.media]} srcSet={source.srcSet} sizes={source.sizes} />
       ))}
       <img {...resource.picture} {...events} alt={resource.image.alt} className={className} />
     </picture>

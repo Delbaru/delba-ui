@@ -8,10 +8,11 @@ import { useIconSwap } from './swap';
 import { IconGlyph } from './IconGlyph/IconGlyph';
 import { useIcon } from './Icon.model';
 import type { IconProps } from './Icon.types';
-import type { WithRef } from '#core';
+import { cx, type WithRef } from '#core';
+import styles from './IconLink.module.scss';
 
 function IconLink({ root, popup, children }: { root: InteractiveRootProps; popup?: TooltipPopup; children: ReactNode }) {
-  const link = useInteractiveElement({ root, popup });
+  const link = useInteractiveElement({ root: { ...root, className: cx(styles.IconLink, root.className) }, popup });
   const Host = link.host;
 
   return <ElementFrame popup={link.popup}><Host {...link.root}>{children}</Host></ElementFrame>;

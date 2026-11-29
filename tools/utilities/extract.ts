@@ -477,7 +477,16 @@ class Evaluator {
 
   private binary(node: ts.BinaryExpression, again: (e: ts.Expression) => Value[]): Value[] {
     const op = node.operatorToken.kind;
-    if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken) return [...again(node.left), ...again(node.right)].slice(0, MAX_VARIANTS);
+    if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken) {
+      const left = again(node.left);
+      const usesFallback = op === ts.SyntaxKind.QuestionQuestionToken
+        ? (value: Value) => value === null || value === undefined
+        : (value: Value) => !value;
+      const retained = left.filter(value => !usesFallback(value));
+      return left.some(value => value === UNKNOWN || usesFallback(value))
+        ? [...retained, ...again(node.right)].slice(0, MAX_VARIANTS)
+        : retained;
+    }
     if (op === ts.SyntaxKind.AmpersandAmpersandToken) return again(node.right);
     const math: Partial<Record<ts.SyntaxKind, (a: number, b: number) => number>> = {
       [ts.SyntaxKind.PlusToken]: (a, b) => a + b,
@@ -692,8 +701,17 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
             };
             checkGrid(value);
           }
-          if (direct && !hasUnknown(value)) rules.push(...exactRules(utility, value as ResponsiveValue<UtilityEntry>));
-          else for (const entry of looseEntries(utility, value)) rules.push(...looseRules(utility, entry));
+          if (direct && !hasUnknown(value)) {
+            try {
+              rules.push(...exactRules(utility, value as ResponsiveValue<UtilityEntry>));
+            } catch (error) {
+              const { line, character } = facts.sf.getLineAndCharacterOfPosition(usage.expr.getStart(facts.sf));
+              throw new Error(
+                `${facts.file}:${line + 1}:${character + 1} ${usage.tag}.${usage.prop} → ${utility.name}=${JSON.stringify(value)}: ${error instanceof Error ? error.message : String(error)}`,
+                { cause: error },
+              );
+            }
+          } else for (const entry of looseEntries(utility, value)) rules.push(...looseRules(utility, entry));
         }
       }
 

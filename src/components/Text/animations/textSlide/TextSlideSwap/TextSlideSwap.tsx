@@ -93,12 +93,7 @@ export function TextSlideSwap({ content, options }: TextAnimationContext<TextSli
       <span ref={viewportRef} className={cx(styles.TextSlideSwap, styles.Value)} style={vars}>
         <span className={styles.ValueViewport}>
           {previous !== null && (
-            <span
-                key={`out-${generation}`}
-                data-swap-out=""
-                aria-hidden="true"
-                className={styles.ValueOut}
-            >
+            <span key={`out-${generation}`} data-swap-out="" aria-hidden="true" className={styles.ValueOut}>
               {previous}
             </span>
           )}
@@ -129,12 +124,7 @@ export function TextSlideSwap({ content, options }: TextAnimationContext<TextSli
   );
   const swapCellNode = (key: string, outStr: string, inStr: string): ReactNode => (
     <span key={key} data-swap-cell="" className={styles.Cell}>
-      <span
-          key={`out-${generation}`}
-          data-swap-out=""
-          className={styles.Out}
-          aria-hidden="true"
-      >
+      <span key={`out-${generation}`} data-swap-out="" className={styles.Out} aria-hidden="true">
         {nbsp(outStr)}
       </span>
 
@@ -183,8 +173,6 @@ export function TextSlideSwap({ content, options }: TextAnimationContext<TextSli
   flushWord();
 
   return (
-    <span ref={viewportRef} className={styles.TextSlideSwap} style={vars}>
-      {groups}
-    </span>
+    <span ref={viewportRef} className={styles.TextSlideSwap} style={vars}>{groups}</span>
   );
 }

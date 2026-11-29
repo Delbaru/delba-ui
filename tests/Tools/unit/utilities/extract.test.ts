@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { extractUtilityRules, type Source } from '../../../../tools/utilities/extract';
+import { fieldHelperPaddingLeft } from '../../../../src/core/base/field-layout';
 
 const classesOf = (sources: Source[], options: Parameters<typeof extractUtilityRules>[1] = {}) =>
   new Set(extractUtilityRules(sources, options).map((rule) => rule.className));
@@ -62,8 +63,11 @@ test('conditions and lookup keys do not forward business strings into CSS values
 test('GradientBorder generates its default thickness and forwarded gradient/width', () => {
   const classes = classesOf([
     { file: 'border.tsx', text: readFileSync(new URL('../../../../src/components/GradientBorder/GradientBorder.tsx', import.meta.url), 'utf8') },
+    { file: 'GradientBorder.config.ts', text: readFileSync(new URL('../../../../src/components/GradientBorder/GradientBorder.config.ts', import.meta.url), 'utf8') },
     { file: 'page.tsx', text: `import { GradientBorder } from './border'; export const A = () => <><GradientBorder gradient={['var(--frame)', 'var(--frame)', 'var(--frame)']} /><GradientBorder gradient={['var(--frame)', 'var(--frame)', 'var(--frame)']} width={[4, 8, 4]} /></>;` },
-  ]);
+  ], {
+    resolveModule: (_file, specifier) => specifier === './GradientBorder.config' ? 'GradientBorder.config.ts' : undefined,
+  });
   for (const name of ['p_1', 'bg_--frame', 'p_4', 'm_p_8']) assert.ok(classes.has(name), name);
 });
 
@@ -76,6 +80,20 @@ test('литерал в пропе — ровно те классы, что вы
   const classes = classesOf([{ file: 'a.tsx', text: 'export const A = () => <Flex p={[8, 0, 0]} gap={16} />;' }]);
   assert.ok(classes.has('p_8') && classes.has('n_p_0') && classes.has('gap_16'));
   assert.ok(!classes.has('d_p_8'), 'схлопнутый кортеж не печатает брейкпоинт');
+});
+
+test('responsive fallbacks replace undefined and preserve falsey non-null entries', () => {
+  const classes = classesOf([{ file: 'fallback.tsx', text: `
+    const fill = active ? 'var(--active)' : undefined;
+    const spacing = active ? 0 : undefined;
+    export const A = () => <Flex bg={[fill ?? null, fill ?? null, fill ?? null]}
+      gap={[spacing ?? 8, spacing || 12, null]} />;
+  ` }]);
+  assert.ok(classes.has('bg_--active'));
+  assert.ok(classes.has('d_gap_0'));
+  assert.ok(classes.has('d_gap_8'));
+  assert.ok(classes.has('m_gap_12'));
+  assert.ok(!classes.has('m_gap_0'));
 });
 
 test('коробка генерирует responsive фон/координаты и закрытый CSS-словарь динамического hide', () => {
@@ -135,7 +153,8 @@ test('общая коробка поля сохраняет padding и клас�
     { file: 'a.tsx', text: '<Field p={[[0, 12], [0, 12], [0, 12]]} pl={[20, 8, 20]} />;' },
   ]);
   assert.ok(classes.has('p_0_12_0_12'), 'padding поля не вытесняется пробросом в helper');
-  for (const name of ['pl_12', 'd_pl_20', 'm_pl_8', 't_pl_20']) assert.ok(classes.has(name), name);
+  for (const name of ['d_pl_20', 'm_pl_8', 't_pl_20']) assert.ok(classes.has(name), name);
+  assert.deepEqual(fieldHelperPaddingLeft([[0, 12], [0, 12], [0, 12]], undefined), [12, 12, 12]);
 });
 
 test('параметр props поддерживает проброс поля, произвольный адаптер остаётся непрозрачным', () => {
@@ -183,9 +202,9 @@ test('поле конфига — база и все брейкпоинты', ()
 });
 
 test('затравка печатает и парные padding-значения, скрытые за runtime helper', () => {
-  const classes = classesOf([], { seeds: { r: [24], p: [[0, 12], [12, 16]] } });
+  const classes = classesOf([], { typography: ['body'], seeds: { r: [24], p: [[0, 12], [12, 16]] } });
   assert.ok(classes.has('r_24') && classes.has('m_r_24'));
   assert.ok(classes.has('p_0_12_0_12') && classes.has('n_p_0_12_0_12'));
   assert.ok(classes.has('p_12_16_12_16') && classes.has('d_p_12_16_12_16'));
-  assert.ok(classes.has('dir_column') && classes.has('n_text_h2') && classes.has('grow_1'));
+  assert.ok(classes.has('dir_column') && classes.has('n_text_body') && classes.has('grow_1'));
 });

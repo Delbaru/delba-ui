@@ -102,12 +102,12 @@ test('fresh package imports public motion before any ignored runtime config has 
 
 test('timing types retain standard defaults and reject removed custom names', () => {
     const fixture = path.join(import.meta.dirname, 'motion-types.fixture.ts');
+    const generatedTheme = path.resolve(import.meta.dirname, '../../../src/core/theme.generated.ts');
     const source = `
     import type { MotionTime } from '../../../src/core/base/timing';
     import type { MotionDistance } from '../../../src/core/base/distance';
     const config = { motion: { timing: { gentleEase: 0.42 }, distance: { full: '100%', compact: 16 } } };
     declare global {
-      interface UiMotionTiming { names: keyof typeof config.motion.timing; }
       interface UiMotionDistance { names: keyof typeof config.motion.distance; }
     }
     const named: MotionTime = 'gentleEase';
@@ -131,10 +131,14 @@ test('timing types retain standard defaults and reject removed custom names', ()
     };
     const host = ts.createCompilerHost(options);
     const getSourceFile = host.getSourceFile.bind(host);
-    host.getSourceFile = (file, languageVersion, onError, shouldCreateNewSourceFile) =>
-        path.resolve(file) === fixture
-            ? ts.createSourceFile(file, source, languageVersion, true)
-            : getSourceFile(file, languageVersion, onError, shouldCreateNewSourceFile);
+    host.getSourceFile = (file, languageVersion, onError, shouldCreateNewSourceFile) => {
+        const absolute = path.resolve(file);
+        if (absolute === fixture) return ts.createSourceFile(file, source, languageVersion, true);
+        if (absolute === generatedTheme) return ts.createSourceFile(file,
+            "export const FRONTEND_THEME = { motionTiming: ['slow', 'gentleEase'] } as const;",
+            languageVersion, true);
+        return getSourceFile(file, languageVersion, onError, shouldCreateNewSourceFile);
+    };
     const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([fixture], options, host));
     assert.deepEqual(
         diagnostics.map((diagnostic) =>
@@ -157,6 +161,7 @@ test('validateMotion accepts absence and a non-empty custom timing map', () => {
     assert.doesNotThrow(() => validateMotion(undefined));
     assert.doesNotThrow(() => validateMotion(validMotion));
     assert.doesNotThrow(() => validateMotion({ timing: { normal: 0 } }));
+    assert.doesNotThrow(() => validateMotion({ timing: { fast: 0.1 }, distance: {} }));
 });
 
 test('validateMotion rejects malformed objects, empty maps, invalid names and invalid durations', () => {
@@ -189,8 +194,8 @@ test('validateMotion rejects malformed objects, empty maps, invalid names and in
         /motion\.timing must contain at least one duration/,
     );
     assert.throws(
-        () => validateMotion({ timing: { fast: 0.1 }, distance: {} }),
-        /motion\.distance must contain at least one distance/,
+        () => validateMotion({ timing: { fast: 0.1 }, distance: [] }),
+        /motion\.distance must be an object/,
     );
     assert.throws(() => validateMotion({ timing: [] }), /motion\.timing must be an object/);
     assert.throws(

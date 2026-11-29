@@ -36,10 +36,7 @@ export function CalendarMonths({ current, disabled, pick }: CalendarMonthsProps)
               bg={[background, background, background]}
               onClick={() => pick(index)}
           >
-            <Text
-                variant={['caption', 'caption', 'caption']}
-                color={selected ? 'var(--white-100)' : undefined}
-            >
+            <Text variant={['caption', 'caption', 'caption']} color={selected ? 'var(--white-100)' : undefined}>
               {label.slice(0, 3)}
             </Text>
           </Button>

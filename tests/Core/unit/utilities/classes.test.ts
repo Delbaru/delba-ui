@@ -5,7 +5,7 @@ import { resolveResponsive } from '../../../../src/core/base/responsive';
 import { utilityClasses } from '../../../../src/core/utilities/classes';
 import { entryKey, hashKey } from '../../../../src/core/utilities/keys';
 import { resolveUtility, type Utility } from '../../../../src/core/utilities/registry';
-import { exactRules, looseRules, renderRules } from '../../../../src/core/utilities/rules';
+import { domainRules, exactRules, looseRules, renderRules } from '../../../../src/core/utilities/rules';
 
 const u = (name: string): Utility => {
   const utility = resolveUtility(name);
@@ -28,6 +28,14 @@ test('letter spacing accepts font-relative lengths and preserves numeric rpx val
   assert.equal(exactRules(u('letterSpacing'), ['-0.03em', '-0.03em', '-0.03em'])[0]?.declaration, 'letter-spacing: -0.03em');
   assert.equal(exactRules(u('letterSpacing'), [2, 2, 2])[0]?.declaration, 'letter-spacing: calc(var(--rpx) * 2)');
   assert.equal(u('letterSpacing').declare('invalid'), null);
+});
+
+test('native reverse flex directions have matching runtime classes and generated declarations', () => {
+  for (const direction of ['row-reverse', 'column-reverse']) {
+    const [name] = utilityClasses(u('dir'), [direction, direction, direction]);
+    assert.equal(name, `dir_${direction}`);
+    assert.ok(domainRules().some(rule => rule.className === name && rule.declaration === `flex-direction: ${direction}`));
+  }
 });
 
 test('одинаковое значение на всех брейкпоинтах — один базовый класс', () => {

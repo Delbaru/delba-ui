@@ -38,10 +38,10 @@ export function TextRevealLayer({ text, mode, staticPrefix, staticSuffix }: Laye
 
   return (
     <span
-      data-reveal-layer=""
-      data-reveal-mode={mode}
-      className={styles.TextRevealLayer}
-      aria-hidden={mode === 'out' ? true : undefined}
+        data-reveal-layer=""
+        data-reveal-mode={mode}
+        className={styles.TextRevealLayer}
+        aria-hidden={mode === 'out' ? true : undefined}
     >
       {tokens.map((token, tokenIdx) => {
         if (IS_WS.test(token)) {
@@ -56,13 +56,7 @@ export function TextRevealLayer({ text, mode, staticPrefix, staticSuffix }: Laye
               // Статичный символ (общий край) не несёт data-reveal-char → не анимируется и не участвует в волне.
               const isStatic = gi < staticPrefix || gi >= total - staticSuffix;
               return (
-                <span
-                    key={i}
-                    {...(isStatic ? null : { 'data-reveal-char': '' })}
-                    className={styles.Char}
-                >
-                  {ch}
-                </span>
+                <span key={i} {...(isStatic ? null : { 'data-reveal-char': '' })} className={styles.Char}>{ch}</span>
               );
             })}
           </span>

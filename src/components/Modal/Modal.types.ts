@@ -56,13 +56,15 @@ export interface ModalSurfaceProps
     rootClassName?: string;
     overlayClassName?: string;
     style?: CSSProperties;
+    state?: ComponentStateValue;
     rootStyle?: CSSProperties;
     overlayStyle?: CSSProperties;
 
     /** Геометрия панели. Проектные наборы оформления задаются компонентом потребителя. */
     layout?: ResponsiveValue<PresetKey>;
-    /** @deprecated Используйте layout; оставлен для существующих потребителей. */
-    preset?: ResponsiveValue<PresetKey>;
+    /** Native visual defaults; explicit props override each preset field. */
+    preset?: Preset<ModalSurfaceProps>;
+    states?: PresetStates<ModalSurfaceProps>;
 
     closeOnOverlayClick?: boolean;
     /** Dismissal rules; grouped settings take precedence over the legacy overlay flag. */

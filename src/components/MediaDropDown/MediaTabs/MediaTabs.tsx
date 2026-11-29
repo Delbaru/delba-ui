@@ -13,12 +13,7 @@ import { Button } from '../../Button';
 export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 'file' | 'link' | 'disabled'> }) {
   return (
     <Flex dir={['column', 'column', 'column']} gap={[8, 8, 8]} className={styles.MediaTabs}>
-      <Grid
-          columns={[2, 2, 2]}
-          gap={[4, 4, 4]}
-          w={['100%', '100%', '100%']}
-          className={styles.TypeGrid}
-      >
+      <Grid columns={[2, 2, 2]} gap={[4, 4, 4]} w={['100%', '100%', '100%']} className={styles.TypeGrid}>
         {media.type.options.map((option) => {
           const isActive = media.type.current === option.type;
           return (
@@ -33,37 +28,16 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
                 className={cx(styles.TypeButton, isActive && styles.TypeButtonActive)}
                 onClick={() => media.type.choose(option.type)}
             >
-              <Icon
-                  src={option.iconSrc}
-                  w={[16, 16, 16]}
-                  h={[16, 16, 16]}
-                  className={styles.TypeIcon}
-              />
-              <Text variant={['micro', 'micro', 'micro']} className={styles.TypeLabel}>
-                {option.label}
-              </Text>
+              <Icon src={option.iconSrc} w={[16, 16, 16]} h={[16, 16, 16]} className={styles.TypeIcon} />
+              <Text variant={['micro', 'micro', 'micro']} className={styles.TypeLabel}>{option.label}</Text>
             </Button>
           );
         })}
       </Grid>
 
-      <Flex
-          dir={['column', 'column', 'column']}
-          gap={[12, 12, 12]}
-          className={styles.UploadSection}
-      >
-        <button
-            type="button"
-            className={styles.FileButton}
-            disabled={media.disabled}
-            onClick={media.file.open}
-        >
-          <Icon
-              src={MEDIA_UPLOAD_ICON}
-              w={[16, 16, 16]}
-              h={[16, 16, 16]}
-              className={styles.UploadIcon}
-          />
+      <Flex dir={['column', 'column', 'column']} gap={[12, 12, 12]} className={styles.UploadSection}>
+        <button type="button" className={styles.FileButton} disabled={media.disabled} onClick={media.file.open}>
+          <Icon src={MEDIA_UPLOAD_ICON} w={[16, 16, 16]} h={[16, 16, 16]} className={styles.UploadIcon} />
           <Text variant={['micro', 'micro', 'micro']} className={styles.UploadLabel}>
             Выбрать файл
           </Text>
@@ -93,9 +67,7 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
               className={styles.LinkInput}
           />
 
-        <Text variant={['micro', 'micro', 'micro']} className={styles.LinkHint}>
-          {media.type.selected.hint}
-        </Text>
+        <Text variant={['micro', 'micro', 'micro']} className={styles.LinkHint}>{media.type.selected.hint}</Text>
       </Flex>
     </Flex>
   );

@@ -46,6 +46,7 @@ export function VideoPlayer(props: WithRef<VideoPlayerProps, HTMLDivElement>) {
 
             {view.interactive && (
                 <VideoPlayerControls
+                    className={styles.overlay}
                     state={view.state}
                     controls={view.controls}
                     timeline={view.timeline}

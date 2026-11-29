@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createNavigationInstance, type NavigationInstance, type WorkspaceNavigationOptions } from './Store';
 
 interface ScopeNode {
@@ -50,14 +50,16 @@ export function NavigationScope<State extends object>(props: NavigationScopeProp
         instance.update(props);
     });
 
-    useLayoutEffect(() => {
+    // Route policies may call services activated by ancestor layout effects.
+    useEffect(() => {
         const previous = synchronized.current;
-        synchronized.current = {
+        const next = {
             instance,
             search: props.route?.search,
             routeRevision: props.route?.revision,
             revision: props.revision,
         };
+        synchronized.current = next;
         if (previous?.instance !== instance) {
             if (props.preferences) {
                 let storage;
@@ -72,17 +74,21 @@ export function NavigationScope<State extends object>(props: NavigationScopeProp
             } else {
                 void instance.revalidate();
             }
-        } else if (previous.search !== props.route?.search || previous.routeRevision !== props.route?.revision) {
-            if (props.route) void instance.syncRoute(props.route.search, props.route.revision);
+        } else if (props.route && (previous.search !== next.search || previous.routeRevision !== next.routeRevision)) {
+            const result = instance.syncRoute(props.route.search, props.route.revision);
+            if (previous.revision !== next.revision) {
+                // A rollback echo can arrive alongside a newer policy revision.
+                void result.then(outcome => {
+                    if (outcome.status === 'superseded' && synchronized.current === next) void instance.revalidate();
+                });
+            }
         } else if (previous.revision !== props.revision) {
             void instance.revalidate();
         }
     }, [instance, props.route?.search, props.route?.revision, props.revision]);
 
     return (
-        <NavigationContext.Provider value={node}>
-            {props.children}
-        </NavigationContext.Provider>
+        <NavigationContext.Provider value={node}>{props.children}</NavigationContext.Provider>
     );
 }
 

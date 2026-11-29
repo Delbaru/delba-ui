@@ -35,11 +35,11 @@ export function LexicalTextareaToolbarButton({
           surface: false,
           text: (
             <Text
-              variant={['micro', null, null]}
-              bg={['color-mix(in srgb, var(--black) 80%, transparent)', 'color-mix(in srgb, var(--black) 80%, transparent)', 'color-mix(in srgb, var(--black) 80%, transparent)']}
-              color='var(--white-100)'
-              p={[4, 8, 4, 8]}
-              r={[8, null, null]}
+                variant={['micro', null, null]}
+                bg={['color-mix(in srgb, var(--black) 80%, transparent)', 'color-mix(in srgb, var(--black) 80%, transparent)', 'color-mix(in srgb, var(--black) 80%, transparent)']}
+                color='var(--white-100)'
+                p={[[4, 8], [4, 8], [4, 8]]}
+                r={[8, null, null]}
             >{ariaLabel}</Text>
           ),
         },

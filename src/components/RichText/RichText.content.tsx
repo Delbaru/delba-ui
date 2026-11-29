@@ -16,10 +16,7 @@ export function renderBlocks(blocks: LegacyTextBlock[]): ReactNode[] {
     if (block.type === 'heading') {
       const Tag = `h${block.level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       return [
-        <Tag
-            key={`heading-${block.level}-${blockIndex}`}
-            dangerouslySetInnerHTML={{ __html: block.content }}
-        />,
+        <Tag key={`heading-${block.level}-${blockIndex}`} dangerouslySetInnerHTML={{ __html: block.content }} />,
       ];
     }
 
@@ -28,10 +25,7 @@ export function renderBlocks(blocks: LegacyTextBlock[]): ReactNode[] {
       return [
         <Tag key={`list-${block.tag}-${blockIndex}`}>
           {block.items.map((item, itemIndex) => (
-            <li
-                key={`list-item-${blockIndex}-${itemIndex}`}
-                dangerouslySetInnerHTML={{ __html: item }}
-            />
+            <li key={`list-item-${blockIndex}-${itemIndex}`} dangerouslySetInnerHTML={{ __html: item }} />
           ))}
         </Tag>,
       ];
@@ -40,10 +34,7 @@ export function renderBlocks(blocks: LegacyTextBlock[]): ReactNode[] {
     // Строки внутри одного абзаца (split по <br>) рендерим единым <p> с <br/> между ними:
     // перенос строки остаётся «тесным», а отступ между абзацами даёт margin самого <p>.
     return [
-      <p
-          key={`paragraph-${blockIndex}`}
-          dangerouslySetInnerHTML={{ __html: block.parts.join('<br/>') }}
-      />,
+      <p key={`paragraph-${blockIndex}`} dangerouslySetInnerHTML={{ __html: block.parts.join('<br/>') }} />,
     ];
   });
 }

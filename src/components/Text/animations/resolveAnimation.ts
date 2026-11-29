@@ -46,7 +46,9 @@ function parse(input: TextAnimate | undefined): RendererOptions | undefined {
   }
   if (change?.steps && typeof change.currentStep === 'number') {
     const { effect, steps, currentStep, duration, clipHeight } = change;
-    return { key: effect, options: { steps, currentStep, duration, clipHeight } };
+    return effect === 'textSlide'
+      ? { key: 'textSlide', options: { steps, currentStep, duration } }
+      : { key: 'textClip', options: { steps, currentStep, duration, clipHeight } };
   }
   if (change?.effect === 'textSlide') {
     const { by, duration } = change;

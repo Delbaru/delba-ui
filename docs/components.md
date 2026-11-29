@@ -130,6 +130,7 @@ Frontend подписи выводит Text; библиотека не импо�
 переопределяет authority и допустимое удержание данных владельца Resource.
 `ui.surface.Scope active={visible}` приостанавливает действия, Form и Feed,
 сохраняя их owners и черновики; `.use().props` применяется к реальному host.
+React-адаптеры читают ту же область через `@delba/frontend/surface` без импорта CSS.
 Modal/Backdrop продолжают использовать существующий modal owner и guard policy.
 
 `ui.scroll.feed.use` принимает структурные `edges`, viewport-local `target` и
@@ -157,6 +158,8 @@ Modal/Backdrop продолжают использовать существую�
 | Section | Композиция `Flex as="section"`; по умолчанию block flow, общие layout и UI props. |
 | ScrollArea | Ограниченный по размеру viewport с `axis`, `fade` и `scrollbar`. Ref указывает на сам viewport. Неподвижные части располагаются снаружи. |
 | ScrollbarActivity | Добавляет наблюдение активности на имеющейся scroll-поверхности без DOM-обёртки. |
+| LayoutScope | Владеет адаптивными областями одного workspace. Доступен через `@delba/frontend/layout`. |
+| SurfaceScope | Передаёт вложенным компонентам и порталам состояние активности поверхности. |
 
 `alignSelf={['start', 'center', null]}` задаёт положение самой коробки в flex/grid
 родителе. Поддержаны `auto`, `stretch`, `center`, `start`, `end`, `baseline`,
@@ -229,6 +232,8 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | --- | --- |
 | Text | Семантика через `as`, именованная типографика через адаптивный `variant` и текстовые эффекты, включая timeline. |
 | LexicalText | Вывод HTML или Lexical document. Общие стили форматированного текста доступны через `richTextClasses`. |
+| RichEditor | Общее ядро Lexical с подключаемыми узлами, историей и плагинами редактора. |
+| RichEditorContent | Редактируемая поверхность Lexical внутри RichEditor. |
 | Icon | Inline SVG из `src`, `component` или проектного `name`. Размеры SVG и корня задаются отдельно, paint управляется props SVG. |
 | Img | Next Image с адаптивным `src`, сменой изображения, loading и доступным `alt`. |
 | Skeleton | Сохраняет геометрию ожидаемого контента. |
@@ -433,6 +438,7 @@ export function OrderStatus({ status }: { status: string }) {
 | Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `suspended` временно скрывает уже открытый диалог, сохраняя portal и state детей; активные focus/Escape/scroll lock отключаются. Вложенные диалоги наследуют suspension, настоящее закрытие уничтожает скрытое содержимое. `inheritSuspension` по умолчанию `true`; независимое решение может отключить наследование, но собственный `suspended` всегда имеет приоритет. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. |
 | ModalProvider | Стек модальных окон и программное открытие через `useModal`. |
 | Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. |
+| TooltipScope | Подключает подсказки со scoped-настройкой к области интерфейса. |
 | ActionInvocationProvider | Область обработки pending, ошибок и отмены прикладного действия. |
 | ToastProvider | Очередь уведомлений через `useToast` или `toast`. |
 | TabTrack | `value` и `thumb` для индикатора у активного дочернего элемента. |

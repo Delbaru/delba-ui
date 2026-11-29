@@ -290,7 +290,7 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
                   ref: !hasFrame ? element.ref : undefined,
                   style: { aspectRatio, ...(hasFrame ? visualStyle : element.style) },
                   className: cx(
-                      styles.Stack,
+                      styles.Icon,
                       ...iconLayout,
                       className,
                       !hasFrame && element.className,
@@ -334,7 +334,7 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
                   onBlur,
                   rel: rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined),
                   'data-point-events': pointEvents,
-                  className: cx(styles.Link, ...boxLayout(classes, remainingBox)),
+                  className: cx(...boxLayout(classes, remainingBox)),
               },
           }
         : undefined;

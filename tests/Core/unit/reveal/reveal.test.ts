@@ -187,5 +187,6 @@ test('named motion timing stays theme-driven in SSR CSS and stagger calculations
     'calc(100ms + 0 * var(--t-d-very-slow))',
     'calc(100ms + 1 * var(--t-d-very-slow))',
   ]);
+  // @ts-expect-error Unknown timing names still fall back safely at runtime.
   assert.equal(resolveReveal({ effect: 'up', delay: 'slow-motion' })?.delay, 0);
 });

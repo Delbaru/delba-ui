@@ -20,9 +20,7 @@ export function Dropdown(props: WithRef<DropdownProps, HTMLDivElement>) {
   const dropdown = useDropdown(props);
   const { scope } = dropdown;
   const panel = (
-    <DropdownPanel model={dropdown.panel} backdrop={dropdown.backdrop}>
-      {dropdown.children}
-    </DropdownPanel>
+    <DropdownPanel model={dropdown.panel} backdrop={dropdown.backdrop}>{dropdown.children}</DropdownPanel>
   );
 
   if (scope.external) {

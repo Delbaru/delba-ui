@@ -21,7 +21,11 @@ export function DropdownPanel({
   children: ReactNode;
 }) {
   const surface = (
-    <Flex display={['block', 'block', 'block']} {...model.surface} className={cx(styles.surface, model.surface.className)}>{children}</Flex>
+    <Flex
+        display={['block', 'block', 'block']}
+        {...model.surface}
+        className={cx(styles.surface, model.surface.className)}
+    >{children}</Flex>
   );
 
   return (
@@ -32,7 +36,12 @@ export function DropdownPanel({
           {...model.props}
           className={cx(styles.DropdownPanel, model.portal && styles.portalPanel, model.className)}
       >
-        {model.probe && <Flex display={['block', 'block', 'block']} {...model.probe} className={styles.gapProbe} aria-hidden />}
+        {model.probe && <Flex
+            display={['block', 'block', 'block']}
+            {...model.probe}
+            className={styles.gapProbe}
+            aria-hidden
+        />}
       {model.openAnimate ? (
           (model.present || model.keepMounted) && surface
         ) : (

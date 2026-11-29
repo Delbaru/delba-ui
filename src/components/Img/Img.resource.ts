@@ -19,7 +19,7 @@ export function prepareImage(props: ImgProps, box: BoxLayoutProps, native: Omit<
   const [desktop, mobile, tablet] = Array.isArray(src) ? src : [src, null, null];
   const automatic = !sizes && sizesWidth === undefined && sizesHeight === undefined && !priority
     && native.preload !== true && loading !== 'eager'
-    && resolveResponsive(objectFit).every(value => value === 'contain');
+    && objectFit !== undefined && resolveResponsive(objectFit).every(value => value === 'contain');
   const shared = {
     ...native,
     loading: priority ? 'eager' : (loading ?? (automatic ? 'lazy' : undefined)),

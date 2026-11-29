@@ -69,6 +69,7 @@ export function useVideoPlayerView({
         clickLayer: { onClick: interaction.click, onDoubleClick: interaction.doubleClick },
         controls: {
             ...interaction.controls,
+            visible: interaction.visible,
             show: (key: VideoPlayerControlKey) => visibleControls.has(key),
             togglePlay: () => player.toggle(),
             cycleRate: () => player.setRate(nextRate(rates, state.rate)),

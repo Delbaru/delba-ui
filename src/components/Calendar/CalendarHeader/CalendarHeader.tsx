@@ -88,12 +88,7 @@ export function CalendarHeader({
                 className={cx(styles.btn, styles.prev)}
                 onClick={() => changeYear(1)}
             >
-              <Icon
-                  src={assetUrl(chevronIcon)}
-                  w={[16, 16, 16]}
-                  h={['auto', 'auto', 'auto']}
-                  aria-hidden="true"
-              />
+              <Icon src={assetUrl(chevronIcon)} w={[16, 16, 16]} h={['auto', 'auto', 'auto']} aria-hidden="true" />
             </Button>
             <Button
                 type="button"
@@ -104,12 +99,7 @@ export function CalendarHeader({
                 className={cx(styles.btn, styles.next)}
                 onClick={() => changeYear(-1)}
             >
-              <Icon
-                  src={assetUrl(chevronIcon)}
-                  w={[16, 16, 16]}
-                  h={['auto', 'auto', 'auto']}
-                  aria-hidden="true"
-              />
+              <Icon src={assetUrl(chevronIcon)} w={[16, 16, 16]} h={['auto', 'auto', 'auto']} aria-hidden="true" />
             </Button>
           </Flex>
         </Flex>

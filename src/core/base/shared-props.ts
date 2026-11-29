@@ -186,7 +186,7 @@ export interface VisualProps {
     overflow?: ResponsiveValue<NonNullable<CSSProperties['overflow']>>;
     overflowX?: ResponsiveValue<NonNullable<CSSProperties['overflowX']>>;
     overflowY?: ResponsiveValue<NonNullable<CSSProperties['overflowY']>>;
-    zIndex?: ResponsiveValue<number>;
+    zIndex?: ResponsiveValue<number | 'auto' | `var(--${string})`>;
     boxShadow?: ResponsiveValue<string>;
 }
 

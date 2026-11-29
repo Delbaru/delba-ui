@@ -4,7 +4,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import type React from 'react';
 import { flushSync } from 'react-dom';
 
-import styles from '../../core/Collapse/Collapse.module.scss';
+import styles from './CollapseWrap.module.scss';
 
 import { cx, resolveResponsive, useMergedRefs, type ResponsiveValue, type Transition } from '#core';
 import { useCollapseMotion, type CollapseHandle } from '../../hooks/useCollapseMotion';
@@ -205,7 +205,7 @@ export function CollapseWrap({
     return (
         <Tag
             ref={setWrapNode}
-            className={cx(styles.Collapse, inline && styles.Inline, fade && styles.Fade, className)}
+            className={cx(styles.CollapseWrap, inline && styles.Inline, fade && styles.Fade, className)}
             data-ui-collapse=""
             data-axis={axis}
             data-gap-side={gapSide}

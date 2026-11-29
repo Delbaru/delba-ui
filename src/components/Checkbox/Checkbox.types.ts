@@ -12,8 +12,11 @@ export interface CheckboxIndicatorOptions {
     icon?: Preset<IconProps>;
 }
 
+type LabelEvent = 'onClick' | 'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur';
+
 export interface CheckboxProps
-    extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>,
+    extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | LabelEvent>,
+        Pick<React.LabelHTMLAttributes<HTMLLabelElement>, LabelEvent>,
         BoxLayoutProps,
         Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
     /** Native visual defaults; explicit props override each preset field. */

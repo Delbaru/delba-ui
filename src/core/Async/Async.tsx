@@ -69,12 +69,7 @@ export function renderAsyncContent<T>(
     if (state.phase !== 'idle' && !state.keepCurrent) {
         return {
             children: (
-                <span
-                    className={styles.loading}
-                    data-async-loading="true"
-                    data-phase={state.phase}
-                    aria-busy="true"
-                >
+                <span className={styles.loading} data-async-loading="true" data-phase={state.phase} aria-busy="true">
                     {options.loading ?? <span role="status">Загрузка…</span>}
                 </span>
             ),

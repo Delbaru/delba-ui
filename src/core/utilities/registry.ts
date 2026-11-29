@@ -326,7 +326,14 @@ export const UTILITIES: readonly Utility[] = [
 
   {
       name: 'dir',
-      ...enumOf('flex-direction', { row: 'row', row_reverse: 'row-reverse', column: 'column', column_reverse: 'column-reverse' })
+      ...enumOf('flex-direction', {
+          row: 'row',
+          'row-reverse': 'row-reverse',
+          row_reverse: 'row-reverse',
+          column: 'column',
+          'column-reverse': 'column-reverse',
+          column_reverse: 'column-reverse',
+      })
   },
   {
       name: 'wrap',

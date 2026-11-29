@@ -26,6 +26,8 @@ const nonvisualAdapters = new Map([
   ['PageTransition/PageTransition.tsx:PageTransition', 'React ViewTransition owns native snapshots; this boundary adds no DOM element.'],
   ['Modal/Modal.tsx:Modal', 'Public mode dispatcher; ModalSurface owns the DOM.'],
   ['Modal/Modal.tsx:DeclarativeModal', 'Declaration/trigger adapter; ModalSurface owns the DOM.'],
+  ['Modal/ModalProvider/ModalProvider.tsx:ModalDeclarationPortal', 'Portals into DeclarationSlot and provides context; adds no DOM.'],
+  ['Text/animations/counter/Counter.tsx:Counter', 'Owns counter animation; CounterValue renders the shared DOM.'],
   ['Text/animations/textSlide/TextSlide.tsx:TextSlide', 'Dispatches to three renderers; each owns its DOM root.'],
 ]);
 const isProvider = (tag) => ts.isPropertyAccessExpression(tag) && tag.name.text === 'Provider';

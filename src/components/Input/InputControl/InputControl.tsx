@@ -44,12 +44,7 @@ export function InputControl({ control, decoration, start, end, children }: Inpu
     >
       {start != null && <Flex data-input-action="true">{start}</Flex>}
       {decoration.phone && (
-        <Text
-            variant={[null, null, null]}
-            color="var(--primary)"
-            className={styles.phonePrefix}
-            mr={[8, 8, 8]}
-        >
+        <Text variant={[null, null, null]} color="var(--primary)" className={styles.phonePrefix} mr={[8, 8, 8]}>
           {decoration.phone.dial}
         </Text>
       )}

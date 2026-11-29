@@ -1,6 +1,6 @@
 'use client';
 
-import styles from './IconSwap.module.scss';
+import styles from './useIconSwap.module.scss';
 import { createElement, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { cx, MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';

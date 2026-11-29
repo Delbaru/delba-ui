@@ -39,7 +39,10 @@ test('native indicator visual slots retain mixed form semantics and one owned gl
     assert.match(input, /disabled=""/);
     assert.doesNotMatch(input, /indicator=|alignSelf=|indeterminate=/);
     assert.match(html, /data-custom=""/);
-    assert.match(html, /state="active checked mixed disabled"/);
+    const indicator = html.match(/<div[^>]*data-custom=""[^>]*>/)?.[0];
+    assert.ok(indicator);
+    const state = indicator.match(/state="([^"]+)"/)?.[1];
+    assert.deepEqual(new Set(state?.split(' ')), new Set(['active', 'checked', 'mixed', 'disabled']));
     assert.match(html, /--preset-d-checked-background:blue/);
     assert.match(html, /<rect[^>]*width="16"[^>]*height="4"/);
     assert.equal((html.match(/<svg\b/g) ?? []).length, 1);

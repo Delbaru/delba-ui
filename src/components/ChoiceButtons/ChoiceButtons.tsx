@@ -49,12 +49,7 @@ export function ChoiceButtons<T extends string = string>(props: ChoiceButtonsPro
                 ))}
             </TabTrack>
 
-            <Select
-                {...choices.mobile}
-                {...motion}
-                className={styles.ChoiceButtons}
-                hide={[true, false, false]}
-            />
+            <Select {...choices.mobile} {...motion} className={styles.ChoiceButtons} hide={[true, false, false]} />
         </>
     );
 }

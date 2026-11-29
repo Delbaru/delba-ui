@@ -127,6 +127,7 @@ export function createNavigationInstance<State extends object>(initialOptions: W
     let disposed = false;
     let deferred: Partial<State> | undefined;
     let acceptedSearch = initialOptions.route?.search ?? '';
+    let rollbackEcho: { search: string; revision: number } | undefined;
     let preferenceStorage: NavigationStorage | undefined;
     const preferenceScope = initialOptions.preferences?.scope ?? session;
     if (typeof preferenceScope !== 'string' || preferenceScope.length > 2048) throw new Error('Navigation requires a bounded preference identity.');
@@ -217,7 +218,10 @@ export function createNavigationInstance<State extends object>(initialOptions: W
             if (changesRoute && route && search !== route.search) route.write(search, replace ? 'replace' : 'push', intentRevision);
             // Route.write is synchronous. Nothing can interleave between its acceptance and publication.
             if (stale()) return superseded();
-            if (changesRoute) acceptedSearch = search;
+            if (changesRoute) {
+                if (search !== acceptedSearch) rollbackEcho = undefined;
+                acceptedSearch = search;
+            }
             committedRevision = intentRevision;
             const retainsTarget = canRetainDeferred && previousDeferred !== undefined && !changedUrl && Object.keys(previousDeferred).every(
                 key => Object.is(from[key as keyof State], to[key as keyof State]),
@@ -286,17 +290,29 @@ export function createNavigationInstance<State extends object>(initialOptions: W
             options = nextOptions;
         },
         async syncRoute(search, echoedRevision) {
-            if (disposed || !session || echoedRevision !== undefined && echoedRevision < revision) {
+            if (disposed || !session) return { status: 'superseded', state, revision };
+            // Some hosts echo only the query string. Consume one exact rollback write.
+            if (rollbackEcho?.search === search &&
+                (echoedRevision === undefined || echoedRevision === rollbackEcho.revision)) {
+                rollbackEcho = undefined;
                 return { status: 'superseded', state, revision };
             }
+            if (echoedRevision !== undefined && echoedRevision < revision) {
+                return { status: 'superseded', state, revision };
+            }
+            rollbackEcho = undefined;
             // Even the already accepted URL is a new intent, fencing a pending route and rechecking policy.
             const outcome = await run(decodeNavigationSearch(definition, search), 'route', true);
             if ((outcome.status === 'cancelled' || outcome.status === 'error') && outcome.revision === revision && !disposed) {
                 // Rejected external Back/Forward restores the accepted URL without scheduling another intent.
-                if (committedRevision > 0 && options.route?.search !== acceptedSearch) {
+                const route = options.route;
+                if (committedRevision > 0 && route && route.search !== acceptedSearch) {
+                    const echo = { search: acceptedSearch, revision };
+                    rollbackEcho = echo;
                     try {
-                        options.route?.write(acceptedSearch, 'replace', revision);
+                        route.write(echo.search, 'replace', echo.revision);
                     } catch (error) {
+                        if (rollbackEcho === echo) rollbackEcho = undefined;
                         notifyError(error);
                     }
                 }
@@ -340,6 +356,7 @@ export function createNavigationInstance<State extends object>(initialOptions: W
             revision++;
             current?.abort();
             deferred = undefined;
+            rollbackEcho = undefined;
             listeners.clear();
             preferenceStorage = undefined;
         },

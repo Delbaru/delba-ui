@@ -44,23 +44,9 @@
           padding: calc(8 * var(--rpx)) calc(16 * var(--rpx));
       }
 
-      .controlBar {
-          min-width: 0;
-          max-width: calc(100% - 16 * var(--rpx));
-          flex-wrap: wrap;
-          margin-top: auto;
-          gap: calc(12 * var(--rpx));
-      }
-
       // Автоскрытие: бар уезжает вниз, лейбл — вверх.
       &.hidden {
           cursor: none;
-
-          .controlBar {
-              opacity: 0;
-              transform: translateY(calc(100% + calc(16 * var(--rpx))));
-              pointer-events: none;
-          }
 
           .labelBar {
               opacity: 0;
@@ -69,181 +55,11 @@
           }
       }
 
-      // Кнопка бара: фикс-размер (flex:none) + микро-hover на своём слое (will-change), чтобы scale
-      // соседей не двигал.
-      .button {
-          display: inline-flex;
-          flex: none;
-          align-items: center;
-          justify-content: center;
-          padding: 0;
-          margin: 0;
-          border: 0;
-          background: transparent;
-          appearance: none;
-          cursor: pointer;
-          transform-origin: center;
-          will-change: transform;
-          transition: opacity var(--t-d-fast) var(--t-t-f-ease), transform var(--t-d-fast) var(--t-t-f-ease);
-
-          &:hover {
-              opacity: 0.85;
-              transform: scale(1.1);
-          }
-
-          &:active {
-              transform: scale(0.94);
-          }
-      }
-
-      // Скорость: фикс-ширина под самую длинную подпись («1,25×»), чтобы бар не прыгал при смене.
-      .rate {
-          min-width: calc(40 * var(--rpx));
-      }
-
-      // Таймлайн: увеличенная зона захвата, внутри — тонкий трек с заполнением.
-      .timeline {
-          min-width: calc(24 * var(--rpx));
-          position: relative;
-          display: flex;
-          flex: 1;
-          align-items: center;
-          height: calc(20 * var(--rpx));
-          cursor: pointer;
-          touch-action: none;
-      }
-
-      .track {
-          position: relative;
-          width: 100%;
-          height: calc(4 * var(--rpx));
-          border-radius: calc(999 * var(--rpx));
-          background: var(--media-track);
-          overflow: hidden;
-      }
-
-      // Hover-заливка (0 → курсор) — «куда перематываешь». Под проигранной, поверх пустого трека,
-      // появляется по ховеру; ширина ставится императивно.
-      .hoverFill {
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          left: 0;
-          width: 0;
-          border-radius: inherit;
-          background: var(--media-hover);
-          opacity: 0;
-          transition: opacity var(--t-d-fast) var(--t-t-f-ease);
-      }
-
-      .timeline:hover .hoverFill {
-          opacity: 1;
-      }
-
-      .fill {
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          left: 0;
-          width: 0;
-          border-radius: inherit;
-          background: var(--video-player-accent, var(--primary));
-      }
-
-      // Точка-playhead: текущая позиция (на конце проигранной части), всегда видна, на ховере чуть крупнее.
-      .timelineDot {
-          position: absolute;
-          top: 50%;
-          left: 0;
-          width: calc(12 * var(--rpx));
-          height: calc(12 * var(--rpx));
-          border-radius: 50%;
-          background: var(--video-player-accent, var(--primary));
-          pointer-events: none;
-          transform: translate(-50%, -50%);
-          transition: transform var(--t-d-fast) var(--t-t-f-ease);
-      }
-
-      // Фокус с клавиатуры подсвечивает точку так же, как наведение: кольцо рисует проект (UI-9).
-      .timeline:is(:hover, :focus-visible) .timelineDot {
-          transform: translate(-50%, -50%) scale(1.25);
-      }
-
-      // Громкость: вертикальный поповер над баром; зазор до кнопки перекрыт невидимым мостиком (::after),
-      // чтобы hover не рвался по пути. Скрыт через pointer-events (не блокирует клики), не через display.
-      .volume {
-          position: relative;
-          display: inline-flex;
-          align-items: center;
-      }
-
-      .volumePopover {
-          position: absolute;
-          bottom: calc(100% + calc(20 * var(--rpx)));
-          left: 50%;
-          display: flex;
-          justify-content: center;
-          padding: calc(12 * var(--rpx)) calc(10 * var(--rpx));
-          border-radius: calc(12 * var(--rpx));
-          background: var(--media-scrim);
-          opacity: 0;
-          pointer-events: none;
-          transform: translate(-50%, calc(6 * var(--rpx)));
-          transition: opacity var(--t-d-fast) var(--t-t-f-ease), transform var(--t-d-fast) var(--t-t-f-ease);
-
-          &::after {
-              content: '';
-              position: absolute;
-              top: 100%;
-              right: 0;
-              left: 0;
-              height: calc(20 * var(--rpx));
-          }
-      }
-
-      // Открыт наведением или фокусом с клавиатуры; фокус после клика мышью его не держит.
-      .volume:hover .volumePopover,
-      .volume:has(:focus-visible) .volumePopover {
-          opacity: 1;
-          pointer-events: auto;
-          transform: translate(-50%, 0);
-      }
-
-      .volumeTrack {
-          position: relative;
-          width: calc(4 * var(--rpx));
-          height: calc(80 * var(--rpx));
-          border-radius: calc(999 * var(--rpx));
-          background: var(--media-track);
-          cursor: pointer;
-          touch-action: none;
-      }
-
-      .volumeFill {
-          position: absolute;
-          right: 0;
-          bottom: 0;
-          left: 0;
-          height: 0;
-          border-radius: inherit;
-          background: var(--video-player-accent, var(--primary));
-      }
-  }
-
-  @layer ui.states {
-      .VideoPlayer .volumeTrack:focus-visible {
-          outline: calc(2 * var(--rpx)) solid var(--primary-foreground);
-          outline-offset: calc(4 * var(--rpx));
-      }
   }
 
   // Уважаем reduce-motion: без плавных переходов.
   @include m.reduced-motion {
-      .VideoPlayer .overlay,
-      .VideoPlayer .button,
-      .VideoPlayer .timelineDot,
-      .VideoPlayer .hoverFill,
-      .VideoPlayer .volumePopover {
+      .VideoPlayer .overlay {
           transition: none;
       }
   }

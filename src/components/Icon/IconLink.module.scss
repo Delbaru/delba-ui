@@ -1,0 +1,12 @@
+@layer ui.components {
+  .IconLink {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+
+    &[data-ui-popup-trigger] {
+      vertical-align: middle;
+    }
+  }
+}

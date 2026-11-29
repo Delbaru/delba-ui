@@ -15,9 +15,7 @@ export function Carousel(props: WithRef<CarouselProps, HTMLDivElement>) {
     <div {...carousel.root}>
       <SwiperRoot key={carousel.engine.key} {...carousel.engine.props} className={carousel.wrapperClass}>
         {carousel.slides.map((slide, index) => (
-          <SwiperSlide key={`slide-${index}`} className={carousel.slideClass}>
-            {slide}
-          </SwiperSlide>
+          <SwiperSlide key={`slide-${index}`} className={carousel.slideClass}>{slide}</SwiperSlide>
         ))}
       </SwiperRoot>
       <MotionLayers effects={carousel.effects} />

@@ -19,7 +19,7 @@ export function createFeedAnchorRetention(input: {
     const selector = `[${itemAttribute}]`;
     let retained: FeedAnchorSnapshot | null = null;
     let capture = 0;
-    const read = (limit: number): FeedAnchorSnapshot | null => {
+    const read = (limit: number, preferredId?: string): FeedAnchorSnapshot | null => {
         if (!input.current()) return null;
         const bounds = viewport.getBoundingClientRect();
         const items = Array.from(content.querySelectorAll<HTMLElement>(selector));
@@ -41,7 +41,11 @@ export function createFeedAnchorRetention(input: {
             if (node && rect(node).bottom <= bounds.top) low = middle + 1;
             else high = middle;
         }
-        const first = low;
+        const preferred = preferredId === undefined
+            ? -1 : items.findIndex(node => node.getAttribute(itemAttribute) === preferredId);
+        const preferredNode = items[preferred];
+        const first = preferredNode && rect(preferredNode).bottom > bounds.top &&
+            rect(preferredNode).top < bounds.bottom ? preferred : low;
         const visible = items[first];
         if (!visible || rect(visible).top >= bounds.bottom) return null;
         // Automatic scroll snapshots measure a bounded neighbourhood. Explicit loads
@@ -54,27 +58,28 @@ export function createFeedAnchorRetention(input: {
         });
         return candidates.length ? { candidates, gesture: input.gesture() } : null;
     };
-    const restore = (snapshot: FeedAnchorSnapshot | null): boolean => {
-        if (!snapshot || snapshot.gesture !== input.gesture() || !input.current()) return false;
+    const restore = (snapshot: FeedAnchorSnapshot | null): string | undefined => {
+        if (!snapshot || snapshot.gesture !== input.gesture() || !input.current()) return undefined;
         const nodes = new Map(Array.from(content.querySelectorAll<HTMLElement>(selector))
             .map(node => [node.getAttribute(itemAttribute), node]));
         const anchor = snapshot.candidates.find(candidate => nodes.has(candidate.id));
-        if (!anchor) return false;
+        if (!anchor) return undefined;
         const node = nodes.get(anchor.id);
-        if (!node) return false;
+        if (!node) return undefined;
         const offset = node.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
         const top = historyScrollTop(viewport.scrollTop, anchor.offset, offset, viewport.scrollHeight, viewport.clientHeight);
         // Native anchoring or an explicit restore may already have compensated.
         if (top !== viewport.scrollTop) viewport.scrollTop = top;
-        return true;
+        return anchor.id;
     };
     return {
         retain() { retained = read(16); },
         clear() { retained = null; },
         restore() {
-            const restored = restore(retained);
-            if (restored) retained = read(16);
-            return restored;
+            const anchor = restore(retained);
+            if (anchor === undefined) return false;
+            retained = read(16, anchor);
+            return true;
         },
         capture() {
             const snapshot = read(Number.POSITIVE_INFINITY);
@@ -84,9 +89,10 @@ export function createFeedAnchorRetention(input: {
             return () => {
                 if (used || captured !== capture) return false;
                 used = true;
-                const restored = restore(snapshot);
-                if (restored) retained = read(16);
-                return restored;
+                const anchor = restore(snapshot);
+                if (anchor === undefined) return false;
+                retained = read(16, anchor);
+                return true;
             };
         },
     };
@@ -144,11 +150,13 @@ export function useFeedScroll(input: FeedScrollOptions) {
     });
 
     useLayoutEffect(() => {
-        const viewport = input.viewport.current;
-        const content = input.content.current;
+        const viewportNode = input.viewport.current;
+        const contentNode = input.content.current;
         setShowBottom(false);
         setTargetId(undefined);
-        if (!input.enabled || !viewport || !content) return;
+        if (!input.enabled || !viewportNode || !contentNode) return;
+        const viewport = viewportNode;
+        const content = contentNode;
         const view = viewport.ownerDocument.defaultView;
         if (!view) return;
 
@@ -168,8 +176,8 @@ export function useFeedScroll(input: FeedScrollOptions) {
         const usable = () => active && current.current.surfaceActive && viewport.isConnected &&
             input.viewport.current === viewport && input.content.current === content &&
             viewport.clientHeight > 0 && !viewport.closest('[hidden], [inert], [aria-hidden="true"]');
-        const distanceFrom = (edge: FeedBoundary) => edge === 'start'
-            ? viewport.scrollTop : viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+        const distanceFrom = (edge: FeedBoundary) => Math.max(0, edge === 'start'
+            ? viewport.scrollTop : viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop);
         const liveReached = () => {
             const edge = current.current.edges?.[liveEdge];
             return !edge || edge.complete === true;
@@ -178,7 +186,8 @@ export function useFeedScroll(input: FeedScrollOptions) {
         const away = () => !liveReached() || distanceFrom(liveEdge) > nearEdge;
         const pendingTarget = () => {
             const target = current.current.target;
-            if (target && target.revision !== appliedTarget && target.revision !== ignoredTarget) return target;
+            return target && target.revision !== appliedTarget && target.revision !== ignoredTarget
+                ? target : undefined;
         };
         const retention = createFeedAnchorRetention({
             viewport,

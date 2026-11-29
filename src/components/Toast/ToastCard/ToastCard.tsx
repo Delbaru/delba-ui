@@ -51,10 +51,7 @@ export function ToastCard({ item, onExited, onDismiss, renderToast }: {
         />
         <Flex dir={['column', 'column', 'column']} gap={[4, 4, 4]}>
           <Text variant={['body', 'body', 'body']}>{item.title}</Text>
-          {item.description && <Text
-              variant={['caption', 'caption', 'caption']}
-              color='var(--text-muted)'
-          >{item.description}</Text>}
+          {item.description && <Text variant={['caption', 'caption', 'caption']} color='var(--text-muted)'>{item.description}</Text>}
         </Flex>
         {item.action && <Button onClick={() => { item.action?.onClick(); onDismiss(); }}>{item.action.label}</Button>}
       </Flex>}

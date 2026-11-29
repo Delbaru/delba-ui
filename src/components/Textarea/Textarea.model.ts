@@ -194,7 +194,7 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
                 minLength: length?.min,
                 maxLength: length?.max,
                 'aria-describedby': feedback.describedBy,
-                onInput(event: React.FormEvent<HTMLTextAreaElement>) {
+                onInput(event: React.InputEvent<HTMLTextAreaElement>) {
                     editing.measure();
                     native.onInput?.(event);
                 },

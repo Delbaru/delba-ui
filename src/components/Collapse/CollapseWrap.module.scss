@@ -1,7 +1,7 @@
-@use '../scss-utils' as utils;
+@use '../../core/scss-utils' as utils;
 
 @layer ui.components {
-  .Collapse {
+  .CollapseWrap {
     // The resting states give the shared WAAPI engine its start and end measurements.
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -99,7 +99,7 @@
 }
 
 @layer ui.states {
-  .Collapse[data-axis='row']:not([data-open]) {
+  .CollapseWrap[data-axis='row']:not([data-open]) {
     > .Inner:not(.Clip) > [data-ui-collapse-layout] {
       height: 0;
       padding-block: 0;

@@ -66,7 +66,7 @@ test('change step sequences pass selection and timing to the renderer', () => {
       steps: ['First', 'Second'],
       currentStep: 1,
       duration: 'fast',
-      clipHeight: undefined,
+      ...(effect === 'textClip' ? { clipHeight: undefined } : {}),
     });
   }
 });
@@ -81,8 +81,8 @@ test('text hover works alongside host appearance', () => {
 
 test('text reveal receives change timing and character options', () => {
   const reveal = resolveAnimation({
-    change: { effect: 'textReveal', duration: 'fast', stagger: 'step', shift: 0.2 },
+    change: { effect: 'textReveal', duration: 'fast', stagger: 'veryFast', shift: 0.2 },
   }, 'Updated');
   assert.equal(reveal.active, true);
-  assert.deepEqual(reveal.options, { duration: 'fast', stagger: 'step', shift: 0.2 });
+  assert.deepEqual(reveal.options, { duration: 'fast', stagger: 'veryFast', shift: 0.2 });
 });

@@ -1,19 +1,16 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { boxLayout, createLayoutClasses, cx, type WithRef } from '#core';
+import { cx, type WithRef } from '#core';
 import { useElement } from '#core/Element';
 import { motionTimeCss } from '../../core/base/timing';
 import { useAnimationVisibility } from '../../hooks/useAnimationVisibility';
-import { GRADIENT_BORDER_WIDTH } from './GradientBorder.config';
 import type { GradientBorderProps } from './GradientBorder.types';
 import styles from './GradientBorder.module.scss';
 
-const c = createLayoutClasses();
-
 export function useGradientBorder({
-  ref, gradient, width = GRADIENT_BORDER_WIDTH, animate, className, style,
-}: WithRef<GradientBorderProps, HTMLSpanElement>) {
+  ref, animate, className, style,
+}: WithRef<Omit<GradientBorderProps, 'gradient' | 'width'>, HTMLSpanElement>) {
   const trace = animate?.idle;
   const visibilityRef = useAnimationVisibility(Boolean(trace));
   const traceStyle: (CSSProperties & { '--gradient-border-duration': string }) | undefined = trace
@@ -23,7 +20,7 @@ export function useGradientBorder({
 
   return {
     ref: element.ref,
-    className: cx(styles.GradientBorder, trace && styles.Trace, ...boxLayout(c, { bg: gradient, p: width }), className),
+    className: cx(styles.GradientBorder, trace && styles.Trace, className),
     style: element.style,
   };
 }

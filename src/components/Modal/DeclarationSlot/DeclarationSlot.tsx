@@ -17,11 +17,11 @@ export function DeclarationSlot({
   const ref = useCallback((node: HTMLDivElement | null) => attach(id, node), [attach, id]);
   return (
     <Flex
-      ref={ref}
-      className={styles.DeclarationSlot}
-      hidden={suspended}
-      inert={suspended}
-      aria-hidden={suspended || undefined}
+        ref={ref}
+        className={styles.DeclarationSlot}
+        hidden={suspended}
+        inert={suspended}
+        aria-hidden={suspended || undefined}
     />
   );
 }

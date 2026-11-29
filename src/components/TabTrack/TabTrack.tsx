@@ -21,12 +21,7 @@ export function TabTrack({
   const bg = TAB_TRACK_BACKGROUNDS[thumb];
 
   return (
-    <Flex
-        ref={track.trackRef}
-        className={cx(styles.TabTrack, className)}
-        data-thumb={thumb}
-        {...props}
-    >
+    <Flex ref={track.trackRef} className={cx(styles.TabTrack, className)} data-thumb={thumb} {...props}>
       {children}
       <Flex ref={track.thumbRef} aria-hidden className={styles.thumb}>
         <Flex bg={[bg ?? null, bg ?? null, bg ?? null]} className={cx(styles.part, styles.cap)} />

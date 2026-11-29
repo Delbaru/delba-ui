@@ -80,9 +80,9 @@ export function imageSourceSizes({
   source,
   scale,
 }: ImageSizingInput): string {
-  const widths = resolveResponsive(width ?? null);
-  const heights = resolveResponsive(height ?? null);
-  const aspects = resolveResponsive(aspectRatio ?? null);
+  const widths = resolveResponsive(width ?? [null, null, null]);
+  const heights = resolveResponsive(height ?? [null, null, null]);
+  const aspects = resolveResponsive(aspectRatio ?? [null, null, null]);
   const fits = resolveResponsive(objectFit);
   const dimensions = sourceDimensions(source);
   const sourceAspect = dimensions ? dimensions.width / dimensions.height : null;

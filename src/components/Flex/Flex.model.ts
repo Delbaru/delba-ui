@@ -7,6 +7,7 @@ import {
     containerClass,
     createLayoutClasses,
     cx,
+    resolveResponsive,
     splitBoxLayout,
     stateProps,
     type WithRef,
@@ -140,7 +141,7 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
     });
     const collapseLayout =
         !display ||
-        display.some((value) => value === null || value === 'flex' || value === 'inline-flex');
+        resolveResponsive(display).some((value) => value === null || value === 'flex' || value === 'inline-flex');
     return {
         host: element.host,
         html: rest.dangerouslySetInnerHTML != null,

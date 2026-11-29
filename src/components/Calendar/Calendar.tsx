@@ -67,17 +67,9 @@ export function Calendar({
         h={calendarConfig.contentHeight}
       >
         {model.view.choosingMonth ? (
-          <CalendarMonths
-              current={model.month.index}
-              disabled={disabled}
-              pick={model.month.pick}
-          />
+          <CalendarMonths current={model.month.index} disabled={disabled} pick={model.month.pick} />
         ) : (
-          <CalendarDays
-              id={controlId}
-              days={model.days}
-              pick={model.selection.pick}
-          />
+          <CalendarDays id={controlId} days={model.days} pick={model.selection.pick} />
         )}
       </Flex>
     </Flex>

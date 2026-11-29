@@ -55,12 +55,7 @@ export function LexicalTextareaEditor({ id, editor, feedback, label, required, p
             />
           }
           placeholder={placeholder ? (
-            <Text
-                as='div'
-                variant={['body', 'body', 'body']}
-                color={placeholderColor}
-                className={styles.Placeholder}
-            >{placeholder}</Text>
+            <Text as='div' variant={['body', 'body', 'body']} color={placeholderColor} className={styles.Placeholder}>{placeholder}</Text>
           ) : null}
           ErrorBoundary={LexicalErrorBoundary}
       />

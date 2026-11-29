@@ -174,7 +174,7 @@ export function DurationWheel({ value, max, label, disabled, onChange }: WheelPr
           state={isSelected ? 'selected' : undefined}
       >
         <Text
-            variant={['small', 'small', 'small']}
+            variant="caption"
             fontWeight={isSelected ? [600, 600, 600] : undefined}
             color={isSelected ? 'var(--text)' : 'var(--text-muted)'}
         >

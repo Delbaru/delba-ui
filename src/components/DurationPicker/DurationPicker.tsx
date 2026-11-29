@@ -65,11 +65,7 @@ export function DurationPicker({
           justify={['center', 'center', 'center']}
           aria-hidden="true"
       >
-        <Text
-            variant={['small', 'small', 'small']}
-            fontWeight={[600, 600, 600]}
-            color="var(--text)"
-        >
+        <Text variant="caption" fontWeight={[600, 600, 600]} color="var(--text)">
           :
         </Text>
       </Flex>

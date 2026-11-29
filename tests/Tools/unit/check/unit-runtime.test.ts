@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 
-test('unit runtime treats an existing stylesheet as an empty nonvisual dependency', async () => {
+test('unit runtime retains real stylesheet classes without CSS injection', async () => {
   const stylesheet = await import('../../../../src/components/Button/Button.module.scss');
-  assert.deepEqual(stylesheet.default, {});
+  assert.equal(stylesheet.default.Button, 'Button');
+  assert.equal(Object.hasOwn(stylesheet.default, 'components'), false);
   assert.equal(Object.isFrozen(stylesheet.default), true);
 });
 
@@ -13,9 +14,10 @@ test('unit runtime still rejects a missing stylesheet instead of hiding a broken
 });
 
 
-test('CommonJS SSR probes use the same nonvisual stylesheet contract', () => {
+test('CommonJS SSR probes use the same stylesheet class contract', async () => {
   const require = createRequire(import.meta.url);
   const styles = require('../../../../src/components/Img/Img.module.scss');
-  assert.deepEqual(styles, {});
+  assert.deepEqual(styles, (await import('../../../../src/components/Img/Img.module.scss')).default);
+  assert.equal(styles.Img, 'Img');
   assert.equal(Object.isFrozen(styles), true);
 });

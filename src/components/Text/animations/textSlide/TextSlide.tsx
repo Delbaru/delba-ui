@@ -10,9 +10,7 @@ import { TextSlideSwap } from './TextSlideSwap/TextSlideSwap';
 export function TextSlide({ content, options }: TextAnimationContext<TextSlideOptions>) {
   if (options?.steps && typeof options.currentStep === 'number') {
     return (
-      <TextSlideSequence
-          options={{ ...options, steps: options.steps, currentStep: options.currentStep }}
-      />
+      <TextSlideSequence options={{ ...options, steps: options.steps, currentStep: options.currentStep }} />
     );
   }
 

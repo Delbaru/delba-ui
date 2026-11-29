@@ -1,6 +1,7 @@
 import { register, createRequire } from 'node:module';
 import { accessSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { stylesheet } from './unit-styles.mjs';
 
 // Unit and SSR tests load components through the stylesheet stub.
 register('./unit-styles.mjs', import.meta.url);
@@ -9,8 +10,7 @@ register('./unit-styles.mjs', import.meta.url);
 const unitRequire = createRequire(import.meta.url);
 for (const extension of ['.scss', '.css']) {
   unitRequire.extensions[extension] = (module, filename) => {
-    accessSync(filename);
-    module.exports = Object.freeze({});
+    module.exports = stylesheet(filename);
   };
 }
 

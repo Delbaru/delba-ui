@@ -13,18 +13,11 @@ export function AccordionItem(props: WithRef<AccordionItemProps, HTMLElement>) {
     <Flex {...item.root}>
       <Text {...item.heading} variant={['inherit', 'inherit', 'inherit']} m={[0, 0, 0]}>
         <Button {...item.trigger}>
-          <Text
-            as="span"
-            variant={['inherit', 'inherit', 'inherit']}
-            grow={[1, 1, 1]}
-            minW={[0, 0, 0]}
-          >
+          <Text as="span" variant={['inherit', 'inherit', 'inherit']} grow={[1, 1, 1]} minW={[0, 0, 0]}>
             {props.trigger.content}
           </Text>
           {item.indicator != null && (
-            <Flex as="span" aria-hidden grow={[0, 0, 0]} shrink={[0, 0, 0]}>
-              {item.indicator}
-            </Flex>
+            <Flex as="span" aria-hidden grow={[0, 0, 0]} shrink={[0, 0, 0]}>{item.indicator}</Flex>
           )}
         </Button>
       </Text>

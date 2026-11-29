@@ -41,11 +41,7 @@ export function ChoiceButton<T extends string>({
           className={cx(styles.button, buttonClassName)}
       >
         <Flex dir={['row', null, null]} align={['center', null, null]} gap={[8, null, null]}>
-          <Text
-              variant={['body', null, null]}
-              color="var(--text-muted)"
-              className={cx(styles.label, textClassName)}
-          >
+          <Text variant={['body', null, null]} color="var(--text-muted)" className={cx(styles.label, textClassName)}>
             {item.label}
           </Text>
           {description && (

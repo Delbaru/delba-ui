@@ -24,9 +24,7 @@ export function TextSlideHover({ content, options }: TextAnimationContext<TextSl
       <span className={styles.Viewport}>
         <span className={cx(styles.Layer, styles.Base)}>{content}</span>
 
-        <span aria-hidden="true" className={cx(styles.Layer, styles.Alternate)}>
-          {content}
-        </span>
+        <span aria-hidden="true" className={cx(styles.Layer, styles.Alternate)}>{content}</span>
       </span>
     </span>
   );

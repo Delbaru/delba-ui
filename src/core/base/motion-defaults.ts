@@ -127,8 +127,8 @@ export type MotionDefaults<Time = MotionTime> = {
             : number;
     };
 };
-export type MotionDefaultOverrides = {
-    readonly [G in MotionDefaultGroup]?: Partial<MotionDefaults[G]>;
+export type MotionDefaultOverrides<Time = MotionTime> = {
+    readonly [G in MotionDefaultGroup]?: Partial<MotionDefaults<Time>[G]>;
 };
 /** Shared NativeCarousel behavior. Instance props override these defaults; layout remains explicit. */
 export interface CarouselBehaviorDefaults {

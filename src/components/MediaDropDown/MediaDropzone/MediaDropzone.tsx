@@ -36,28 +36,15 @@ export function MediaDropzone({ media }: { media: Pick<MediaDropDownModel, 'file
           onDragLeave={media.drag.leave}
           onDrop={media.drag.drop}
       >
-        <Flex
-            dir={['column', 'column', 'column']}
-            align={['center', 'center', 'center']}
-            gap={[8, 8, 8]}
-        >
-          <Icon
-              src={MEDIA_UPLOAD_ICON}
-              w={[20, 20, 20]}
-              h={[20, 20, 20]}
-              className={styles.DropZoneIcon}
-          />
+        <Flex dir={['column', 'column', 'column']} align={['center', 'center', 'center']} gap={[8, 8, 8]}>
+          <Icon src={MEDIA_UPLOAD_ICON} w={[20, 20, 20]} h={[20, 20, 20]} className={styles.DropZoneIcon} />
 
           <Flex align={['center', 'center', 'center']} gap={[8, 8, 8]}>
-            <Text variant={['micro', 'micro', 'micro']} color="var(--black)">
-              {media.labels.title}
-            </Text>
+            <Text variant={['micro', 'micro', 'micro']} color="var(--black)">{media.labels.title}</Text>
             <Text variant={['micro', 'micro', 'micro']} color="var(--line)" aria-hidden>
               ·
             </Text>
-            <Text variant={['micro', 'micro', 'micro']} color="var(--text-muted)">
-              {media.labels.hint}
-            </Text>
+            <Text variant={['micro', 'micro', 'micro']} color="var(--text-muted)">{media.labels.hint}</Text>
           </Flex>
         </Flex>
       </Button>

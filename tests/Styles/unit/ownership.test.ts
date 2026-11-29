@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { compile } from 'sass';
 
 const frontendSource = path.resolve(import.meta.dirname, '../../../src');
+
+test('production bundling retains the UI entry that imports the global stylesheet', () => {
+    const root = path.dirname(frontendSource);
+    const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+    const entry = manifest.exports['.'];
+    assert.ok(manifest.sideEffects.includes(entry));
+    assert.match(readFileSync(path.resolve(root, entry), 'utf8'), /^import ['"]\.\/styles\.scss['"];/m);
+});
 
 test('native stylesheet declares the cascade order and leaves component rules to their owners', () => {
     const { css } = compile(path.join(frontendSource, 'core/tokens.global.scss'));
@@ -16,12 +25,12 @@ test('native stylesheet declares the cascade order and leaves component rules to
 });
 
 test('collapse keeps the closed layout reset above utility props', () => {
-    const { css } = compile(path.join(frontendSource, 'core/Collapse/Collapse.module.scss'));
+    const { css } = compile(path.join(frontendSource, 'components/Collapse/CollapseWrap.module.scss'));
     const stateLayer = css.slice(css.indexOf('@layer ui.states'));
 
     assert.match(
         stateLayer,
-        /\.Collapse\[data-axis=['"]?row['"]?\]:not\(\[data-open\]\)\s*>\s*\.Inner:not\(\.Clip\)\s*>\s*\[data-ui-collapse-layout\]/,
+        /\.CollapseWrap\[data-axis=['"]?row['"]?\]:not\(\[data-open\]\)\s*>\s*\.Inner:not\(\.Clip\)\s*>\s*\[data-ui-collapse-layout\]/,
     );
     assert.match(stateLayer, /height: 0;\s*padding-block: 0;\s*border-block-width: 0;/);
 });

@@ -101,11 +101,7 @@ export function TimelinePreview({ ref, source }: WithRef<{ source?: VideoPlayerP
                 playsInline
             /> : null}
 
-            <Text
-                variant={['micro', null, null]}
-                color='var(--white-100)'
-                whiteSpace={['nowrap', null, null]}
-            >{formatClock(sec)}</Text>
+            <Text variant={['micro', null, null]} color='var(--white-100)' whiteSpace={['nowrap', null, null]}>{formatClock(sec)}</Text>
 
             <span ref={caretRef} className={styles.previewCaret} aria-hidden='true' />
         </Flex>

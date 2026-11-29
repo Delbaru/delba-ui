@@ -5,8 +5,9 @@
   "private": true,
   "description": "Общая UI-библиотека примитивов: Flex, Grid, Text, Icon, Img, Button, Modal, Select, Input…",
   "sideEffects": [
-    "*.scss",
-    "*.css"
+    "./src/index.ts",
+    "**/*.scss",
+    "**/*.css"
   ],
   "exports": {
     ".": "./src/index.ts",
@@ -45,7 +46,8 @@
     "./theme.css": "./src/core/theme.css",
     "./calendar": "./src/core/Calendar/Calendar.ts",
     "./navigation": "./src/navigation.ts",
-    "./layout": "./src/layout.ts"
+    "./layout": "./src/layout.ts",
+    "./surface": "./src/surface.ts"
   },
   "scripts": {
     "typecheck": "node tools/check/typecheck.mjs",

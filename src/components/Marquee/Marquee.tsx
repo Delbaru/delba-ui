@@ -35,12 +35,7 @@ export function Marquee({
         minW={[0, 0, 0]}
         {...props}
     >
-      <Flex
-          ref={marquee.trackRef}
-          gap={gap}
-          w={['max-content', 'max-content', 'max-content']}
-          className={styles.track}
-      >
+      <Flex ref={marquee.trackRef} gap={gap} w={['max-content', 'max-content', 'max-content']} className={styles.track}>
         {Array.from({ length: marquee.copies }, (_, i) => (
           <Flex
               key={i}

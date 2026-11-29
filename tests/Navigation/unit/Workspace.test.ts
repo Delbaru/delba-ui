@@ -220,8 +220,54 @@ test('rejected Back restores the accepted URL, without publishing the rejected r
     const result = await instance.syncRoute('room=B&tab=live');
     assert.equal(result.status, 'cancelled');
     assert.equal(instance.getSnapshot().roomId, 'A');
-    assert.equal(new URLSearchParams(writes[0].search).get('room'), 'A');
-    assert.equal(writes[0].mode, 'replace');
+    const [written] = writes;
+    assert.ok(written);
+    assert.equal(new URLSearchParams(written.search).get('room'), 'A');
+    assert.equal(written.mode, 'replace');
+});
+
+test('the router echo of an unversioned rollback preserves one deferred target', async () => {
+    const policies: (string | null)[] = [];
+    const writes: string[] = [];
+    const write = (search: string) => { writes.push(search); };
+    let ready = false;
+    const policy: WorkspaceNavigationOptions<State>['policy'] = ({ to }) => {
+        policies.push(to.roomId);
+        return to.roomId === 'B' && !ready ? false : {};
+    };
+    const withRoute = (search: string) => options({ policy, route: { search, write } });
+    const instance = createNavigationInstance(withRoute('room=A&tab=live'));
+    await instance.syncRoute('room=A&tab=live');
+    instance.update(withRoute('room=B&tab=live'));
+    assert.equal((await instance.syncRoute('room=B&tab=live')).status, 'cancelled');
+    assert.deepEqual(writes, ['room=A&tab=live']);
+
+    instance.update(withRoute('room=A&tab=live'));
+    await instance.syncRoute('room=A&tab=live');
+    assert.deepEqual(policies, ['A', 'B']);
+    ready = true;
+    assert.equal((await instance.revalidate()).state.roomId, 'B');
+    assert.deepEqual(policies, ['A', 'B', 'B']);
+});
+
+test('an intervening URL transition invalidates an unobserved rollback echo', async () => {
+    const write = () => {};
+    const policy: WorkspaceNavigationOptions<State>['policy'] = ({ to }) => to.roomId === 'B' ? false : {};
+    const withRoute = (search: string) => options({ policy, route: { search, write } });
+    for (const next of ['route', 'set']) {
+        const instance = createNavigationInstance(withRoute('room=A&tab=live'));
+        await instance.syncRoute('room=A&tab=live');
+        instance.update(withRoute('room=B&tab=live'));
+        await instance.syncRoute('room=B&tab=live');
+        if (next === 'route') {
+            instance.update(withRoute('room=C&tab=history'));
+            assert.equal((await instance.syncRoute('room=C&tab=history')).state.roomId, 'C');
+        } else {
+            assert.equal((await instance.set({ roomId: 'C' })).state.roomId, 'C');
+        }
+        instance.update(withRoute('room=A&tab=live'));
+        assert.equal((await instance.syncRoute('room=A&tab=live')).state.roomId, 'A');
+    }
 });
 
 test('Back to the already accepted A URL supersedes a pending B route before its guard answers', async () => {

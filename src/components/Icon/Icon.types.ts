@@ -1,6 +1,6 @@
 import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
 import type React from 'react';
-import type { CSSProperties, SVGProps } from 'react';
+import type { CSSProperties, DOMAttributes, SVGProps } from 'react';
 import type {
     BoxLayoutProps,
     ComponentStateValue,
@@ -17,8 +17,8 @@ import type { IconChangeAnimate } from './swap';
 // `r` у SVG — радиус окружности; у Icon это радиус коробки (кортежем), поэтому родной убран.
 type IconBaseSvgProps = Omit<
     SVGProps<SVGSVGElement>,
-    'width' | 'height' | 'color' | 'rotate' | 'strokeWidth' | 'r' | 'onFocus' | 'onBlur'
->;
+    'width' | 'height' | 'color' | 'rotate' | 'strokeWidth' | 'r' | keyof DOMAttributes<Element>
+> & Omit<DOMAttributes<Element>, 'onFocus' | 'onBlur'>;
 export type IconAnimate = MotionChannels<{ change: IconChangeAnimate }>;
 
 type IconRootSizeProps = {

@@ -201,12 +201,7 @@ export const CountryPicker = memo(function CountryPicker({
                 </Flex>
               ))
             ) : (
-              <Text
-                  as="div"
-                  variant={['body', 'body', 'body']}
-                  p={[12, 12, 12]}
-                  color="var(--text-muted)"
-              >
+              <Text as="div" variant={['body', 'body', 'body']} p={[12, 12, 12]} color="var(--text-muted)">
                 {words.empty}
               </Text>
             )}

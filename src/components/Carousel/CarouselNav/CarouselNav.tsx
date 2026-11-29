@@ -44,12 +44,7 @@ export function CarouselNav({ className, carouselId }: CarouselNavProps) {
                         aria-label={UI_MESSAGES.carousel.previous}
                         data-carousel-nav-button='prev'
                     >
-                        <Icon
-                            src={assetUrl(arrowIcon)}
-                            w={[70, 36, null]}
-                            h={[40, 20, null]}
-                            aria-hidden
-                        />
+                        <Icon src={assetUrl(arrowIcon)} w={[70, 36, null]} h={[40, 20, null]} aria-hidden />
                     </Button>
 
                     <Button
@@ -65,12 +60,7 @@ export function CarouselNav({ className, carouselId }: CarouselNavProps) {
                         aria-label={UI_MESSAGES.carousel.next}
                         data-carousel-nav-button='next'
                     >
-                        <Icon
-                            src={assetUrl(arrowIcon)}
-                            w={[70, 36, null]}
-                            h={[40, 20, null]}
-                            aria-hidden
-                        />
+                        <Icon src={assetUrl(arrowIcon)} w={[70, 36, null]} h={[40, 20, null]} aria-hidden />
                     </Button>
                 </>
             ) : null}

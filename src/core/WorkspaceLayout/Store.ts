@@ -1,6 +1,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { beginPointerGesture, type PointerGestureSession } from '../base/pointer-gesture';
 import { SCALE } from '../scale';
+import type { UiScale } from '../base/scale';
 import { assertLayoutOptions, layoutKeyboardWidth, measureLayout, readLayoutPreferences } from './Geometry';
 import type { LayoutAreaController, LayoutController, LayoutOptions, LayoutStorage } from './Types';
 
@@ -199,11 +200,12 @@ export class LayoutStore {
         // Custom properties retain calc() text. Use the same generated scale as Flex, not parseFloat(calc()).
         if (!view || !value) return 1;
         const viewport = view.innerWidth;
-        const band = viewport >= SCALE.desktop.minWidth
-            ? SCALE.desktop
-            : viewport >= SCALE.tablet.minWidth ? SCALE.tablet : SCALE.mobile;
+        const scale: UiScale = SCALE;
+        const band = viewport >= scale.desktop.minWidth
+            ? scale.desktop
+            : viewport >= scale.tablet.minWidth ? scale.tablet : scale.mobile;
         if (band.scale === 'fixed') return 1;
-        const scaledViewport = viewport >= SCALE.desktop.minWidth ? Math.min(viewport, SCALE.desktop.scaleLimit) : viewport;
+        const scaledViewport = viewport >= scale.desktop.minWidth ? Math.min(viewport, scale.desktop.scaleLimit) : viewport;
         return scaledViewport / band.designWidth;
     }
 

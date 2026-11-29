@@ -29,9 +29,7 @@ export function CalendarDays({
               w={[40, 40, 40]}
               h={[40, 40, 40]}
           >
-            <Text variant={['caption', 'caption', 'caption']} color="var(--text-muted)">
-              {label}
-            </Text>
+            <Text variant={['caption', 'caption', 'caption']} color="var(--text-muted)">{label}</Text>
           </Flex>
         ))}
       </Grid>
@@ -74,13 +72,7 @@ export function CalendarDays({
               ]}
               onClick={() => pick(date)}
             >
-              <Text
-                  className={styles.dayText}
-                  variant={['caption', 'caption', 'caption']}
-                  color={color}
-              >
-                {number}
-              </Text>
+              <Text className={styles.dayText} variant={['caption', 'caption', 'caption']} color={color}>{number}</Text>
             </Button>
           );
         })}

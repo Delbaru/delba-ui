@@ -114,7 +114,7 @@ export function useDropdown({
   const scopeRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
   const [rootNode, setRootNode] = useState<HTMLDivElement | null>(null);
-  const setRootRef = useMergedRefs(rootRef, ref, setRootNode);
+  const setRootRef = useMergedRefs<HTMLDivElement>(rootRef, ref, setRootNode);
   const setPanelRef = useMergedRefs(panelRef, external ? ref : undefined);
   const [gapPixels, setGapPixels] = useState(0);
   const generatedId = useId();

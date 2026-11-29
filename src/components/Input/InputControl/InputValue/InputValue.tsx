@@ -26,11 +26,7 @@ export function InputValue({ control, decoration }: InputValueProps) {
     );
   const mask = !control.feedback.text && decoration.time.showMask;
   return (
-    <Flex
-        className={cx(rootClass, styles.timeRoot)}
-        position={['relative', 'relative', 'relative']}
-        minW={[0, 0, 0]}
-    >
+    <Flex className={cx(rootClass, styles.timeRoot)} position={['relative', 'relative', 'relative']} minW={[0, 0, 0]}>
       {mask && decoration.time.suffix && (
         <input
             className={cx(inputProps.className, styles.timeMask)}

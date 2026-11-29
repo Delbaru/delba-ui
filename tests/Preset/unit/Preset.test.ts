@@ -124,8 +124,8 @@ test('scalar values and nested responsive space use the shared grid and number f
 test('arbitrary values use static module classes rather than extracted value classes', () => {
     const result = resolvePresetProps({ bg: ['var(--custom)', 'var(--custom)', 'var(--custom)'] });
     const className = (result as { className?: string }).className;
-    assert.ok(className?.split(' ').includes(styles.d_base_background));
-    assert.ok(className?.split(' ').includes(styles.Preset));
+    assert.ok(className?.split(' ').includes(styles.d_base_background!));
+    assert.ok(className?.split(' ').includes(styles.Preset!));
     assert.equal(className?.includes('bg_--custom'), false);
     assert.equal(variables(result)['--preset-d-base-background'], 'var(--custom)');
 });
@@ -136,7 +136,7 @@ test('field destination keeps root attributes and puts no internal options on DO
         { target: 'field' },
     );
     assert.equal(result.id, 'field');
-    assert.ok((result as { className?: string }).className?.split(' ').includes(styles.Field));
+    assert.ok((result as { className?: string }).className?.split(' ').includes(styles.Field!));
     assert.equal('target' in result, false);
 });
 
@@ -146,8 +146,8 @@ test('field variables remain separate when its native root resolves layout props
     assert.equal(variables(root)['--preset-field-d-base-gap'], 'calc(var(--rpx) * 12)');
     assert.equal(variables(root)['--preset-d-base-gap'], 'calc(var(--rpx) * 8)');
     assert.equal(variables(root)['--preset-field-d-base-font-size'], 'var(--type-body-font-size)');
-    assert.ok(root.className.split(' ').includes(styles.field_d_base_gap));
-    assert.ok(root.className.split(' ').includes(styles.d_base_gap));
+    assert.ok(root.className.split(' ').includes(styles.field_d_base_gap!));
+    assert.ok(root.className.split(' ').includes(styles.d_base_gap!));
 });
 
 test('runtime preset input cannot introduce behavior or native value defaults', () => {

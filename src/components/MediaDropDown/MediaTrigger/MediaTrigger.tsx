@@ -60,12 +60,7 @@ export function MediaTrigger({ media }: { media: Pick<MediaDropDownModel, 'popup
             r={[8, 8, 8]}
             className={styles.TriggerIconRoot}
         >
-          <Icon
-              src={media.type.selected.iconSrc}
-              w={[20, 20, 20]}
-              h={[20, 20, 20]}
-              className={styles.TriggerIcon}
-          />
+          <Icon src={media.type.selected.iconSrc} w={[20, 20, 20]} h={[20, 20, 20]} className={styles.TriggerIcon} />
         </Flex>
         <Text variant={['caption', 'caption', 'caption']} className={styles.TriggerLabel}>
           {media.selection.item?.label ?? 'Добавить медиа'}
@@ -122,12 +117,7 @@ export function MediaTrigger({ media }: { media: Pick<MediaDropDownModel, 'popup
             />
           </button>
         ) : null}
-        <Icon
-            src={assetUrl(chevronDownIcon)}
-            w={[16, 16, 16]}
-            h={[16, 16, 16]}
-            className={styles.Arrow}
-        />
+        <Icon src={assetUrl(chevronDownIcon)} w={[16, 16, 16]} h={[16, 16, 16]} className={styles.Arrow} />
       </Flex>
     </Flex>
   );

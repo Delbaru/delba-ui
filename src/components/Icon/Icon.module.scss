@@ -1,5 +1,5 @@
 @layer ui.components {
-  .Stack {
+  .Icon {
       position: relative;
       display: inline-flex;
       flex-shrink: 0;
@@ -46,19 +46,11 @@
       }
   }
 
-  button:disabled .Stack[data-icon-root='true'],
+  button:disabled .Icon[data-icon-root='true'],
   button:disabled .Frame[data-icon-root='true'] {
       filter: var(--disable-filter-for-icon);
   }
 
-  .Link {
-      display: inline-flex;
-      align-items: center;
-      text-decoration: none;
-      color: inherit;
-  }
-
-  .Link[data-ui-popup-trigger],
   .Frame[data-ui-popup-trigger] {
       vertical-align: middle;
   }

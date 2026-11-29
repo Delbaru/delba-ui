@@ -28,7 +28,7 @@ export interface UiMotion {
     /** Preparation area for idle, parallax and perspective observers; px/% IntersectionObserver syntax. */
     readonly visibility?: { readonly rootMargin: ObserverMargin };
     /** Per-behavior defaults shared by CSS, JS and SSR. Durations are seconds or timing names. */
-    readonly defaults?: MotionDefaultOverrides;
+    readonly defaults?: MotionDefaultOverrides<string | number>;
     /** Shared NativeCarousel behavior; instance props override it. Numeric tuning lives in defaults.carousel. */
     readonly carousel?: Partial<CarouselBehaviorDefaults>;
     /** Discoverable motionEasing presets share their curve between CSS and JS. */

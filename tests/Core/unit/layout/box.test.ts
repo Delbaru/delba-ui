@@ -5,6 +5,7 @@ import { boxLayout, splitBoxLayout } from '../../../../src/core/layout/box';
 import { createLayoutClasses } from '../../../../src/core/layout/layout-classes';
 import { fieldLayoutClasses, fieldRootLayoutClasses } from '../../../../src/core/base/field-layout';
 import { resolveUtility } from '../../../../src/core/utilities/registry';
+import { exactRules } from '../../../../src/core/utilities/rules';
 
 const c = createLayoutClasses(
     { height_56: 'Field__height_56', d_height_56: 'Field__d_height_56', m_height_56: 'Field__m_height_56', t_height_56: 'Field__t_height_56', variant_primary: 'Field__variant_primary' },
@@ -14,7 +15,9 @@ const c = createLayoutClasses(
 test('alignSelf belongs to the item root and accepts responsive null skips', () => {
     const { box, rest } = splitBoxLayout({ alignSelf: ['start', null, 'flex_end'], id: 'item' });
     assert.deepEqual(rest, { id: 'item' });
-    assert.deepEqual(boxLayout(c, box), ['d_alignSelf_start', 't_alignSelf_flex_end']);
+    const utility = resolveUtility('alignSelf');
+    assert.ok(utility);
+    assert.deepEqual(boxLayout(c, box), exactRules(utility, ['start', null, 'flex_end']).map(rule => rule.className));
     assert.deepEqual(fieldRootLayoutClasses(c, box), boxLayout(c, box));
     assert.deepEqual(fieldLayoutClasses(c, box), []);
     assert.equal(resolveUtility('alignSelf')?.declare('flex_end'), 'align-self: flex-end');
@@ -76,7 +79,8 @@ test('boxLayout: borderTLR — запасное имя, tlr важнее', () =>
 
 test('createLayoutClasses: число локального пропа — из модуля, строка — утилитой', () => {
     assert.deepEqual(c.value('h', 56), ['Field__height_56']);
-    assert.deepEqual(c.value('h', [56]), ['Field__d_height_56', 'Field__m_height_56', 'Field__t_height_56']);
+    assert.deepEqual(c.value('h', [56, null, null]), ['Field__d_height_56']);
+    assert.throws(() => c.value('h', [56]), /Responsive values require/);
     assert.deepEqual(c.value('h', '100%'), ['h_100%']);
     assert.deepEqual(c.value('h', 46.5), ['h_46.5'], 'дробному числу класса модуля не бывает — утилита');
     assert.deepEqual(c.value('variant', 'primary'), ['Field__variant_primary']);

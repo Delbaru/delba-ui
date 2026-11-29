@@ -7,7 +7,7 @@ import { useInteractionActivity } from '../../core/InteractionScope';
 import { useModalRegistry } from './ModalProvider';
 import { ModalRuntimeContext } from './ModalProvider/ModalProvider.model';
 import type { ModalProps, ModalTriggerProps } from './Modal.types';
-import { useSurfaceActive } from '../../core/Surface';
+import { useSurfaceVisible } from '../../core/Surface';
 
 export function useDeclarativeModal({
   ref,
@@ -21,8 +21,8 @@ export function useDeclarativeModal({
 }: WithRef<ModalProps, HTMLDivElement>) {
   const registry = useModalRegistry();
   const parentRuntime = useContext(ModalRuntimeContext);
-  const surfaceActive = useSurfaceActive();
-  const suspended = ownSuspended || (inheritSuspension && (!surfaceActive || Boolean(parentRuntime?.suspended)));
+  const surfaceVisible = useSurfaceVisible();
+  const suspended = ownSuspended || (inheritSuspension && (!surfaceVisible || Boolean(parentRuntime?.suspended)));
   const generatedId = useId();
   const id = props.id ?? generatedId;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);

@@ -2,7 +2,7 @@
   // Ширину коробки задаёт невидимый близнец с ИТОГОВЫМ значением, а бегущее число лежит поверх
   // абсолютом: пока счётчик тикает, сосед справа стоит на месте, а в покое размер тот же, что без
   // анимации. Разбор (и почему `tabular-nums` тут не работает) — Frontend.md §12 «Счётчик».
-  .Counter {
+  .CounterValue {
     position: relative;
     display: inline-block;
     font-variant-numeric: lining-nums tabular-nums !important;
