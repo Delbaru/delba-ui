@@ -166,3 +166,33 @@ test('genuine private mechanisms and composed part folders do not require fake t
         assert.deepEqual(validateDComponentAnatomy(root), []);
     });
 });
+
+test('typed single preset counts as one object while named variants retain the six limit', () => {
+    withProject((root) => {
+        const directory = createComponent(root, 'DInput', anatomy('DInput'));
+        fs.writeFileSync(path.join(directory, 'DInput.tsx'), `
+            const presets = {
+                h: 32, p: 8, r: 4, bg: 'white', borderW: 1,
+                borderS: 'solid', borderC: 'gray', states: { disabled: { opacity: .5 } },
+            } satisfies NonNullable<InputProps['preset']>;
+            export function DInput() { return <Input preset={presets} />; }
+        `);
+        assert.deepEqual(validateDComponentAnatomy(root), []);
+        fs.appendFileSync(path.join(directory, 'DInput.tsx'),
+            'const extraPresets = { a: {}, b: {}, c: {}, d: {}, e: {}, f: {} };');
+        assert.ok(validateDComponentAnatomy(root).some(message => message.includes('7 локальных')));
+    });
+});
+
+test('unstyled composition needs no artificial module but native hosts and stylesheet imports do', () => {
+    withProject((root) => {
+        const directory = createComponent(root, 'DConfirm', ['DConfirm.tsx', 'index.ts']);
+        const entry = path.join(directory, 'DConfirm.tsx');
+        fs.writeFileSync(entry, 'export function DConfirm() { return <Dialog><Text>Confirm</Text></Dialog>; }');
+        assert.deepEqual(validateDComponentAnatomy(root), []);
+        fs.writeFileSync(entry, 'export function DConfirm() { return <div><Text>Confirm</Text></div>; }');
+        assert.ok(validateDComponentAnatomy(root).some(message => message.endsWith('expected DConfirm.module.scss')));
+        fs.writeFileSync(entry, `import styles from './DConfirm.module.scss'; export function DConfirm() { return <Dialog className={styles.DConfirm} />; }`);
+        assert.ok(validateDComponentAnatomy(root).some(message => message.endsWith('expected DConfirm.module.scss')));
+    });
+});

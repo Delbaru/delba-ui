@@ -255,3 +255,12 @@ registry/theme. В малом fixture 12 логических slots → 3 compil
    уменьшить compile budget или скорректировать стратегию; fallback обязателен.
    Обычные native utility-классы и fallback per-band ещё не полностью
    устранены. Полный отказ от inline-style и ускорение всей OS не заявляются.
+
+### Проверенный урок author checker — 30.11.2026
+
+Лимит шести пресетов считает именованные варианты, а типизированный объект
+`NonNullable<ComponentProps['preset']>` — одним пресетом независимо от числа props.
+Композиция готовых компонентов без native JSX и импортов stylesheet не требует
+искусственного пустого SCSS; native host и реальный импорт сохраняют проверку
+модуля. Проверка: `tests/Tools/unit/check/d-component-anatomy.test.ts` различает
+один плоский preset, семь вариантов, композицию, native host и отсутствующий импорт.

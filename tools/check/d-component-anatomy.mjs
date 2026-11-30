@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { checkDComponentAuthoring } from './rules/component-anatomy.mjs';
+import { checkDComponentAuthoring, isUnstyledComposition } from './rules/component-anatomy.mjs';
 
 const PUBLIC_COMPONENT = /^D[A-Z][A-Za-z0-9]*$/;
 const DEFAULT_ROOTS = ['src/shared/ui', 'src/cms/ui'];
@@ -73,7 +73,12 @@ export function validateDComponentAnatomy(
       const isPublicImplementation = [...files].some((file) => sourceMarkers.has(file));
       if (!isPublicImplementation) continue;
 
+      const entry = path.join(componentDirectory, componentName + '.tsx');
+      const source = files.has(componentName + '.tsx')
+        ? ts.createSourceFile(entry, fs.readFileSync(entry, 'utf8'), ts.ScriptTarget.Latest, true)
+        : undefined;
       for (const expectedFile of expectedFiles(componentName)) {
+        if (expectedFile === componentName + '.module.scss' && source && isUnstyledComposition(source)) continue;
         if (!files.has(expectedFile)) {
           diagnostics.push(`${diagnosticPath}: expected ${expectedFile}`);
         }
@@ -87,9 +92,7 @@ export function validateDComponentAnatomy(
         }
       }
 
-      const entry = path.join(componentDirectory, `${componentName}.tsx`);
-      if (files.has(`${componentName}.tsx`)) {
-        const source = ts.createSourceFile(entry, fs.readFileSync(entry, 'utf8'), ts.ScriptTarget.Latest, true);
+      if (source) {
         for (const diagnostic of checkDComponentAuthoring(source)) diagnostics.push(
           `${diagnosticPath}/${componentName}.tsx:${diagnostic.line}: ${diagnostic.message}`,
         );

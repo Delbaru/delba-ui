@@ -37,6 +37,38 @@ function expressionOf(node) {
   return node;
 }
 
+/** A typed component preset is one visual object; its props are not named variants. */
+function isSinglePreset(node) {
+  let single = false;
+  const inspect = (child) => {
+    if (ts.isIndexedAccessTypeNode(child) && ts.isLiteralTypeNode(child.indexType)
+        && ts.isStringLiteral(child.indexType.literal) && child.indexType.literal.text === 'preset') single = true;
+    ts.forEachChild(child, inspect);
+  };
+  if (node.type) inspect(node.type);
+  let value = node.initializer;
+  while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value))) {
+    if (value.type) inspect(value.type);
+    value = value.expression;
+  }
+  return single;
+}
+
+/** Composed roles with no stylesheet imports own no native styling surface. */
+export function isUnstyledComposition(source) {
+  let composed = false;
+  let native = false;
+  const inspect = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      composed = true;
+      if (ts.isIdentifier(node.tagName) && /^[a-z]/.test(node.tagName.text)) native = true;
+    }
+    ts.forEachChild(node, inspect);
+  };
+  inspect(source);
+  return composed && !native && moduleImports(source).length === 0;
+}
+
 /** Consumer roles author small props and visual data in the TSX that renders them. */
 export function checkDComponentAuthoring(source) {
   const diagnostics = [];
@@ -62,7 +94,7 @@ export function checkDComponentAuthoring(source) {
           'Presets D-роли должны быть обычным локальным объектом.',
           'Запишите визуальные props и states непосредственно в presets, без фабрики или промежуточной таблицы.');
         else {
-          maps.push({ node, count: value.properties.filter(property => !ts.isSpreadAssignment(property)).length });
+          maps.push({ node, count: isSinglePreset(node) ? 1 : value.properties.filter(property => !ts.isSpreadAssignment(property)).length });
           const inspect = (child) => {
             if (ts.isSpreadAssignment(child)) report(child,
               'Presets D-роли не используют общие style-спреды.',
