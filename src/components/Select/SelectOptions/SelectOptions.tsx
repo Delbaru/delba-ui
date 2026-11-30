@@ -7,12 +7,15 @@ import type { SelectController } from '../useSelect';
 import { selectContent } from '../Select.content';
 import checkIcon from '#icons/controls/check.svg';
 import styles from './SelectOptions.module.scss';
+import type { ScrollbarOptions } from '../../ScrollArea/scrollbar';
 export function SelectOptions<T extends string>({
   select,
   multiple,
+  scrollbar,
 }: {
   select: SelectController<T>;
   multiple?: boolean;
+  scrollbar?: ScrollbarOptions;
 }) {
   return (
     <Flex
@@ -20,7 +23,7 @@ export function SelectOptions<T extends string>({
       dir={['column', 'column', 'column']}
       id={select.popup.id}
       role="listbox"
-      scrollFade
+      ui={{ scroll: { preset: 'default', axis: 'y', fade: false, scrollbar } }}
       className={styles.SelectOptions}
       data-scrolls={select.popup.scrolls || undefined}
       aria-hidden={!select.popup.open}

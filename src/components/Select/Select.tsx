@@ -18,7 +18,11 @@ export function Select<T extends string = string>(props: WithRef<SelectProps<T>,
     <FieldFrame {...field.frame}>
       <Dropdown {...field.dropdown} trigger={<SelectTrigger {...field.trigger} />}>
         {field.search && field.loading && <Skeleton h={[16, 16, 16]} />}
-        <SelectOptions select={field.select} multiple={field.multiple} />
+        <SelectOptions
+            select={field.select}
+            multiple={field.multiple}
+            scrollbar={field.scrollbar}
+        />
       </Dropdown>
       {field.form.values.map((value, index) => (
         <input key={`${value}-${index}`} type="hidden" name={field.form.name} form={field.form.id} value={value} />

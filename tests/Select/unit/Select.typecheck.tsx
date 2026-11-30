@@ -20,7 +20,9 @@ export function selectTypeChecks(
     panel={{ animate: { appearance: { when: 'open', effect: 'fade' } } }} />;
   const searchable = <Select options={options} value={country} onChange={setCountry}
     search={{ value: '', onChange: (query: string) => { void query; } }} loading closeOnSelect={false} />;
-  const multiple = <Select options={options} multiple value={countries} onChange={setCountries} />;
+  const multiple = <Select options={options} multiple value={countries} onChange={setCountries}
+    scrollbar={{ width: 3, gutter: 'stable' }}
+    panel={{ matchTriggerWidth: false, minW: 'var(--dropdown-anchor-width)' }} />;
   const defaults = <Select options={options} multiple defaultValue={['ru']} />;
 
   // @ts-expect-error Одиночный выбор не принимает массив.

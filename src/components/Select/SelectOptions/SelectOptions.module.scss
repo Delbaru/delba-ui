@@ -14,9 +14,6 @@
       scrollbar-gutter: stable;
     }
 
-    &::-webkit-scrollbar-thumb {
-      background: var(--primary);
-    }
   }
   .GroupLabel {
     padding: calc(12 * var(--rpx)) calc(16 * var(--rpx)) calc(4 * var(--rpx));

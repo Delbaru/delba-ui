@@ -278,6 +278,10 @@ Select `onChange` получает `T | null` или `T[]` по ветке `mult
 `selectedOptions`, `multiple`, `placeholder`, `hasSelectedValue`. `name` связывается
 с Form и hidden entries владельцем Select; повторять Form binding в адаптере не нужно.
 Ref остаётся ref корня Select, не HTMLSelectElement.
+`scrollbar` оформляет нативную прокрутку списка через общую политику ScrollArea.
+`panel.matchTriggerWidth` по умолчанию true; false разрешает панели расширяться
+под содержимое. Минимальную ширину поля можно сохранить через
+`panel.minW: 'var(--dropdown-anchor-width)'`, ограничив её шириной viewport.
 
 ### Длительность с собственной разметкой
 

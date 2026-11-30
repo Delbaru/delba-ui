@@ -8,6 +8,7 @@ import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
 import type { DropdownPanelOptions } from '../Dropdown';
 import type { SelectItem } from './options';
 import type { SelectRenderValuePayload } from './useSelect';
+import type { ScrollbarOptions } from '../ScrollArea/scrollbar';
 type VariantKey = 'primary' | 'primaryFill' | 'secondary';
 type SizeKey = 'default' | 'fullWidth';
 /** Controlled query; async requests, cancellation and option filtering belong to the caller. */
@@ -82,9 +83,12 @@ export interface SelectBaseProps<T extends string = string>
     required?: boolean;
     emptyMessage?: string;
     visibleOptions?: number;
+    /** Native option-list scrollbar; uses the shared scrollbar policy. */
+    scrollbar?: ScrollbarOptions;
 
     /** Оформление и движение списка через общий API панели Dropdown; состоянием управляет Select. */
-    panel?: Pick<DropdownPanelOptions, 'animate' | 'collapse' | 'offset' | 'r' | 'side' | 'minW' | 'maxW'>;
+    panel?: Pick<DropdownPanelOptions,
+        'animate' | 'collapse' | 'offset' | 'r' | 'side' | 'minW' | 'maxW' | 'matchTriggerWidth'>;
 
     state?: ComponentStateValue;
 
