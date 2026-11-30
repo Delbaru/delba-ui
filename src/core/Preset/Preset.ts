@@ -1,132 +1,22 @@
 import type { CSSProperties } from 'react';
 import { normalizeComponentState, type ComponentStateValue } from '../component-state';
-import { TYPOGRAPHY_FIELDS, textToken } from '../base/typography';
-import { resolveResponsive } from '../base/responsive';
-import { resolveUtility, UTILITIES } from '../utilities/registry';
-import type { UtilityEntry } from '../utilities/keys';
-import {
-    PRESET_BANDS,
-    PRESET_STATES,
-    PRESET_STYLE_ONLY,
-    PRESET_NATIVE_VISUAL,
-} from './Preset.config';
+import { PRESET_BANDS, PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
 import type { PresetOptions } from './Preset.types';
+import { definedProps, isObject, visualProps, presetSlots, type VisualProps as Props } from './PresetPlan';
+import { selectPresetFragments } from './PresetFragments';
+import { compiledPresetFragments } from './Preset.generated';
 import styles from './Preset.module.scss';
-
-type Props = Record<string, unknown>;
-type Band = (typeof PRESET_BANDS)[number];
-type Declarations = Map<string, string>;
 
 const styleOnly = new Set<string>(PRESET_STYLE_ONLY);
 const nativeStates = new Set<string>(PRESET_STATES);
-const nativeVisual = new Set<string>(PRESET_NATIVE_VISUAL);
-const declarationOrder = new Map<string, number>();
-for (const name of ['variant', 'font', ...UTILITIES.map(utility => utility.name)]) {
-    if (!declarationOrder.has(name)) declarationOrder.set(name, declarationOrder.size);
-}
-const ordinaryProperties: Readonly<Record<string, string>> = {
-    opacity: 'opacity',
-    cursor: 'cursor',
-    overflow: 'overflow',
-    overflowX: 'overflow-x',
-    overflowY: 'overflow-y',
-    zIndex: 'z-index',
-    boxShadow: 'box-shadow',
-};
-const ordinaryProperty = (name: string): string | undefined =>
-    Object.prototype.hasOwnProperty.call(ordinaryProperties, name)
-        ? ordinaryProperties[name]
-        : undefined;
 
-const isObject = (value: unknown): value is Props =>
-    value !== null && typeof value === 'object' && !Array.isArray(value);
-const visualUtility = (name: string) =>
-    resolveUtility(name === 'alignItems' ? 'align' : name === 'justifyContent' ? 'justify' : name);
-const definedProps = (value: object): Props =>
-    Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined));
-
-function visualProps(value: Props): Props {
-    return Object.fromEntries(
-        Object.entries(value).filter(
-            ([name]) => visualUtility(name) || ordinaryProperty(name) || nativeVisual.has(name),
-        ),
-    );
-}
-
-function declarations(name: string, entry: unknown, band: Band): Declarations {
-    const result: Declarations = new Map();
-    if (entry === undefined || entry === null) return result;
-    if (name === 'text' || name === 'variant' || name === 'font') {
-        if (entry === 'inherit') {
-            result.set('font', 'inherit');
-            result.set('text-transform', 'inherit');
-            result.set('letter-spacing', 'inherit');
-        } else if (typeof entry === 'string') {
-            const fields = TYPOGRAPHY_FIELDS as Readonly<
-                Record<string, Readonly<Record<'desktop' | 'mobile' | 'tablet', readonly string[]>>>
-            >;
-            const fieldBand = { d: 'desktop', m: 'mobile', t: 'tablet' } as const;
-            for (const property of fields[entry]?.[fieldBand[band]] ?? []) {
-                result.set(property, `var(--type-${textToken(entry)}-${property})`);
-            }
-        }
-        return result;
-    }
-    const utility = visualUtility(name);
-    if (utility) {
-        let value = typeof entry === 'boolean' ? String(entry) : entry;
-        if ((name === 'dir' || name === 'wrap') && typeof value === 'string')
-            value = value.replaceAll('-', '_');
-        if (typeof value !== 'number' && typeof value !== 'string' && !Array.isArray(value))
-            return result;
-        // Formatting stays with the utility registry, including shorthand, RPX and enum values.
-        const declaration = utility.declare(value as UtilityEntry);
-        if (!declaration) return result;
-        const separator = declaration.indexOf(':');
-        if (separator < 0) return result;
-        const property = declaration.slice(0, separator).trim();
-        const formatted = declaration.slice(separator + 1).trim();
-        const formattedValue = formatted.replace(/\s*!important$/, '');
-        // `inherit` on a custom property inherits that variable's tier, not the
-        // parent's actual color. On the color property currentColor means inherit.
-        result.set(property, property === 'color' && formattedValue.toLowerCase() === 'inherit' ? 'currentColor' : formattedValue);
-        return result;
-    }
-    const property = ordinaryProperty(name);
-    if (property && (typeof entry === 'string' || typeof entry === 'number')) {
-        if (typeof entry !== 'number' || Number.isFinite(entry))
-            result.set(property, String(entry));
-    }
-    return result;
-}
-
-/** Registry order preserves shorthand/longhand and typography precedence regardless of object order. */
-function visualDeclarations(props: Props, band: Band, index: number, rawState = false): Declarations {
-    const result: Declarations = new Map();
-    // Keep registry precedence without visiting every utility for every element/state.
-    // Stable sorting leaves non-registry aliases in their authored order, as before.
-    const own = Object.keys(props);
-    // Raw explicit states can contain class getters or non-enumerable registry props.
-    const ordered = rawState
-        ? new Set([...declarationOrder.keys(), ...own])
-        : own.sort((left, right) =>
-            (declarationOrder.get(left) ?? declarationOrder.size) -
-            (declarationOrder.get(right) ?? declarationOrder.size));
-    for (const name of ordered) {
-        const value = props[name];
-        if (value === undefined || name === 'states' || name === 'preset') continue;
-        if (
-            name !== 'variant' &&
-            name !== 'font' &&
-            !visualUtility(name) &&
-            !ordinaryProperty(name)
-        )
-            continue;
-        const entry = resolveResponsive(value)[index];
-        for (const [property, formatted] of declarations(name, entry, band))
-            result.set(property, formatted);
-    }
-    return result;
+// A native composition may pass already-resolved props to another primitive.
+// Detect this destination's old markers; retain its earlier program on composition.
+const rootMarkers = new Set<string>();
+const fieldMarkers = new Set<string>();
+for (const [name, value] of Object.entries(styles)) {
+    if (/^(?:[dmt]_|CompiledR_)/.test(name)) rootMarkers.add(value);
+    else if (/^(?:field_[dmt]_|CompiledF_)/.test(name)) fieldMarkers.add(value);
 }
 
 function stateFlags(props: Props): Set<string> {
@@ -181,38 +71,39 @@ export function resolvePresetProps<P extends object>(
     delete merged.preset;
     delete merged.states;
 
-    const classNames = [
-        styles.Preset,
-        options.target === 'field' ? styles.Field : undefined,
-        instance.className,
-    ];
+    const target = options.target ?? 'root';
+    const oldMarkers = target === 'field' ? fieldMarkers : rootMarkers;
+    const incoming = typeof instance.className === 'string'
+        ? instance.className.split(/\s+/).filter(Boolean) : [];
+    const reResolved = incoming.some(name => oldMarkers.has(name));
+    const classNames = [styles.Preset, target === 'field' ? styles.Field : undefined, ...incoming];
     const variables: Record<string, string> = {};
-    const targetKey = options.target === 'field' ? 'field_' : '';
-    const targetVariable = options.target === 'field' ? 'field-' : '';
+    const targetKey = target === 'field' ? 'field_' : '';
+    const targetVariable = target === 'field' ? 'field-' : '';
     const explicitStates = isObject(instance.states) ? instance.states : {};
-    function assign(state: string, band: Band, values: Declarations) {
-        for (const [property, value] of values) {
-            const key = `${targetKey}${band}_${state}_${property.replaceAll('-', '_')}`;
+    // Most primitives have only explicit visual props. Their former base
+    // tier would be an exact duplicate, so never format that tier at all.
+    const hasDefaults = [...Object.keys(preset), ...Object.keys(custom)]
+        .some(name => !Object.hasOwn(instance, name));
+    const slots = presetSlots(hasDefaults ? merged : instance, instance, states, explicitStates, options.nativeOnly);
+    // A composed primitive can retain a previous style-only prop or state
+    // that is no longer present in its props. Keep that program; fresh
+    // inline variables override the same reserved slots exactly as before.
+    const compiled = reResolved ? { classes: [], remaining: slots }
+        : selectPresetFragments(slots, compiledPresetFragments, styles, target);
+    classNames.push(...compiled.classes);
+    // Unknown or unsafe-to-compile CSS values keep the original isolated
+    // fallback. The compact plan broadcasts only when all old bands agreed.
+    for (const slot of compiled.remaining) {
+        for (const band of slot.band === 'a' ? PRESET_BANDS : [slot.band]) {
+            const key = `${targetKey}${band}_${slot.tier}_${slot.property.replaceAll('-', '_')}`;
             const className = styles[key];
             if (!className) continue;
             classNames.push(className);
-            variables[`--preset-${targetVariable}${band}-${state}-${property}`] = value;
+            variables[`--preset-${targetVariable}${band}-${slot.tier}-${slot.property}`] = slot.value;
         }
     }
-
-    PRESET_BANDS.forEach((band, index) => {
-        assign('base', band, visualDeclarations(merged, band, index));
-        assign('explicit', band, visualDeclarations(instance, band, index));
-        for (const name of PRESET_STATES) {
-            const state = states[name];
-            const explicit = explicitStates[name];
-            if (state) assign(name, band, visualDeclarations(state, band, index));
-            if (isObject(explicit))
-                assign(`explicit_${name}`, band, visualDeclarations(explicit, band, index, true));
-        }
-    });
-    merged.className = classNames.filter(Boolean).join(' ');
-    // Internal variables refresh when a native composition resolves its own layout again.
+    merged.className = [...new Set(classNames.filter(Boolean))].join(' ');
     merged.style = {
         ...(isObject(preset.style) ? preset.style : {}),
         ...(instance.style as CSSProperties | undefined),

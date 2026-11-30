@@ -7,6 +7,7 @@ import ts from 'typescript';
 import { normalizeCss } from '../../src/core/utilities/keys';
 import { renderRules, type UtilityRule } from '../../src/core/utilities/rules';
 import { extractUtilityRules, type ExtractOptions, type Source } from './extract';
+import { createPresetCompiler } from './presets';
 
 // Генератор таблицы утилит: разбирает исходники проекта компилятором TypeScript и пишет два
 // генерата кита (вне git, у каждого проекта свои):
@@ -23,8 +24,10 @@ export interface UtilitiesConfig extends ExtractOptions {
 export const LIB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_CSS = path.join(LIB, 'src', 'core', '_utilities.scss');
 const OUT_FIELDS = path.join(LIB, 'src', 'core', '_field-sizes.scss');
+const OUT_PRESET_TS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.ts');
+const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', '_preset-generated.scss');
 /** Код самого генератора: его правка подхватывается только новым процессом. */
-export const OWN_SOURCES = [path.join(LIB, 'tools'), path.join(LIB, 'src', 'core', 'utilities')];
+export const OWN_SOURCES = [path.join(LIB, 'tools'), path.join(LIB, 'src', 'core', 'utilities'), path.join(LIB, 'src', 'core', 'Preset')];
 const SKIP = /(^|[\\/])(node_modules|\.next|dist|generated|\.git|public)([\\/]|$)|\.d\.ts$|\.(test|spec)\.tsx?$/;
 const BANNER = '// AUTO-GENERATED: tools/utilities (npm run ui:build). Не править руками.\n';
 
@@ -159,7 +162,8 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
   function build(): boolean {
     const started = performance.now();
     const sources = readSources();
-    const rules = extractUtilityRules(sources, { ...config, resolveModule: createSourceResolver(paths, new Set(sources.map((s) => s.file))) });
+    const presets = createPresetCompiler();
+    const rules = extractUtilityRules(sources, { ...config, resolveModule: createSourceResolver(paths, new Set(sources.map((s) => s.file))) }, presets.collect);
 
     const unique = new Map<string, UtilityRule>();
     const collisions: string[] = [];
@@ -181,13 +185,16 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
 
     const css = `${BANNER}\n${renderRules([...unique.values()])}\n`;
     const fields = `${BANNER}\n$height-values: (${heights.join(', ')}) !default;\n`;
+    const compiled = presets.render();
     const changed = [
       writeIfChanged(OUT_CSS, css),
       writeIfChanged(OUT_FIELDS, fields),
+      writeIfChanged(OUT_PRESET_TS, compiled.ts),
+      writeIfChanged(OUT_PRESET_CSS, compiled.scss),
     ].some(Boolean);
 
     const ms = Math.round(performance.now() - started);
-    console.log(`[ui:utilities] ${changed ? '✓ обновлено' : 'без изменений'}: ${unique.size} классов, ${(Buffer.byteLength(css) / 1024).toFixed(1)} КБ за ${ms} мс`);
+    console.log(`[ui:utilities] ${changed ? '✓ обновлено' : 'без изменений'}: ${unique.size} классов, ${(Buffer.byteLength(css) / 1024).toFixed(1)} КБ за ${ms} мс; preset fragments: ${compiled.count}/${compiled.slots} slots`);
     return true;
   }
 
@@ -198,7 +205,7 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     disposers.push(watchPathAliases(configFiles, onOwnChange));
     for (const dir of OWN_SOURCES) {
       const watcher = fs.watch(dir, { recursive: true }, (_event, file) => {
-        if (file && /\.(ts|mjs)$/.test(String(file))) onOwnChange();
+        if (file && /\.(ts|mjs)$/.test(String(file)) && !String(file).endsWith('Preset.generated.ts')) onOwnChange();
       });
       disposers.push(() => watcher.close());
     }

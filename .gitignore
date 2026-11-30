@@ -28,3 +28,6 @@ src/core/theme.generated.ts
 src/core/_responsive-generated.scss
 src/core/_typography-generated.scss
 src/core/Navigation/Registry.generated.d.ts
+
+src/core/Preset/Preset.generated.ts
+src/core/Preset/_preset-generated.scss

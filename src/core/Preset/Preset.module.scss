@@ -3,124 +3,11 @@
 @use 'sass:string';
 @use '../responsive-generated' as responsive;
 
-// Values come from the utility registry. This sheet only owns destinations and native selectors.
-$properties: (
-    display,
-    width,
-    min-width,
-    max-width,
-    height,
-    min-height,
-    max-height,
-    padding,
-    padding-top,
-    padding-right,
-    padding-bottom,
-    padding-left,
-    margin,
-    margin-top,
-    margin-right,
-    margin-bottom,
-    margin-left,
-    border-radius,
-    border-top-left-radius,
-    border-top-right-radius,
-    border-bottom-right-radius,
-    border-bottom-left-radius,
-    background,
-    position,
-    top,
-    bottom,
-    left,
-    right,
-    color,
-    --field-placeholder-color,
-    gap,
-    row-gap,
-    column-gap,
-    border-width,
-    border-style,
-    border-color,
-    border,
-    border-top,
-    border-right,
-    border-bottom,
-    border-left,
-    flex-direction,
-    flex-wrap,
-    align-items,
-    align-self,
-    justify-content,
-    justify-items,
-    align-content,
-    grid-auto-flow,
-    grid-template-columns,
-    grid-template-rows,
-    grid-column-end,
-    grid-row-end,
-    grid-column-start,
-    grid-row-start,
-    font,
-    font-size,
-    font-weight,
-    line-height,
-    font-family,
-    text-transform,
-    letter-spacing,
-    text-align,
-    white-space,
-    object-fit,
-    object-position,
-    flex-grow,
-    flex-shrink,
-    aspect-ratio,
-    opacity,
-    cursor,
-    overflow,
-    overflow-x,
-    overflow-y,
-    z-index,
-    box-shadow
-);
+@use './preset-generated' as compiled;
 
-$field-properties: (
-    height,
-    min-height,
-    max-height,
-    gap,
-    row-gap,
-    column-gap,
-    padding,
-    padding-top,
-    padding-right,
-    padding-bottom,
-    padding-left,
-    border-radius,
-    border-top-left-radius,
-    border-top-right-radius,
-    border-bottom-right-radius,
-    border-bottom-left-radius,
-    background,
-    color,
-    --field-placeholder-color,
-    border-width,
-    border-style,
-    border-color,
-    border,
-    border-top,
-    border-right,
-    border-bottom,
-    border-left,
-    font,
-    font-size,
-    font-weight,
-    line-height,
-    font-family,
-    text-transform,
-    letter-spacing,
-    text-align,
-    white-space
-);
+// The TS registry owns declaration order; the stylesheet owns destinations and selectors.
+$properties: compiled.$properties;
+$field-properties: compiled.$field-properties;
 
 $disabled: ':is(:disabled, [disabled], [aria-disabled="true"], [state~="disabled"], label:has(input:disabled), :has(> [data-ui-preset-field][state~="disabled"]))';
 $error: ':is([state~="error"], [aria-invalid]:not([aria-invalid="false"]), :has(> [data-ui-preset-field][state~="error"]))';
@@ -175,12 +62,36 @@ $states: map.set($states, explicit, '');
     }
 }
 
+// Static fragments share the very same slot variables and selectors as
+// dynamic declarations. In particular, a field resolves variables at its
+// root before inheriting them to the actual control, just like inline CSS.
+@function markers($band, $state, $property, $field: false) {
+    $prefix: if($field, 'field_', '');
+    $items: (string.unquote('.#{$prefix}#{$band}_#{$state}_#{key($property)}'),);
+    $ids: map.get(compiled.$markers, '#{$band}:#{$state}:#{$property}');
+    @if $ids {
+        @each $id in $ids {
+            $class: if($field, 'CompiledF_', 'CompiledR_');
+            $items: list.append($items, string.unquote('.#{$class}#{$id}'), comma);
+        }
+    }
+    @return $items;
+}
+
 @layer ui.utilities {
+    @each $id, $values in compiled.$variables {
+        .#{'CompiledR_' + $id} {
+            @each $slot, $value in $values { --preset-#{$slot}: #{string.unquote($value)}; }
+        }
+        .#{'CompiledF_' + $id} {
+            @each $slot, $value in $values { --preset-field-#{$slot}: #{string.unquote($value)}; }
+        }
+    }
     @each $band in (d, m, t) {
         @media #{map.get(responsive.$breakpoints, $band)} {
             @each $state, $selector in $states {
                 @each $property in $properties {
-                    .Preset.#{$band}_#{$state}_#{key($property)} {
+                    .Preset:is(#{markers($band, $state, $property)}) {
                         @if $selector == '' {
                             #{$property}: var(--preset-#{$band}-#{$state}-#{$property});
                         } @else {
@@ -189,7 +100,7 @@ $states: map.set($states, explicit, '');
                             }
                         }
                     }
-                    .Preset.Field.field_#{$band}_#{$state}_#{key($property)} {
+                    .Preset.Field:is(#{markers($band, $state, $property, true)}) {
                         @if $selector == '' {
                             @include destination(
                                 $property,

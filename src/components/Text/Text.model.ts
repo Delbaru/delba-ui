@@ -72,7 +72,7 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
         className,
         style,
         ...props
-    } = resolvePresetProps(input);
+    } = resolvePresetProps(input, { nativeOnly: ['rows'] });
     const { box, rest } = splitBoxLayout(props);
     const hostTag = rest.href ? 'a' : as;
     const allowsPhrasing = TEXT_PHRASING_HOSTS.has(hostTag);
@@ -90,6 +90,10 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
             ? undefined
             : (timeline.finalText ?? resolveTextOnlyAnimation(animate, plainText));
     const staticText = !animation?.active;
+    const clampStyle = buildClampStyle(rows);
+    const count = clampStyle['--text-rows-d'];
+    const staticClamp = count && clampStyle['--text-rows-m'] === count &&
+        clampStyle['--text-rows-t'] === count ? styles['Clamp_' + count] : undefined;
     const popup = collapse?.open === false ? undefined : ui?.popup;
     const element = useInteractiveElement({
         as,
@@ -103,7 +107,7 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
         popup,
         linkState,
         style: {
-            ...buildClampStyle(rows),
+            ...(staticClamp ? {} : clampStyle),
             ...timeline.style,
             ...(timelineInput && hostTag === 'span' ? { display: 'inline-block' } : undefined),
         },
@@ -123,6 +127,7 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
             ...c.value('color', color),
             staticText && required && styles.Required,
             staticText && (rows !== undefined ? styles.Clamp : ellipsis && styles.Ellipsis),
+            staticClamp,
             className,
         ),
         root: {

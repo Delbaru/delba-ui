@@ -75,3 +75,17 @@ test('HTML headings keep their text sequence with phrasing children', () => {
   assert.match(html, /^<h2\b[^>]*><span\b.*Second.*<\/span><\/h2>$/);
   assert.doesNotMatch(html, /<div/);
 });
+
+test('common static Text clamp is a class rather than three inline variables or a Grid rule', () => {
+  const html = renderToStaticMarkup(createElement(Text, { as: 'span', rows: 2 }, 'Title'));
+  assert.match(html, /class="[^"]*Clamp_2(?: |")/);
+  assert.doesNotMatch(html, /--text-rows-|grid-template-rows/);
+  assert.match(html, /^<span\b[^>]*>Title<\/span>$/);
+});
+
+test('different or skipped responsive clamp bands retain the existing dynamic projection', () => {
+  const html = renderToStaticMarkup(createElement(Text, { rows: [2, null, 3] }, 'Title'));
+  assert.match(html, /--text-rows-d:2/);
+  assert.match(html, /--text-rows-t:3/);
+  assert.doesNotMatch(html, /--text-rows-m:|grid-template-rows/);
+});

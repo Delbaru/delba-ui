@@ -17,6 +17,8 @@
 import ts from 'typescript';
 
 import { BOX_LAYOUT_KEYS } from '../../src/core/layout/box';
+import { isPresetVisualProperty } from '../../src/core/Preset/PresetPlan';
+import { PRESET_STATES } from '../../src/core/Preset/Preset.config';
 
 import { entryKey, type UtilityEntry } from '../../src/core/utilities/keys';
 import { resolveUtility, type Utility } from '../../src/core/utilities/registry';
@@ -576,9 +578,56 @@ interface Target {
   readonly direct: boolean;
 }
 
-export function extractUtilityRules(sources: readonly Source[], options: ExtractOptions = {}): UtilityRule[] {
+export type PresetCandidate = Readonly<{ tiers: readonly string[]; props: Record<string, unknown> }>;
+
+function collectPresetCandidates(files: readonly FileFacts[], evaluate: (usage: Usage) => Value[],
+    accept: (candidate: PresetCandidate) => void) {
+  const native = new Set<string>(PRESET_STATES);
+  for (const facts of files) {
+    const groups = new Map<ts.Node, Record<string, unknown>>();
+    for (const usage of facts.usages) {
+      if (!isPresetVisualProperty(usage.prop) || usage.tag === BUILDER_TAG) continue;
+      if (usage.tag && /^[a-z]/.test(usage.tag)) continue;
+      const parent = usage.expr.parent;
+      const owner = ts.isPropertyAssignment(parent) && ts.isObjectLiteralExpression(parent.parent)
+        ? parent.parent
+        : ts.isJsxExpression(parent) && ts.isJsxAttribute(parent.parent)
+          ? parent.parent.parent
+          : ts.isJsxAttribute(parent) ? parent.parent : undefined;
+      if (!owner) continue;
+      const values = evaluate(usage);
+      // The extractor is not a TS executor. Only a single known value enters a
+      // group; unresolved/conditional variants are safe at runtime via fallback.
+      if (values.length !== 1 || values[0] === undefined || hasUnknown(values[0])) continue;
+      const group = groups.get(owner) ?? Object.create(null) as Record<string, unknown>;
+      group[usage.prop] = values[0];
+      groups.set(owner, group);
+    }
+    for (const [node, props] of groups) {
+      let owner = node.parent;
+      while (owner && (ts.isAsExpression(owner) || ts.isSatisfiesExpression(owner) || ts.isParenthesizedExpression(owner)))
+        owner = owner.parent;
+      const state = owner && ts.isPropertyAssignment(owner) ? propName(owner.name) : undefined;
+      const tiers = state && native.has(state) ? [state, 'explicit_' + state] : ['base', 'explicit'];
+      accept({ tiers, props });
+    }
+  }
+}
+
+export function extractUtilityRules(sources: readonly Source[], options: ExtractOptions = {},
+    collectPreset?: (candidate: PresetCandidate) => void): UtilityRule[] {
   const files = sources.map(collectFacts);
   const evaluator = new Evaluator(files, options.resolveModule);
+  // Reuse top-level static evaluations between utility and preset generation.
+  const evaluated = new Map<ts.Node, Value[]>();
+  const evaluate = (usage: Usage) => {
+    const previous = evaluated.get(usage.expr);
+    if (previous) return previous;
+    const values = evaluator.evaluate(usage.expr, usage.facts);
+    if (collectPreset) evaluated.set(usage.expr, values);
+    return values;
+  };
+  if (collectPreset) collectPresetCandidates(files, evaluate, collectPreset);
 
   const byFile = new Map(files.map((facts) => [facts.file.replace(/\\/g, '/'), facts]));
   const componentNames = new Map<string, FileFacts[]>();
@@ -683,7 +732,7 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
       const viaData = usage.tag === null ? dataTargets(usage.prop).filter((t) => !t.utility.domain) : [];
       if (!live.length && !viaData.length) continue;
 
-      const values = evaluator.evaluate(usage.expr, facts);
+      const values = evaluate(usage);
 
       for (const { utility, direct } of live) {
         for (const value of values) {

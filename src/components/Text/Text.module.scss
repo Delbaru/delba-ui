@@ -46,6 +46,15 @@
     -webkit-line-clamp: var(--text-rows-d, 1);
   }
 
+  // Common authored clamp lengths use one class, not three inline variables.
+  @for $rows from 1 through 8 {
+    .#{'Clamp_' + $rows} {
+      --text-rows-d: #{$rows};
+      --text-rows-m: #{$rows};
+      --text-rows-t: #{$rows};
+    }
+  }
+
   .Ellipsis {
     display: block;
     overflow: hidden;

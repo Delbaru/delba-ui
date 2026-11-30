@@ -220,3 +220,38 @@ OS DTooltip.lifecycle и реальная композиция Workday DMenu/DTo
 адресный набор menu/context/tooltip 14/14 и новый composition regression 1/1.
 Браузер: hover настоящим курсором, открытие Chat/Workday и отсутствие Tooltip;
 Escape сохраняет возврат focus. Рефакторинг Preset Engine для этого не нужен.
+
+## Приёмка компактного Preset (30.11.2026)
+
+Пакет создаётся поверх `7c19ed58314fec269543cc5116b567473b2a3d72` отдельно от
+активного UX WIP Codex. Сборка/наблюдатель существующего Frontend Generator
+пишут `Preset.generated.ts` и `_preset-generated.scss` вместе с прежними
+utilities, generated файлы не коммитятся. У нового механизма есть конечные
+лимиты: 2400 compiled slots, 12000 кандидатов и до 12 вариантов на anchor.
+Не использовать эти лимиты как новые продуктовые настройки.
+
+Source-приёмка: точные blob исходники `PresetPlan`, `PresetFragments`,
+`tools/utilities/presets` компилировались TypeScript 5.8.3 в изолированном
+Node 22.16. В первом probe 7/7 на selector/compiler с тестовым источником
+нормализованных слотов, во втором 5/5 на реальном планировщике с тестовым
+registry/theme. В малом fixture 12 логических slots → 3 compiled groups,
+0 динамических slots. Это не реальный замер SSR DelbaOS. Проектная Sass/Next
+сборка и браузерная эквивалентность НЕ выполнялись: Sass не установлен,
+установка npm в изолированном окружении недоступна.
+
+Последующий gate на фактическом локальном checkout:
+1. Сохранить UX WIP и проверить пересечения с этим пакетом; не возвращать
+   popup/scroll/визуальные исправления к прежнему коду.
+2. Выполнить существующую генерацию, typecheck и затронутые Preset, Tools
+   utilities и Text tests; проверить реальное CSS Modules именование :is,
+   Sass, root/field, explicit/hover/disabled, shorthand, null bands, nested
+   composition и HMR. Не считать проверку generated TS за browser PASS.
+3. Сравнить тот же Button+Text и типичные D-элементы в одной геометрии,
+   обеих темах и трёх bands: outerHTML bytes, classes, inline declarations,
+   SSR hydration, CSS raw/gzip, manifest/JS size, style recalculation,
+   resolver CPU и Click → Shell/Data Ready (1x/4x/6x). Зафиксировать сборку.
+4. Не принимать ухудшение cascade/ARIA/keyboard/visual или перенос большого
+   DOM payload в непропорционально тяжёлый CSS/JS. При необходимости
+   уменьшить compile budget или скорректировать стратегию; fallback обязателен.
+   Обычные native utility-классы и fallback per-band ещё не полностью
+   устранены. Полный отказ от inline-style и ускорение всей OS не заявляются.
