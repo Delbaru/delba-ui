@@ -145,6 +145,11 @@ export function useSelect<T extends string>(
 
   const [open, setOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(-1);
+  const [focusSource, setFocusSource] = useState<'keyboard' | 'pointer'>('keyboard');
+  const hoverOption = (index: number) => {
+    setFocusSource('pointer');
+    setFocusedIndex(index);
+  };
   useFormReset(innerRef, config.form, () => {
     if (valueProp === undefined) setUncontrolledValue(defaultValue ?? (multiple ? [] : null));
     setInternalError(undefined);
@@ -203,6 +208,7 @@ export function useSelect<T extends string>(
     if (disabled || (!search && (loading || dropdownOptions.length === 0))) return;
 
     setOpen(true);
+    setFocusSource('keyboard');
     setFocusedIndex(
       getFocusedOptionIndex(dropdownOptions, multiple, selectedOption, selectedOptions),
     );
@@ -231,15 +237,17 @@ export function useSelect<T extends string>(
   );
 
   useEffect(() => {
-    if (!open || focusedIndex < 0) return;
+    if (!open || focusedIndex < 0 || focusSource === 'pointer') return;
 
     const dropdownElement = dropdownRef.current;
     const optionElement = optionRefs.current[focusedIndex];
 
     if (!dropdownElement || !optionElement) return;
 
-    const optionTop = optionElement.offsetTop;
-    const optionBottom = optionTop + optionElement.offsetHeight;
+    const viewport = dropdownElement.getBoundingClientRect();
+    const option = optionElement.getBoundingClientRect();
+    const optionTop = dropdownElement.scrollTop + option.top - viewport.top - dropdownElement.clientTop;
+    const optionBottom = optionTop + option.height;
     const visibleTop = dropdownElement.scrollTop;
     const visibleBottom = visibleTop + dropdownElement.clientHeight;
 
@@ -251,7 +259,7 @@ export function useSelect<T extends string>(
     if (optionBottom > visibleBottom) {
       dropdownElement.scrollTop = optionBottom - dropdownElement.clientHeight;
     }
-  }, [open, focusedIndex]);
+  }, [open, focusedIndex, focusSource, dropdownOptions.length]);
 
   useEffect(() => {
     if (!open) return;
@@ -352,6 +360,7 @@ export function useSelect<T extends string>(
       const command = commands[event.key];
       if (!command) return;
       event.preventDefault();
+      setFocusSource('keyboard');
       command();
     },
     [closeDropdown, disabled, dropdownOptions, focusedIndex, handleSelect, open, openDropdown, search],
@@ -397,7 +406,7 @@ export function useSelect<T extends string>(
         onTouchMoveCapture: handleDropdownTouchMoveCapture,
       },
     },
-    focus: { index: focusedIndex, set: setFocusedIndex, ref: setOptionRef, indexOf: optionIndexOf },
+    focus: { index: focusedIndex, set: hoverOption, ref: setOptionRef, indexOf: optionIndexOf },
     trigger: { ref: fieldRef, inputRef: searchInputRef, accessibility: triggerAccessibilityProps, onKeyDown: handleKeyDown },
   };
 }

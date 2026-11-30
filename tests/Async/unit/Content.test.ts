@@ -125,3 +125,20 @@ test('native content uses the same immediate error decision and retains retry', 
     assert.match(html, /failure/);
     assert.doesNotMatch(html, /skeleton|content/);
 });
+
+for (const phase of ['waiting', 'visible', 'leaving'] satisfies AsyncPhase[]) {
+    test(`ready data never waits for ${phase}`, () => {
+        const result = renderAsyncContent({ ...asyncSourceState({ data: 'ready' }), phase }, {
+            reserveLoadingSpace: true, loading: 'skeleton', fillLoading: true,
+        }, data => data);
+        assert.equal(renderToStaticMarkup(result.children), 'ready');
+        assert.equal(result.busy, false);
+    });
+}
+
+test('a layout skeleton may fill its flex parent without hiding ready data', () => {
+    const result = renderAsyncContent({ ...asyncSourceState({ loading: true }), phase: 'visible' }, {
+        reserveLoadingSpace: true, fillLoading: true, loading: 'shape',
+    }, 'content');
+    assert.match(renderToStaticMarkup(result.children), /<div[^>]*data-fill="true"/);
+});

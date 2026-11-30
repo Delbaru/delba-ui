@@ -30,6 +30,8 @@ export interface CollectionOptions {
   scope?: string;
   retainMissing?: boolean;
   mode?: 'single' | 'multiple';
+  /** Require a modifier or explicit command to enter selection. Plain clicks toggle only once active. */
+  activation?: 'plain' | 'explicit';
   /** The owner's selection when present. */
   value?: readonly string[];
   /** Initial local selection for each owner. */
@@ -79,7 +81,7 @@ export function useCollection<T>(
   definition: CollectionDefinition<T>, items: readonly T[],
   options: CollectionOptions = {},
 ): CollectionController<T> {
-  const { scope = '', retainMissing = false, mode = 'multiple', value, defaultValue, onValueChange } = options;
+  const { scope = '', retainMissing = false, mode = 'multiple', activation = 'plain', value, defaultValue, onValueChange } = options;
   const controlled = value !== undefined;
   const domId = useId();
   type State = {
@@ -190,7 +192,7 @@ export function useCollection<T>(
       } else if (event.ctrlKey || event.metaKey || ids.length) {
         event.preventDefault();
         toggle(id);
-      } else {
+      } else if (activation === 'plain') {
         // The first plain click establishes a selection; subsequent plain
         // clicks toggle while a selection is active.
         event.preventDefault();
@@ -200,7 +202,7 @@ export function useCollection<T>(
     onKeyDown(event) {
       if (event.defaultPrevented || interactive(event) || hasTextSelection(event)) return;
       if (event.target !== event.currentTarget) return;
-      if (mode === 'multiple' && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      if (mode === 'multiple' && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a' && (activation === 'plain' || ids.length > 0)) {
         event.preventDefault(); event.stopPropagation(); change('all', []); return;
       }
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
@@ -220,6 +222,7 @@ export function useCollection<T>(
         return;
       }
       if (event.key !== ' ' && event.key !== 'Spacebar') return;
+      if (mode === 'multiple' && activation === 'explicit' && !ids.length && !event.ctrlKey && !event.metaKey && !event.shiftKey) return;
       event.preventDefault();
       event.stopPropagation();
       if (mode === 'multiple' && event.shiftKey) change('range', [id]);

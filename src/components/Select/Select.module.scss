@@ -41,7 +41,7 @@
     overflow: hidden;
     width: 100%;
     max-height: min(
-      calc(var(--select-height) * var(--select-visible-options)),
+      calc(var(--select-height) * var(--select-visible-options) + 2 * var(--rpx)),
       var(--floating-available, 100vh)
     );
   }

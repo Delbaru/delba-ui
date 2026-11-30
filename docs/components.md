@@ -513,3 +513,10 @@ reasons и прогресс относятся к одному воспроиз�
 В каталоге перечисляются экспортируемые React-компоненты, включая providers и
 публичные составные части. Добавляй публичный компонент и его строку вместе.
 Внутренние FieldFrame и CollapseWrap принадлежат своим механизмам.
+
+
+### Explicit collection activation and Select focus
+
+`ui.collection.use(definition, items, { activation: 'explicit' })` opts a multiple collection into deliberate selection: plain row clicks do not start a selection, while Ctrl/Meta, Shift, explicit menu commands and Ctrl/Meta+Space can. Existing collections default to `plain`. Once active, plain row clicks toggle; Ctrl/Meta+A operates only on the loaded items in active explicit selection. Nested controls and selected text remain independent.
+
+Select pointer hover updates the active option without scrolling; keyboard navigation and opening may reveal the focused option within the existing viewport. The popup height accounts for panel borders. The caller retains its scrollbar/width options. Async completed data and errors are rendered independently of a skeleton exit timer.

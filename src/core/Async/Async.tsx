@@ -24,6 +24,8 @@ export interface AsyncContentOptions<T> {
     loading?: ReactNode;
     /** Keep the loading geometry during the reveal delay. */
     reserveLoadingSpace?: boolean;
+    /** A layout skeleton may occupy the remaining flex space. */
+    fillLoading?: boolean;
     empty?: ReactNode;
     /** The caller owns error markup, language and retry presentation. */
     error?: ReactNode | ((state: AsyncSnapshot<T>) => ReactNode);
@@ -62,16 +64,18 @@ export function renderAsyncContent<T>(
         return { children: failure, busy: false };
     }
 
-    if (state.phase === 'waiting' && !state.keepCurrent && !options.reserveLoadingSpace) {
+    if (state.pending && state.phase === 'waiting' && !state.keepCurrent && !options.reserveLoadingSpace) {
         return { children: null, busy: true };
     }
 
-    if (state.phase !== 'idle' && !state.keepCurrent) {
+    // Presence is visual only: completed reads must never wait for the exit timer.
+    if (state.pending && state.phase !== 'idle' && !state.keepCurrent) {
+        const Loading = options.fillLoading ? 'div' : 'span';
         return {
             children: (
-                <span className={styles.loading} data-async-loading="true" data-phase={state.phase} aria-busy="true">
+                <Loading className={styles.loading} data-fill={options.fillLoading || undefined} data-async-loading="true" data-phase={state.phase} aria-busy="true">
                     {options.loading ?? <span role="status">Загрузка…</span>}
-                </span>
+                </Loading>
             ),
             busy: true,
         };
