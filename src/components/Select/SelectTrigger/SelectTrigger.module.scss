@@ -40,7 +40,7 @@
     opacity: var(--select-chevron-opacity, 1);
     transform: var(--select-chevron-transform, none);
     path {
-      stroke: var(--select-chevron-stroke);
+      stroke: var(--select-chevron-stroke, currentColor);
     }
     flex-shrink: 0;
     pointer-events: none;

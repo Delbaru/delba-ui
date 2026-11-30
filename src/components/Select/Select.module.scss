@@ -33,9 +33,9 @@
   }
   .Dropdown {
     box-sizing: border-box;
-    background: var(--primary-foreground);
+    background: var(--select-panel-background, var(--primary-foreground));
     border: calc(1 * var(--rpx)) solid var(--select-panel-border, var(--line));
-    border-top: none;
+    box-shadow: var(--select-panel-shadow, none);
     border-radius: var(--select-dropdown-radius-top, 0) var(--select-dropdown-radius-top, 0)
       var(--select-dropdown-radius, var(--s-16)) var(--select-dropdown-radius, var(--s-16));
     overflow: hidden;

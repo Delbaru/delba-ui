@@ -73,14 +73,18 @@
 
     &:hover,
     &[state~='focused'],
-    &[state~='hover'],
+    &[state~='hover'] {
+      background: var(--select-option-hover, var(--line));
+    }
+
     &[state~='selected'] {
-      background: var(--line);
+      background: var(--select-option-selected, var(--line));
     }
 
     &[state~='selected'] .OptionCheck {
       background: var(--primary);
       border-color: var(--primary);
+      color: var(--primary-foreground);
 
       .OptionCheckIcon {
         opacity: 1;

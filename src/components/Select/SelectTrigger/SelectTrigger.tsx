@@ -161,8 +161,8 @@ export function SelectTrigger<T extends string>({
                     aria-hidden
                     src={assetUrl(arrowIcon)}
                     fill="transparent"
-                    w={[20, 20, 20]}
-                    h={[20, 20, 20]}
+                    w={[16, 16, 16]}
+                    h={[16, 16, 16]}
                     className={styles.Chevron}
                 />
             )}

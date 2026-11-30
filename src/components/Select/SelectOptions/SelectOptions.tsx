@@ -80,16 +80,16 @@ export function SelectOptions<T extends string>({
                   className={styles.OptionCheck}
                   align={['center', 'center', 'center']}
                   justify={['center', 'center', 'center']}
-                  w={[24, 24, 24]}
-                  h={[24, 24, 24]}
-                  r={[8, 8, 8]}
+                  w={[16, 16, 16]}
+                  h={[16, 16, 16]}
+                  r={[4, 4, 4]}
               >
                 <Icon
                     aria-hidden
                     src={assetUrl(checkIcon)}
-                    fill="var(--white-100)"
-                    w={[16, 16, 16]}
-                    h={[16, 16, 16]}
+                    fill="currentColor"
+                    w={[12, 12, 12]}
+                    h={[12, 12, 12]}
                     className={styles.OptionCheckIcon}
                 />
               </Flex>

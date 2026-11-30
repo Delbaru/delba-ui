@@ -12,4 +12,8 @@ export const selectPanelVariables = [
   '--select-dropdown-radius-top',
   '--select-option-padding',
   '--select-panel-border',
+  '--select-panel-background',
+  '--select-panel-shadow',
+  '--select-option-hover',
+  '--select-option-selected',
 ] as const;
