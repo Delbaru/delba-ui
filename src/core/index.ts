@@ -66,7 +66,7 @@ export type {
     FieldValueChangeHandler,
     FieldValueChangeReason,
 } from './base/field-value';
-export { boxLayout, splitBoxLayout } from './layout/box';
+export { boxLayout, splitBoxLayout, visibilityClasses } from './layout/box';
 export { containerClass } from './layout/Container';
 export type { BoxLayoutKey, BoxLayoutProps, ContainerProp } from './layout/box';
 export type { ResponsiveValue } from './base/responsive';
@@ -150,6 +150,7 @@ export {
     fieldRootLayoutClasses,
     fieldHelperPaddingLeft,
     resolveFieldLayout,
+    nativeFieldLayout,
 } from './base/field-layout';
 export type { FieldLayoutProps } from './base/field-layout';
 

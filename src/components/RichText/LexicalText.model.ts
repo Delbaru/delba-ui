@@ -1,13 +1,13 @@
 import { resolvePresetProps } from '../../core/Preset';
 import { useEffect, useMemo, useState } from 'react';
 import {
-    boxLayout,
     buildClampStyle,
-    createLayoutClasses,
     cx,
+    createLayoutClasses,
     getBreakpointIndex,
     resolveResponsiveAtBreakpoint,
     stateProps,
+    visibilityClasses,
     splitBoxLayout,
     type WithRef,
 } from '#core';
@@ -32,7 +32,7 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
         links = DEFAULT_LEXICAL_TEXT_LINKS,
         rows,
         ellipsis,
-        color,
+        color: _color,
         state,
         className,
         style,
@@ -41,7 +41,7 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
         ui,
         linkState,
         ...props
-    } = resolvePresetProps(input);
+    } = resolvePresetProps(input, { nativeOnly: ['variant', 'rows'] });
     const [root, setRoot] = useState<HTMLElement | null>(null);
     const [breakpoint, setBreakpoint] = useState<0 | 1 | 2>(0);
     const responsive = Array.isArray(variant) && new Set(variant).size > 1;
@@ -86,8 +86,7 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
             styles.RichText,
             styles[preset],
             sequence && styles.sequence,
-            ...boxLayout(c, box),
-            ...c.value('color', color),
+            ...visibilityClasses(c, box.hide),
             className,
         ),
         root: {

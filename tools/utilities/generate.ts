@@ -194,7 +194,12 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     ].some(Boolean);
 
     const ms = Math.round(performance.now() - started);
-    console.log(`[ui:utilities] ${changed ? '✓ обновлено' : 'без изменений'}: ${unique.size} классов, ${(Buffer.byteLength(css) / 1024).toFixed(1)} КБ за ${ms} мс; preset fragments: ${compiled.count}/${compiled.slots} slots`);
+    console.log(`[ui:utilities] ${changed ? '✓ обновлено' : 'без изменений'}: ${unique.size} классов, ${(Buffer.byteLength(css) / 1024).toFixed(1)} КБ за ${ms} мс; preset programs: ${compiled.count}/${compiled.slots} declarations; ${Object.keys(compiled.atoms).length} raw literals`);
+    console.log('[ui:surface-inventory]', JSON.stringify({ sources: compiled.surfaceInventory.length,
+      variants: compiled.surfaceInventory.reduce((sum, source) => sum + source.programs, 0),
+      largest: [...compiled.surfaceInventory].sort((a, b) => b.programs - a.programs).slice(0, 10) }));
+    console.log('[ui:broadcast-inventory]', JSON.stringify({ pairs: compiled.broadcastCount,
+      opaqueSpreads: compiled.broadcastOwners.length, firstOpaqueSpreads: compiled.broadcastOwners.slice(0, 8) }));
     return true;
   }
 

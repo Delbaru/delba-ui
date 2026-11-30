@@ -1,6 +1,14 @@
 'use client';
 
 import { Flex, ui, type FeedScrollOptions } from '@delba/frontend';
+import { useCallback } from 'react';
+
+function divHost(node: HTMLElement | null): HTMLDivElement | null {
+    if (node === null) return null;
+    const Div = node.ownerDocument.defaultView?.HTMLDivElement;
+    if (Div && node instanceof Div) return node;
+    throw new Error('Project activity fixture requires a div scroll host');
+}
 
 type Activity = { readonly id: string; readonly description: string };
 type ActivityRead = Pick<FeedScrollOptions, 'edges' | 'target' | 'onTargetCancel'> & {
@@ -18,10 +26,16 @@ export function ProjectActivity({ project, activity, newestFirst = true }: {
         scope: project,
         enabled: true,
     }, { itemAttribute: 'data-activity-id', liveEdge: newestFirst ? 'start' : 'end' });
+    const viewportRef = useCallback((node: HTMLElement | null) => {
+        feed.viewportRef(divHost(node));
+    }, [feed.viewportRef]);
+    const contentRef = useCallback((node: HTMLElement | null) => {
+        feed.contentRef(divHost(node));
+    }, [feed.contentRef]);
 
     return (
         <Flex
-            ref={feed.viewportRef}
+            ref={viewportRef}
             h={240}
             dir="column"
             ui={{ scroll: { preset: 'feed' } }}
@@ -30,7 +44,7 @@ export function ProjectActivity({ project, activity, newestFirst = true }: {
             tabIndex={0}
         >
             <Flex
-                ref={feed.contentRef}
+                ref={contentRef}
                 dir="column"
                 shrink={0}
             >

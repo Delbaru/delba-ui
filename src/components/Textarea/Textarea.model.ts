@@ -9,6 +9,7 @@ import {
     fieldLayoutClasses,
     fieldRootLayoutClasses,
     resolveFieldLayout,
+    nativeFieldLayout,
     splitBoxLayout,
     stateProps,
     type WithRef,
@@ -23,7 +24,10 @@ import styles from './Textarea.module.scss';
 const classes = createLayoutClasses(styles, { local: { h: 'height' } });
 
 export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement>) {
-    const input = resolvePresetProps(rawInput, { target: 'field' });
+    const input = resolvePresetProps(rawInput, {
+        target: 'field',
+        nativeOnly: ['variant', 'size', 'rows'],
+    });
     const controller = useFormField<string>(input.name);
     const bound =
         controller &&
@@ -143,7 +147,7 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
                 styles.Textarea,
                 styles.TextareaWrapper,
                 ...classes.value('text', font ? [font, font, font] : undefined),
-                ...fieldRootLayoutClasses(classes, box),
+                ...fieldRootLayoutClasses(classes, { hide: box.hide }),
                 className,
             ),
             style,
@@ -164,7 +168,7 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
             appearance: {
                 'data-ui-preset-field': '',
                 className: cx(
-                    ...fieldLayoutClasses(classes, layout),
+                    ...fieldLayoutClasses(classes, nativeFieldLayout(layout)),
                     ...classes.value('grow', box.grow),
                     fieldClassName,
                 ),

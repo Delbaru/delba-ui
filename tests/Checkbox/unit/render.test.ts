@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Checkbox } from '../../../src/components/Checkbox';
+import { hasPresetDeclaration } from '../../Styles/unit/preset-program';
 
 test('native indicator visual slots retain mixed form semantics and one owned glyph', () => {
     const html = renderToStaticMarkup(createElement(Checkbox, {
@@ -43,7 +44,7 @@ test('native indicator visual slots retain mixed form semantics and one owned gl
     assert.ok(indicator);
     const state = indicator.match(/state="([^"]+)"/)?.[1];
     assert.deepEqual(new Set(state?.split(' ')), new Set(['active', 'checked', 'mixed', 'disabled']));
-    assert.match(html, /--preset-d-checked-background:blue/);
+    assert.ok(hasPresetDeclaration(indicator, 'root', 'checked', 'background', 'blue'));
     assert.match(html, /<rect[^>]*width="16"[^>]*height="4"/);
     assert.equal((html.match(/<svg\b/g) ?? []).length, 1);
 });
@@ -123,5 +124,6 @@ test('native preset states stay on the visual label and preserve the checked nat
     assert.match(input, /checked=""/);
     assert.match(input, /disabled=""/);
     assert.doesNotMatch(input, /\s(?:preset|states|p|bg|opacity)=/);
-    assert.match(html, /^<label[^>]*--preset-d-disabled-opacity:0.4/);
+    const label = html.match(/^<label[^>]*>/)?.[0] ?? '';
+    assert.ok(hasPresetDeclaration(label, 'root', 'disabled', 'opacity', '0.4'));
 });

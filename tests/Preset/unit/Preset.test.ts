@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePresetProps } from '../../../src/core/Preset';
-import styles from '../../../src/core/Preset/Preset.module.scss';
-import { compiledPresetFragments } from '../../../src/core/Preset/Preset.generated';
-import { compiledPresetClass } from '../../../src/core/Preset/PresetFragments';
+import { compiledPresetPrograms, compiledPresetSurfaces } from '../../../src/core/Preset/Preset.generated';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, presetMarkerName, presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
 
 test('alignSelf presets project onto the root including state and explicit override tiers', () => {
@@ -30,14 +29,21 @@ test('alignSelf presets project onto the root including state and explicit overr
 function variables(props: { style?: unknown; className?: string }): Record<string, unknown> {
     const names = new Set(props.className?.split(' ') ?? []);
     const values: Record<string, unknown> = {};
-    for (const [anchor, fragments] of Object.entries(compiledPresetFragments)) {
+    for (const [anchor, fragments] of Object.entries(compiledPresetPrograms)) {
         for (const fragment of fragments ?? []) for (const target of ['root', 'field'] as const) {
-            if (!names.has(styles[compiledPresetClass(fragment.id, target)])) continue;
+            if (!names.has(compiledPresetClass(fragment.id, target))) continue;
             for (const key of [anchor, ...fragment.rest]) {
                 const [band, tier, property, value] = key.split('\u001f');
                 for (const item of band === 'a' ? PRESET_BANDS : [band])
                     values[`--preset-${target === 'field' ? 'field-' : ''}${item}-${tier}-${property}`] = value;
             }
+        }
+    }
+    for (const [name, value] of Object.entries(props.style ?? {})) {
+        for (const target of ['root', 'field'] as const) {
+            const slot = typeof value === 'string' ? presetVariableSlot(name, value, target) : undefined;
+            if (slot) for (const band of slot.band === 'a' ? PRESET_BANDS : [slot.band])
+                values[`--preset-${target === 'field' ? 'field-' : ''}${band}-${slot.tier}-${slot.property}`] = slot.value;
         }
     }
     return { ...values, ...(props.style as Record<string, unknown>) };
@@ -184,10 +190,10 @@ test('scalar values and nested responsive space use the shared grid and number f
 test('uncompiled values retain the isolated native fallback without duplicate base slots', () => {
     const value = 'var(--delba-preset-unknown-unit-fixture)';
     const result = resolvePresetProps({ bg: [value, value, value] });
-    assert.ok(result.className.split(' ').includes(styles.d_explicit_background!));
-    assert.ok(result.className.split(' ').includes(styles.Preset!));
+    assert.ok(result.className.split(' ').includes(presetMarkerName('a', 'explicit', 'background', 'root')));
+    assert.ok(result.className.split(' ').includes(PRESET_ROOT_CLASS));
     assert.equal(variables(result)['--preset-d-base-background'], undefined);
-    assert.equal((result.style as Record<string, unknown>)['--preset-d-explicit-background'], value);
+    assert.equal((result.style as Record<string, unknown>)['--' + presetMarkerName('a', 'explicit', 'background', 'root')], value);
 });
 
 test('field destination keeps root attributes and puts no internal options on DOM', () => {
@@ -196,7 +202,7 @@ test('field destination keeps root attributes and puts no internal options on DO
         { target: 'field' },
     );
     assert.equal(result.id, 'field');
-    assert.ok((result as { className?: string }).className?.split(' ').includes(styles.Field!));
+    assert.ok((result as { className?: string }).className?.split(' ').includes(PRESET_FIELD_CLASS));
     assert.equal('target' in result, false);
 });
 
@@ -206,7 +212,7 @@ test('field variables remain separate when its native root resolves layout props
     assert.equal(variables(root)['--preset-field-d-explicit-gap'], 'calc(var(--rpx) * 12)');
     assert.equal(variables(root)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 8)');
     assert.equal(variables(root)['--preset-field-d-explicit-font-size'], 'var(--type-body-font-size)');
-    assert.ok(root.className.split(' ').includes(styles.Field!));
+    assert.ok(root.className.split(' ').includes(PRESET_FIELD_CLASS));
 });
 
 test('runtime preset input cannot introduce behavior or native value defaults', () => {
@@ -225,6 +231,17 @@ test('responsive arrays remain exactly desktop mobile tablet', () => {
     assert.throws(() => resolvePresetProps({ p: [4, undefined, 8] }), /null to skip/);
 });
 
+test('unknown responsive broadcasts use one variable and compose skipped bands', () => {
+    const value = 301.271829;
+    const first = resolvePresetProps({ w: [value, value, value] });
+    assert.equal(Object.keys(first.style).length, 1);
+    assert.equal(first.className.split(' ').filter(name => name.startsWith('ui_pm2_')).length, 1);
+    for (const band of PRESET_BANDS) assert.equal(variables(first)[`--preset-${band}-explicit-width`], `calc(var(--rpx) * ${value})`);
+    const next = resolvePresetProps({ ...first, w: [12, null, 17] });
+    assert.equal(variables(next)['--preset-m-explicit-width'], `calc(var(--rpx) * ${value})`);
+    assert.equal(variables(next)['--preset-d-explicit-width'], 'calc(var(--rpx) * 12)');
+});
+
 test('native Text rows never project to CSS grid while Grid keeps its rows', () => {
     const text = resolvePresetProps({ preset: { rows: 2 }, rows: 3 }, { nativeOnly: ['rows'] });
     assert.equal(text.rows, 3);
@@ -241,4 +258,52 @@ test('re-resolving the same surface retains previously resolved style-only and s
     assert.equal(variables(next)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 12)');
     assert.equal(variables(next)['--preset-d-explicit-cursor'], 'pointer');
     assert.equal(variables(next)['--preset-d-explicit_hover-background'], 'var(--first-pass-hover)');
+});
+
+test('semantic visual defaults stay below authored preset and explicit props', () => {
+    const result = resolvePresetProps({ preset: { fontSize: 20 }, fontSize: 24 }, {
+        defaults: { fontSize: 16, lineHeight: 1.5 },
+    });
+    assert.equal(variables(result)['--preset-d-explicit-font-size'], 'calc(var(--rpx) * 24)');
+    assert.equal(variables(result)['--preset-d-base-line-height'], '1.5');
+    assert.equal(result.fontSize, 24);
+});
+
+test('null bands preserve an earlier composed program while fresh bands replace it', () => {
+    const first = resolvePresetProps({ gap: 8, states: { hover: { cursor: 'pointer' } } });
+    const next = resolvePresetProps({ ...first, gap: [12, null, 16] });
+    assert.equal(variables(next)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 12)');
+    assert.equal(variables(next)['--preset-m-explicit-gap'], 'calc(var(--rpx) * 8)');
+    assert.equal(variables(next)['--preset-t-explicit-gap'], 'calc(var(--rpx) * 16)');
+    assert.equal(variables(next)['--preset-d-explicit_hover-cursor'], 'pointer');
+});
+
+test('nativeOnly leaves excluded style-only values available to their native owner', () => {
+    const result = resolvePresetProps({ opacity: 0.5, cursor: 'pointer' }, { nativeOnly: ['opacity'] });
+    assert.equal(result.opacity, 0.5);
+    assert.equal(variables(result)['--preset-d-explicit-opacity'], undefined);
+    assert.equal('cursor' in result, false);
+});
+
+test('prepared final surfaces avoid planner sorting', () => {
+    const surface = Object.values(compiledPresetSurfaces).flatMap(value => value ?? []).find(value => Object.keys(value.presetStates).length)!;
+    assert.ok(surface);
+    const values = (props: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(props).map(([name, raw]) => [name, JSON.parse(raw)[1]]));
+    const states = (input: Readonly<Record<string, Readonly<Record<string, string>>>>) => Object.fromEntries(Object.entries(input).map(([state, props]) => [state, values(props)]));
+    const preset = { ...values(surface.preset), states: states(surface.presetStates) };
+    const input = { preset, ...values(surface.instance), states: states(surface.instanceStates) };
+    const previous = Array.prototype.sort;
+    let result: ReturnType<typeof resolvePresetProps>;
+    try {
+        Array.prototype.sort = function () { throw new Error('planner sorting reached'); };
+        result = resolvePresetProps(input, { target: surface.target, nativeOnly: surface.nativeOnly });
+    } finally { Array.prototype.sort = previous; }
+    assert.ok(result!.className.includes(compiledPresetClass(surface.id, surface.target)));
+    assert.equal(Object.keys(result!.style).length, 0);
+});
+test('stale program namespaces are removed and never reconstructed into a new plan', () => {
+    const stale = 'ui_preset_R_000000000000_0';
+    const result = resolvePresetProps({ className: stale, gap: 8 });
+    assert.equal(result.className.includes(stale), false);
+    assert.equal(variables(result)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 8)');
 });

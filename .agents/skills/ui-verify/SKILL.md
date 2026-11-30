@@ -24,3 +24,12 @@ Author checker различает именованную карту и един�
 число props не равно числу вариантов. У композиции без native JSX и импортов
 stylesheet не требуй фиктивный пустой модуль; реальные CSS-владельцы сохраняют
 проверку модуля. Регрессии принадлежат Tools/check/d-component-anatomy.
+
+CSS metadata/admission проверяй actual Next build и runtime, а не расширением
+unit-loader: Turbopack не принял ICSS `:export`, который понимал тестовый parser.
+Version proof использует обычный локальный непустой класс CSS Module.
+
+DOM-бюджет compiler принимай на реальных D-ролях и смешанных instance props,
+а не только на изолированных примитивах: Text 4/0 не предотвратил Project
+19 classes/3 inline. Учитывай весь className корня и повторение dynamic values
+по breakpoint; fixture через unit CSS loader не заменяет actual Next DOM.

@@ -21,7 +21,6 @@ const toolbarBorder = 'calc(1 * var(--rpx)) solid var(--line)';
 
 export function LexicalTextareaField({
     layout,
-    color,
     state,
     focus,
     id,
@@ -44,7 +43,6 @@ export function LexicalTextareaField({
             grow={[1, 1, 1]}
             minH={layout.minH ?? [220, 220, 220]}
             className={styles.LexicalTextareaField}
-            style={{ color }}
             data-state={state}
             state={state}
             data-ui-preset-field=""

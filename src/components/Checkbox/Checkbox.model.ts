@@ -3,12 +3,12 @@
 import { resolvePresetProps } from '../../core/Preset';
 import { useEffect, useId, useRef, useState, type LabelHTMLAttributes } from 'react';
 import {
-    boxLayout,
-    createLayoutClasses,
     cx,
+    createLayoutClasses,
     splitBoxLayout,
     splitRootDomProps,
     stateProps,
+    visibilityClasses,
     useMergedRefs,
     type WithRef,
 } from '#core';
@@ -20,7 +20,7 @@ import { checkboxDefaults } from './Checkbox.config';
 import type { CheckboxProps } from './Checkbox.types';
 import styles from './Checkbox.module.scss';
 
-const classes = createLayoutClasses(styles);
+const classes = createLayoutClasses();
 
 export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
     const {
@@ -51,7 +51,6 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const { box, rest } = splitBoxLayout(props);
-    const layout = boxLayout(classes, box);
     const { rootProps, elementProps } = splitRootDomProps(
         rest as typeof rest & Record<string, unknown>,
     );
@@ -124,7 +123,7 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
             ...(rootProps as LabelHTMLAttributes<HTMLLabelElement>),
             ...element.attributes,
             ...element.events,
-            className: cx(styles.Checkbox, element.className, ...layout, className),
+            className: cx(styles.Checkbox, element.className, ...visibilityClasses(classes, box.hide), className),
             style: element.style,
             ...stateProps(
                 state,

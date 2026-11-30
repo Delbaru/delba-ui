@@ -4,6 +4,7 @@ import { resolvePresetProps } from '../../core/Preset';
 import type { CSSProperties } from 'react';
 import {
     boxLayout,
+    visibilityClasses,
     createLayoutClasses,
     cx,
     resolveRadiusInput,
@@ -121,13 +122,6 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         hover,
         normalizePaint: fill != null || stroke != null || strokeWidth != null,
     });
-    const { paint, rotation, strokeWidths } = iconStyles.resolve({
-        rotate,
-        strokeWidth,
-        color,
-        fill,
-        stroke,
-    });
     const iconRadius = resolveRadiusInput({
         r,
         tlr,
@@ -177,6 +171,15 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         Object.values(frameLayout).some((value) => value !== undefined);
     const glyphIsVisual = !hasFrame && !sources.hasHover;
     const hasLink = Boolean(href);
+    const { paint, rotation, strokeWidths } = iconStyles.resolve({
+        rotate,
+        strokeWidth,
+        // Plain glyphs and stacks receive their color from the compiler.
+        // Frame/link paint remains a separate native surface channel.
+        color: hasFrame || hasLink ? color : undefined,
+        fill,
+        stroke,
+    });
     const popupOptions = collapse?.open === false ? undefined : ui?.popup;
     const standalonePopup = resolvePopupOptions(hasLink ? undefined : popupOptions);
     const popup = usePopup(standalonePopup);
@@ -241,22 +244,25 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         'data-icon-root': 'true',
         style: element.style,
     };
-    const iconLayout = boxLayout(classes, {
-        ...(!hasFrame && !hasLink ? remainingBox : undefined),
-        w,
-        minW,
-        maxW,
-        h,
-        minH,
-        maxH,
-        m,
-        mt,
-        mr,
-        mb,
-        ml,
-        ...iconRadius,
-        grow: hasFrame ? undefined : grow,
-    });
+    // A plain glyph/stack is the compiler destination. Frames and links keep
+    // their separate geometry channels below.
+    const iconLayout = hasFrame || hasLink
+        ? boxLayout(classes, {
+              w,
+              minW,
+              maxW,
+              h,
+              minH,
+              maxH,
+              m,
+              mt,
+              mr,
+              mb,
+              ml,
+              ...iconRadius,
+              grow: hasFrame ? undefined : grow,
+          })
+        : visibilityClasses(classes, box.hide);
     const glyph = {
         ...sources.base,
         fill,

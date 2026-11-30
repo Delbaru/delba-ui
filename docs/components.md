@@ -152,7 +152,7 @@ Modal/Backdrop продолжают использовать существую�
 
 | Компонент | Применение и основной API |
 | --- | --- |
-| Flex | Flex-раскладка с направлением через `dir`, нейтральный поток через `display`. Layout, DOM ref, семантический тег, popup, collapse, scroll и области UI. |
+| Flex | Flex-раскладка с направлением через `dir`, нейтральный поток через `display`. Layout, DOM ref, семантический тег, popup, collapse, scroll и области UI. Для `as="form"` поддерживает native `method`; POST до hydration задаётся явно через `method="post"`. |
 | Grid | Двумерная сетка с адаптивной раскладкой, layout animation и keyed детьми. |
 | GridItem | Размещает ячейку Grid, задаёт её область и span. |
 | Section | Композиция `Flex as="section"`; по умолчанию block flow, общие layout и UI props. |

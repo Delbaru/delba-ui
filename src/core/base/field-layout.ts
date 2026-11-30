@@ -30,6 +30,25 @@ export function resolveFieldLayout(props: FieldLayoutProps): FieldLayoutProps {
     };
 }
 
+/** Geometry with a separate native destination or field sizing variables.
+ * The preset compiler owns the remaining declarations on the control surface. */
+export function nativeFieldLayout(props: FieldLayoutProps): FieldLayoutProps {
+    return {
+        variant: props.variant,
+        size: props.size,
+        w: props.w,
+        minW: props.minW,
+        maxW: props.maxW,
+        h: props.h,
+        m: props.m,
+        mt: props.mt,
+        mr: props.mr,
+        mb: props.mb,
+        ml: props.ml,
+        aspectRatio: props.aspectRatio,
+    };
+}
+
 /** Классы поля за один вызов: вариант и размер — из модуля поля, остальное — утилиты. */
 export function fieldLayoutClasses(c: ClassBuilder, props: FieldLayoutProps): string[] {
     const surface = {

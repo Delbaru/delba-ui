@@ -14,6 +14,7 @@ export const PRESET_STATES = [
 ] as const;
 
 export const PRESET_BANDS = ['d', 'm', 't'] as const;
+export const PRESET_TIERS = ['base', ...PRESET_STATES, 'explicit', ...PRESET_STATES.map(name => 'explicit_' + name)] as const;
 
 /** These are ordinary style props without a native component-specific class builder. */
 export const PRESET_STYLE_ONLY = [

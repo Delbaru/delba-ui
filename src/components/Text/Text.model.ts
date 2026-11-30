@@ -3,7 +3,7 @@
 import { resolvePresetProps } from '../../core/Preset';
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import {
-    boxLayout,
+    visibilityClasses,
     buildClampStyle,
     createLayoutClasses,
     cx,
@@ -47,7 +47,7 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
     const {
         ref,
         as = 'div',
-        variant = DEFAULT_TEXT_VARIANT,
+        variant: _variant,
         format,
         children,
         required,
@@ -59,20 +59,23 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
         collapse,
         ui,
         linkState,
-        fontSize,
-        fontWeight,
-        lineHeight,
-        fontFamily,
-        color,
-        textTransform,
-        letterSpacing,
-        textAlign,
-        whiteSpace,
+        fontSize: _fontSize,
+        fontWeight: _fontWeight,
+        lineHeight: _lineHeight,
+        fontFamily: _fontFamily,
+        color: _color,
+        textTransform: _textTransform,
+        letterSpacing: _letterSpacing,
+        textAlign: _textAlign,
+        whiteSpace: _whiteSpace,
         state,
         className,
         style,
         ...props
-    } = resolvePresetProps(input, { nativeOnly: ['rows'] });
+    } = resolvePresetProps(input, {
+        defaults: { variant: DEFAULT_TEXT_VARIANT },
+        nativeOnly: ['rows'],
+    });
     const { box, rest } = splitBoxLayout(props);
     const hostTag = rest.href ? 'a' : as;
     const allowsPhrasing = TEXT_PHRASING_HOSTS.has(hostTag);
@@ -114,20 +117,11 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
         className: cx(
             styles.Text,
             timeline.className,
-            ...boxLayout(c, box),
-            ...c.value('text', variant),
-            ...c.value('fontSize', fontSize),
-            ...c.value('fontWeight', fontWeight),
-            ...c.value('lineHeight', lineHeight),
-            ...c.value('fontFamily', fontFamily),
-            ...c.value('textTransform', textTransform),
-            ...c.value('letterSpacing', letterSpacing),
-            ...c.value('textAlign', textAlign),
-            ...c.value('whiteSpace', whiteSpace),
-            ...c.value('color', color),
+            ...visibilityClasses(c, box.hide),
             staticText && required && styles.Required,
-            staticText && (rows !== undefined ? styles.Clamp : ellipsis && styles.Ellipsis),
-            staticClamp,
+            staticText && (rows !== undefined
+                ? staticClamp ?? styles.Clamp
+                : ellipsis && styles.Ellipsis),
             className,
         ),
         root: {

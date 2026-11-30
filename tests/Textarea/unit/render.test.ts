@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Textarea } from '../../../src/components/Textarea/Textarea';
+import { hasPresetDeclaration } from '../../Styles/unit/preset-program';
 
 test('multiline composition forwards native form props and labels the real field', () => {
     const html = renderToStaticMarkup(
@@ -38,7 +39,11 @@ test('multiline loading preserves requested skeleton rows and removes native edi
     const html = renderToStaticMarkup(createElement(Textarea, { loading: true, rows: 2 }));
     assert.doesNotMatch(html, /<textarea/);
     assert.match(html, /role="presentation"/);
-    assert.equal((html.match(/\bh_16\b/g) ?? []).length, 2);
+    const stripes = (html.match(/<div[^>]*>/g) ?? []).filter(tag => /\bstripe\b/.test(tag));
+    assert.equal(stripes.length, 2);
+    for (const stripe of stripes) {
+        assert.ok(hasPresetDeclaration(stripe, 'root', 'explicit', 'height', 'calc(var(--rpx) * 16)'));
+    }
 });
 
 test('native presets preserve field attributes and route styles to the actual control frame', () => {
@@ -67,6 +72,7 @@ test('native presets preserve field attributes and route styles to the actual co
     assert.match(html, />hello<\/textarea>/);
     assert.match(html, /Attachment/);
     assert.match(html, /Send/);
-    assert.match(html, /--preset-field-d-base-font-size:calc\(var\(--rpx\) \* 14\)/);
+    const root = html.match(/^<div[^>]*>/)?.[0] ?? '';
+    assert.ok(hasPresetDeclaration(root, 'field', 'base', 'font-size', 'calc(var(--rpx) * 14)'));
     assert.doesNotMatch(html, /\s(?:preset|states|autoGrow|autoContinue|fontSize)=/i);
 });

@@ -1,9 +1,12 @@
 @use 'sass:map';
 @use 'sass:list';
 @use 'sass:string';
+@use 'sass:math';
 @use '../responsive-generated' as responsive;
 
 @use './preset-generated' as compiled;
+
+.Version_#{compiled.$version} { --ui-preset-version: 1; }
 
 // The TS registry owns declaration order; the stylesheet owns destinations and selectors.
 $properties: compiled.$properties;
@@ -52,6 +55,28 @@ $states: map.set($states, explicit, '');
     @return $result;
 }
 
+@function base36($value) {
+    $digits: '0123456789abcdefghijklmnopqrstuvwxyz';
+    $result: '';
+    @while $value > 0 {
+        $digit: $value % 36 + 1;
+        $result: string.slice($digits, $digit, $digit) + $result;
+        $value: math.floor(math.div($value, 36));
+    }
+    @if $result == '' { @return '0'; }
+    @return $result;
+}
+
+@function slot-index($band, $tier, $property) {
+    @return ((list.index((d, m, t, a), $band) - 1) * list.length(compiled.$tiers) + list.index(compiled.$tiers, $tier) - 1) * list.length($properties) + list.index($properties, $property) - 1;
+}
+@function marker($band, $tier, $property, $field: false) {
+    $index: slot-index($band, $tier, $property);
+    $prefix: 'r';
+    @if $field { $prefix: 'f'; }
+    @return ':global(.ui_pm2_#{$prefix}#{base36($index)})';
+}
+
 @mixin destination($property, $value) {
     @if list.index($field-properties, $property) {
         & > :where([data-ui-preset-field]) {
@@ -62,63 +87,129 @@ $states: map.set($states, explicit, '');
     }
 }
 
-// Static fragments share the very same slot variables and selectors as
-// dynamic declarations. In particular, a field resolves variables at its
-// root before inheriting them to the actual control, just like inline CSS.
-@function markers($band, $state, $property, $field: false) {
-    $prefix: if($field, 'field_', '');
-    $items: (string.unquote('.#{$prefix}#{$band}_#{$state}_#{key($property)}'),);
-    $ids: map.get(compiled.$markers, '#{$band}:#{$state}:#{$property}');
-    @if $ids {
-        @each $id in $ids {
-            $class: if($field, 'CompiledF_', 'CompiledR_');
-            $items: list.append($items, string.unquote('.#{$class}#{$id}'), comma);
-        }
+@function program-selector($ids, $field: false) {
+    $items: ();
+    @each $id in $ids {
+        $prefix: 'ui_preset_R_';
+        @if $field { $prefix: 'ui_preset_F_'; }
+        $items: list.append($items, string.unquote(':global(.#{$prefix}#{$id})'), comma);
     }
-    // A single fallback class already has exactly the intended specificity.
-    @if not $ids {
-        @return list.nth($items, 1);
-    }
+    @if list.length($items) == 1 { @return list.nth($items, 1); }
     @return string.unquote(':is(' + $items + ')');
 }
 
-@layer ui.utilities {
-    @each $id, $values in compiled.$variables {
-        .#{'CompiledR_' + $id} {
-            @each $slot, $value in $values { --preset-#{$slot}: #{string.unquote($value)}; }
-        }
-        .#{'CompiledF_' + $id} {
-            @each $slot, $value in $values { --preset-field-#{$slot}: #{string.unquote($value)}; }
+@mixin rule($marker, $selector, $property, $value, $field: false) {
+    $root: ':global(.ui_Preset)';
+    @if $field { $root: ':global(.ui_Preset):global(.ui_Field)'; }
+    #{$root}#{$marker} {
+        @if $selector == '' {
+            @if $field { @include destination($property, $value); }
+            @else { #{$property}: $value; }
+        } @else {
+            &:where(#{$selector}) {
+                @if $field { @include destination($property, $value); }
+                @else { #{$property}: $value; }
+            }
         }
     }
-    @each $band in (d, m, t) {
-        @media #{map.get(responsive.$breakpoints, $band)} {
-            @each $state, $selector in $states {
-                @each $property in $properties {
-                    .Preset#{markers($band, $state, $property)} {
-                        @if $selector == '' {
-                            #{$property}: var(--preset-#{$band}-#{$state}-#{$property});
-                        } @else {
-                            &:where(#{$selector}) {
-                                #{$property}: var(--preset-#{$band}-#{$state}-#{$property});
-                            }
-                        }
-                    }
-                    .Preset.Field#{markers($band, $state, $property, true)} {
-                        @if $selector == '' {
-                            @include destination(
-                                $property,
-                                var(--preset-field-#{$band}-#{$state}-#{$property})
-                            );
-                        } @else {
-                            &:where(#{$selector}) {
-                                @include destination(
-                                    $property,
-                                    var(--preset-field-#{$band}-#{$state}-#{$property})
-                                );
-                            }
-                        }
-                    }
+}
+
+@function field-value($property, $value) {
+    $token: map.get(compiled.$field-tokens, $value);
+    @if $token and list.index($field-properties, $property) {
+        @return var(--ui-field-token-#{map.get($token, 'id')});
+    }
+    @return string.unquote($value);
+}
+
+// Complete role tiers and exact final surfaces are admitted as indivisible
+// blocks. No same-tier partial program may compete with their shorthand order.
+@mixin whole-body($values, $field: false) {
+    @each $property in $properties {
+        $value: map.get($values, $property);
+        @if $value and (not $field or not list.index($field-properties, $property)) {
+            #{$property}: #{string.unquote($value)};
+        }
+    }
+    @if $field {
+        & > :where([data-ui-preset-field]) {
+            @each $property in $properties {
+                $value: map.get($values, $property);
+                @if $value and list.index($field-properties, $property) {
+                    #{$property}: field-value($property, $value);
+                }
+            }
+        }
+    }
+}
+
+@mixin whole-rule($ids, $selector, $values, $field: false) {
+    $root: ':global(.ui_Preset)';
+    @if $field { $root: ':global(.ui_Preset):global(.ui_Field)'; }
+    #{$root}#{program-selector($ids, $field)} {
+        @if $selector == '' { @include whole-body($values, $field); }
+        @else { &:where(#{$selector}) { @include whole-body($values, $field); } }
+    }
+}
+
+@mixin whole-programs($band, $state, $selector) {
+    @each $target in (root, field) {
+        $groups: map.get(compiled.$whole-programs, '#{$target}:#{$state}:#{$band}');
+        @if $groups {
+            @each $group in $groups {
+                @include whole-rule(map.get($group, 'ids'), $selector, map.get($group, 'values'), $target == field);
+            }
+        }
+    }
+}
+
+@mixin declarations($band, $state, $selector, $property) {
+    $values: map.get(compiled.$declarations, '#{$band}:#{$state}:#{$property}');
+    @if $values {
+        @each $value, $ids in $values {
+            @if list.index($field-properties, $property) {
+                @include rule(program-selector($ids), $selector, $property, string.unquote($value));
+                @include rule(program-selector($ids, true), $selector, $property, field-value($property, $value), true);
+            } @else {
+                :global(.ui_Preset)#{program-selector($ids)}, :global(.ui_Preset):global(.ui_Field)#{program-selector($ids, true)} {
+                    @if $selector == '' { #{$property}: #{string.unquote($value)}; }
+                    @else { &:where(#{$selector}) { #{$property}: #{string.unquote($value)}; } }
+                }
+            }
+        }
+    }
+    // Only unknown instance declarations use transport variables. There is
+    // authored scalar lanes share the canonical destination and order.
+    @if $band != a or map.has-key(compiled.$broadcast, '#{$state}:#{$property}') {
+        @include rule(marker($band, $state, $property), $selector, $property, var(--ui_pm2_r#{base36(slot-index($band, $state, $property))}));
+        @include rule(marker($band, $state, $property, true), $selector, $property, var(--ui_pm2_f#{base36(slot-index($band, $state, $property))}), true);
+    }
+}
+
+@layer ui.utilities {
+    // Root-dependent tokens compute on the field root before inheritance to
+    // the native control. Literals need no transport; no token is inline.
+    @each $value, $token in compiled.$field-tokens {
+        @if list.length(map.get($token, 'programs')) > 0 {
+            :global(.ui_Preset):global(.ui_Field)#{program-selector(map.get($token, 'programs'), true)} {
+                --ui-field-token-#{map.get($token, 'id')}: #{string.unquote($value)};
+            }
+        }
+    }
+    // Tier/property precede media band: an all-band explicit shorthand must
+    // remain stronger than a desktop-only default longhand.
+    @each $state, $selector in $states {
+        @include whole-programs(a, $state, $selector);
+        @each $band in (d, m, t) {
+            @media #{map.get(responsive.$breakpoints, $band)} {
+                @include whole-programs($band, $state, $selector);
+            }
+        }
+        @each $property in $properties {
+            @include declarations(a, $state, $selector, $property);
+            @each $band in (d, m, t) {
+                @media #{map.get(responsive.$breakpoints, $band)} {
+                    @include declarations($band, $state, $selector, $property);
                 }
             }
         }

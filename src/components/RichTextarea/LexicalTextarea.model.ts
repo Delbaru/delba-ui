@@ -1,14 +1,15 @@
 import { resolvePresetProps } from '../../core/Preset';
 import {
-    boxLayout,
-    createLayoutClasses,
     cx,
+    createLayoutClasses,
     mergeComponentStates,
     stateProps,
+    visibilityClasses,
     splitBoxLayout,
     type WithRef,
 } from '#core';
 import { useInteractiveElement } from '#core/Element';
+import { typographyClasses } from '../../core/base/shared-props';
 import { UI_MESSAGES } from '../../core/base/messages';
 import {
     DEFAULT_EDITOR_PLACEHOLDER_COLOR,
@@ -31,7 +32,6 @@ export function useLexicalTextareaSurface(
         id,
         className,
         style,
-        color,
         placeholder,
         placeholderColor = DEFAULT_EDITOR_PLACEHOLDER_COLOR,
         label,
@@ -57,7 +57,11 @@ export function useLexicalTextareaSurface(
         ui,
         'data-point-events': dataPointEvents,
         ...props
-    } = resolvePresetProps(input, { target: 'field' });
+    } = resolvePresetProps(input, {
+        target: 'field',
+        nativeOnly: ['variant'],
+        defaults: { position: 'relative' },
+    });
     const field = useLexicalTextarea(ref, {
         id,
         content,
@@ -80,10 +84,8 @@ export function useLexicalTextareaSurface(
         linkState,
         className: cx(
             styles.LexicalTextarea,
-            ...boxLayout(c, {
-                ...layout.root,
-                position: layout.root.position ?? ['relative', 'relative', 'relative'],
-            }),
+            ...typographyClasses(c, layout.root),
+            ...visibilityClasses(c, layout.root.hide),
             className,
         ),
         root: {
@@ -114,7 +116,6 @@ export function useLexicalTextareaSurface(
             placeholderColor,
             variant,
             allowLink,
-            color,
             state: mergeComponentStates(state, field.feedback.error && 'error'),
             focus: () => field.editor.ref.current?.focus(),
         },

@@ -46,7 +46,7 @@ export interface ExtractOptions {
 // ── Значения ────────────────────────────────────────────────────────────────
 
 const UNKNOWN = Symbol('unknown');
-type Value = number | string | null | undefined | typeof UNKNOWN | ObjectRef | Value[];
+type Value = number | string | boolean | null | undefined | typeof UNKNOWN | ObjectRef | Value[];
 interface ObjectRef {
   readonly object: ts.ObjectLiteralExpression;
   readonly facts: FileFacts;
@@ -94,6 +94,8 @@ interface FileFacts {
   readonly reexports: { readonly specifier: string; readonly names: Map<string, string> | null }[];
   readonly exports: Map<string, string>;
   readonly components: Map<string, Forward[]>;
+  readonly componentFunctions: Map<string, ts.FunctionLikeDeclaration>;
+  readonly functions: Map<string, ts.FunctionLikeDeclaration>;
   readonly usages: Usage[];
   /** Ключ данных → куда он уходит: `fontSize={item.valueFontSize}` даёт `valueFontSize` → проп `fontSize` у `Text`. */
   readonly dataKeys: { readonly key: string; readonly tag: string | null; readonly prop: string }[];
@@ -197,13 +199,16 @@ function paramBindings(fn: ts.FunctionLikeDeclaration, facts: FileFacts): Map<st
 function collectFacts(source: Source): FileFacts {
   const kind = source.file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sf = ts.createSourceFile(source.file, source.text, ts.ScriptTarget.Latest, true, kind);
-  const facts: FileFacts = { file: source.file, sf, consts: new Map(), imports: new Map(), reexports: [], exports: new Map(), components: new Map(), usages: [], dataKeys: [] };
+  const facts: FileFacts = { file: source.file, sf, consts: new Map(), imports: new Map(), reexports: [], exports: new Map(), components: new Map(), componentFunctions: new Map(), functions: new Map(), usages: [], dataKeys: [] };
 
   const visit = (node: ts.Node, jsxTag: string | null) => {
+    if (ts.isFunctionDeclaration(node) && node.name) facts.functions.set(node.name.text, node);
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const list = facts.consts.get(node.name.text) ?? [];
       list.push(node.initializer);
       facts.consts.set(node.name.text, list);
+      const fn = componentFunction(node.initializer);
+      if (fn) facts.functions.set(node.name.text, fn);
     }
 
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.importClause?.namedBindings && ts.isNamedImports(node.importClause.namedBindings)) {
@@ -307,6 +312,7 @@ const BUILDER_METHOD = 'value';
 
 function collectComponents(facts: FileFacts): void {
   const register = (name: string, fn: ts.FunctionLikeDeclaration) => {
+    facts.componentFunctions.set(name, fn);
     const params = paramBindings(fn, facts);
     if (!params.size || !fn.body) return;
     const forwards = facts.components.get(name) ?? [];
@@ -430,6 +436,15 @@ function collectComponents(facts: FileFacts): void {
 
 // ── Вычисление выражений ────────────────────────────────────────────────────
 
+const BOOLEAN_ENVIRONMENT = '\0preset-boolean-environment';
+const predicatePrinter = ts.createPrinter({ removeComments: true });
+function predicateKey(expression: ts.Expression, facts: FileFacts): string {
+  let scope: ts.Node | undefined = expression.parent;
+  while (scope && !ts.isFunctionLike(scope) && !ts.isSourceFile(scope)) scope = scope.parent;
+  return '\0predicate:' + facts.file + ':' + (scope?.pos ?? 0) + ':' +
+    predicatePrinter.printNode(ts.EmitHint.Expression, unwrap(expression), facts.sf);
+}
+
 class Evaluator {
   private readonly byFile = new Map<string, FileFacts>();
 
@@ -437,11 +452,20 @@ class Evaluator {
     for (const facts of files) this.byFile.set(facts.file, facts);
   }
 
-  evaluate(expr: ts.Expression, facts: FileFacts, depth = 0, seen = new Set<ts.Node>()): Value[] {
+  evaluate(expr: ts.Expression, facts: FileFacts, depth = 0, seen = new Set<ts.Node>(), bindings?: ReadonlyMap<string, Value[]>): Value[] {
     if (depth > MAX_DEPTH || seen.has(expr)) return [UNKNOWN];
     const node = unwrap(expr);
+    if (bindings?.has(BOOLEAN_ENVIRONMENT)) {
+      const assumed = bindings.get(predicateKey(node, facts));
+      if (assumed) return assumed;
+    }
     const next = new Set(seen).add(expr);
-    const again = (child: ts.Expression, at = facts) => this.evaluate(child, at, depth + 1, next);
+    const again = (child: ts.Expression, at = facts) => this.evaluate(child, at, depth + 1, next, at === facts ? bindings : undefined);
+    if (ts.isArrayLiteralExpression(node) || ts.isTemplateExpression(node)) {
+      const correlated = this.correlated(node, facts, depth, next, bindings);
+      if (correlated === null) return [UNKNOWN];
+      if (correlated) return correlated.flatMap(environment => this.evaluate(expr, facts, depth, seen, environment));
+    }
 
     if (ts.isNumericLiteral(node)) return [Number(node.text)];
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
@@ -455,26 +479,149 @@ class Evaluator {
       return parts.slice(0, MAX_VARIANTS);
     }
     if (node.kind === ts.SyntaxKind.NullKeyword) return [null];
+    if (node.kind === ts.SyntaxKind.TrueKeyword) return [true];
+    if (node.kind === ts.SyntaxKind.FalseKeyword) return [false];
     if (ts.isIdentifier(node) && node.text === 'undefined') return [undefined];
-    if (ts.isPrefixUnaryExpression(node) && (node.operator === ts.SyntaxKind.MinusToken || node.operator === ts.SyntaxKind.PlusToken)) {
-      return again(node.operand).map((v) => (typeof v === 'number' ? (node.operator === ts.SyntaxKind.MinusToken ? -v : v) : UNKNOWN));
+    if (ts.isPrefixUnaryExpression(node)) {
+      if (node.operator === ts.SyntaxKind.ExclamationToken)
+        return again(node.operand).map(value => value === UNKNOWN ? UNKNOWN : !value);
+      if (node.operator === ts.SyntaxKind.MinusToken || node.operator === ts.SyntaxKind.PlusToken)
+        return again(node.operand).map((v) => (typeof v === 'number' ? (node.operator === ts.SyntaxKind.MinusToken ? -v : v) : UNKNOWN));
     }
     if (ts.isArrayLiteralExpression(node)) {
       const lists: Value[][] = node.elements.map((element) => (ts.isSpreadElement(element) ? [UNKNOWN] : again(element)));
       return product(lists);
     }
     if (ts.isObjectLiteralExpression(node)) return [{ object: node, facts }];
-    if (ts.isConditionalExpression(node)) return [...again(node.whenTrue), ...again(node.whenFalse)].slice(0, MAX_VARIANTS);
+    if (ts.isConditionalExpression(node)) {
+      const conditions = again(node.condition);
+      const unknown = conditions.includes(UNKNOWN);
+      return [...(unknown || conditions.some(Boolean) ? again(node.whenTrue) : []),
+        ...(unknown || conditions.some(value => !value) ? again(node.whenFalse) : [])].slice(0, MAX_VARIANTS);
+    }
     if (ts.isBinaryExpression(node)) return this.binary(node, again);
-    if (ts.isIdentifier(node)) return this.identifier(node.text, facts, depth, next);
+    if (ts.isIdentifier(node)) return bindings?.get(node.text) ?? this.identifier(node.text, facts, depth, next, bindings);
     if (ts.isPropertyAccessExpression(node)) return this.member(again(node.expression), node.name.text, depth, next);
     if (ts.isElementAccessExpression(node)) {
       const keys = again(node.argumentExpression);
       const objects = again(node.expression);
       if (keys.every((k) => typeof k === 'string' || typeof k === 'number')) return keys.flatMap((k) => this.member(objects, String(k), depth, next));
-      return objects.flatMap((o) => (isObjectRef(o) ? this.allMembers(o, depth, next) : [UNKNOWN]));
+      return objects.flatMap((o) => isObjectRef(o) ? this.allMembers(o, depth, next) : Array.isArray(o) ? o : [UNKNOWN]);
     }
     return [UNKNOWN];
+  }
+
+  /** Share truth assignments across a complete surface. Opaque predicates are
+   * only used to choose authored branches; no application expression executes.
+   * Const aliases resolve to the same scoped predicate, including direct reuse. */
+  booleanBindings(expressions: readonly ts.Expression[], facts: FileFacts,
+      bindings?: ReadonlyMap<string, Value[]>): Map<string, Value[]>[] | null | undefined {
+    const leaves = new Set<string>();
+    const controls = new Set<ts.Node>();
+    const visited = new Set<ts.Node>();
+    const condition = (expression: ts.Expression, depth = 0): void => {
+      if (depth > MAX_DEPTH) { leaves.add(predicateKey(expression, facts)); return; }
+      const node = unwrap(expression);
+      if (controls.has(node)) return;
+      controls.add(node);
+      const values = this.evaluate(node, facts, 0, new Set(), bindings);
+      if (!values.includes(UNKNOWN) &&
+          (values.every(Boolean) || values.every(value => !value))) return;
+      if (ts.isIdentifier(node) && !bindings?.has(node.text)) {
+        const initializers = facts.consts.get(node.text);
+        if (initializers?.length === 1) { condition(initializers[0]!, depth + 1); return; }
+      }
+      if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
+        condition(node.operand, depth + 1); return;
+      }
+      if (ts.isBinaryExpression(node) &&
+          (node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken)) {
+        condition(node.left, depth + 1); condition(node.right, depth + 1); return;
+      }
+      if (ts.isConditionalExpression(node)) {
+        condition(node.condition, depth + 1);
+        condition(node.whenTrue, depth + 1); condition(node.whenFalse, depth + 1); return;
+      }
+      leaves.add(predicateKey(node, facts));
+    };
+    const visit = (expression: ts.Expression, depth = 0): void => {
+      if (depth > MAX_DEPTH) return;
+      const node = unwrap(expression);
+      if (visited.has(node)) return;
+      visited.add(node);
+      if (ts.isIdentifier(node)) {
+        const initializers = facts.consts.get(node.text);
+        if (initializers?.length === 1 && !bindings?.has(node.text)) visit(initializers[0]!, depth + 1);
+        return;
+      }
+      if (ts.isConditionalExpression(node)) {
+        condition(node.condition);
+        visit(node.whenTrue, depth + 1); visit(node.whenFalse, depth + 1); return;
+      }
+      if (ts.isBinaryExpression(node) &&
+          (node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken)) {
+        condition(node.left); visit(node.right, depth + 1); return;
+      }
+      if (ts.isFunctionLike(node)) return;
+      ts.forEachChild(node, child => {
+        if (ts.isExpression(child)) visit(child, depth + 1);
+        else if (ts.isPropertyAssignment(child)) visit(child.initializer, depth + 1);
+        else if (ts.isShorthandPropertyAssignment(child)) visit(child.name, depth + 1);
+        else if (ts.isTemplateSpan(child)) visit(child.expression, depth + 1);
+      });
+    };
+    for (const expression of expressions) visit(expression);
+    if (!leaves.size) return undefined;
+    // Check the whole dimension count before allocating even the first product.
+    if (leaves.size > Math.floor(Math.log2(MAX_VARIANTS))) return null;
+    let environments = [new Map(bindings)];
+    for (const key of leaves) {
+      environments = environments.flatMap(environment => [false, true].map(value => {
+        const branch = new Map(environment);
+        branch.set(BOOLEAN_ENVIRONMENT, [true]);
+        branch.set(key, [value]);
+        return branch;
+      }));
+    }
+    return environments;
+  }
+
+  private correlated(node: ts.Expression, facts: FileFacts, depth: number, seen: Set<ts.Node>,
+      bindings?: ReadonlyMap<string, Value[]>): Map<string, Value[]>[] | null | undefined {
+    const references = new Map<string, { count: number; names: Set<string> }>();
+    const origin = (name: string, visited = new Set<string>()): string => {
+      if (visited.has(name)) return name;
+      visited.add(name);
+      const init = facts.consts.get(name);
+      return init?.length === 1 && ts.isIdentifier(unwrap(init[0]!))
+        ? origin((unwrap(init[0]!) as ts.Identifier).text, visited) : name;
+    };
+    const visit = (child: ts.Node): void => {
+      if (ts.isIdentifier(child) && (facts.consts.has(child.text) || bindings?.has(child.text)) &&
+          !(ts.isPropertyAccessExpression(child.parent) && child.parent.name === child) &&
+          !(ts.isPropertyAssignment(child.parent) && child.parent.name === child)) {
+        const key = origin(child.text);
+        const reference = references.get(key) ?? { count: 0, names: new Set<string>() };
+        reference.count++; reference.names.add(child.text); references.set(key, reference);
+      }
+      ts.forEachChild(child, visit);
+    };
+    visit(node);
+    let environments: Map<string, Value[]>[] | undefined;
+    for (const [name, reference] of references) {
+      if (reference.count < 2) continue;
+      const values = bindings?.get(name) ?? this.identifier(name, facts, depth + 1, seen, bindings);
+      if (values.length < 2 || values.some(hasUnknown)) continue;
+      environments ??= [new Map(bindings)];
+      if (environments.length * values.length > MAX_VARIANTS) return null;
+      environments = environments.flatMap(environment => values.map(value => {
+        const branch = new Map(environment);
+        branch.set(name, [value]);
+        for (const alias of reference.names) branch.set(alias, [value]);
+        return branch;
+      }));
+    }
+    return environments;
   }
 
   private binary(node: ts.BinaryExpression, again: (e: ts.Expression) => Value[]): Value[] {
@@ -489,7 +636,14 @@ class Evaluator {
         ? [...retained, ...again(node.right)].slice(0, MAX_VARIANTS)
         : retained;
     }
-    if (op === ts.SyntaxKind.AmpersandAmpersandToken) return again(node.right);
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+      const left = again(node.left);
+      return [...left.filter(value => value === UNKNOWN || !value),
+        ...(left.some(value => value === UNKNOWN || Boolean(value)) ? again(node.right) : [])].slice(0, MAX_VARIANTS);
+    }
+    if (op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.ExclamationEqualsEqualsToken)
+      return product([again(node.left), again(node.right)]).map(([a, b]) => a === UNKNOWN || b === UNKNOWN ? UNKNOWN :
+        op === ts.SyntaxKind.EqualsEqualsEqualsToken ? a === b : a !== b);
     const math: Partial<Record<ts.SyntaxKind, (a: number, b: number) => number>> = {
       [ts.SyntaxKind.PlusToken]: (a, b) => a + b,
       [ts.SyntaxKind.MinusToken]: (a, b) => a - b,
@@ -505,9 +659,9 @@ class Evaluator {
     });
   }
 
-  private identifier(name: string, facts: FileFacts, depth: number, seen: Set<ts.Node>): Value[] {
+  private identifier(name: string, facts: FileFacts, depth: number, seen: Set<ts.Node>, bindings?: ReadonlyMap<string, Value[]>): Value[] {
     const local = facts.consts.get(name);
-    if (local) return local.flatMap((init) => this.evaluate(init, facts, depth + 1, seen)).slice(0, MAX_VARIANTS);
+    if (local) return local.flatMap((init) => this.evaluate(init, facts, depth + 1, seen, bindings)).slice(0, MAX_VARIANTS);
     const imported = facts.imports.get(name);
     if (imported) {
       const target = this.exportedConst(facts.file, imported.specifier, imported.name, 0);
@@ -533,6 +687,7 @@ class Evaluator {
 
   private member(objects: Value[], name: string, depth: number, seen: Set<ts.Node>): Value[] {
     return objects.flatMap((object) => {
+      if (Array.isArray(object)) return /^\d+$/.test(name) && Number(name) < object.length ? [object[Number(name)]!] : [UNKNOWN];
       if (!isObjectRef(object)) return [UNKNOWN];
       const property = object.object.properties.find((p) => p.name && propName(p.name) === name);
       if (property && ts.isPropertyAssignment(property)) return this.evaluate(property.initializer, object.facts, depth + 1, seen);
@@ -578,11 +733,85 @@ interface Target {
   readonly direct: boolean;
 }
 
-export type PresetCandidate = Readonly<{ tiers: readonly string[]; props: Record<string, unknown> }>;
+export type PresetCandidate = Readonly<{ tiers: readonly string[]; props: Record<string, unknown>; complete?: boolean;
+  broadcastAll?: true; broadcastOwner?: string;
+  surface?: Readonly<{ preset: Record<string, unknown>; owner: string; target: 'root' | 'field'; nativeOnly: readonly string[] }> }>;
 
 function collectPresetCandidates(files: readonly FileFacts[], evaluate: (usage: Usage) => Value[],
     accept: (candidate: PresetCandidate) => void) {
   const native = new Set<string>(PRESET_STATES);
+  const presetObjects = new Set<ts.Node>();
+  const instanceObjects = new Set<ts.Node>();
+  const presetStates = new Set<ts.Node>();
+  const instanceStates = new Set<ts.Node>();
+  const markStates = (values: Value[], destination: Set<ts.Node>): void => {
+    for (const value of values) if (isObjectRef(value) && !destination.has(value.object)) {
+      destination.add(value.object);
+      for (const property of value.object.properties) if (ts.isSpreadAssignment(property))
+        markStates(evaluate({ tag: null, prop: '', expr: property.expression, facts: value.facts }), destination);
+    }
+  };
+  const mark = (values: Value[], destination: Set<ts.Node>): void => {
+    for (const value of values) if (isObjectRef(value) && !destination.has(value.object)) {
+      destination.add(value.object);
+      for (const property of value.object.properties) if (ts.isSpreadAssignment(property))
+        mark(evaluate({ tag: null, prop: '', expr: property.expression, facts: value.facts }), destination);
+      else if (ts.isPropertyAssignment(property) && propName(property.name) === 'states')
+        markStates(evaluate({ tag: null, prop: '', expr: property.initializer, facts: value.facts }),
+          destination === presetObjects ? presetStates : instanceStates);
+    }
+  };
+  for (const facts of files) {
+    for (const usage of facts.usages) if (usage.prop === 'preset') mark(evaluate(usage), presetObjects);
+    else if (usage.prop === 'states' && usage.tag) markStates(evaluate(usage), instanceStates);
+    const visit = (node: ts.Node): void => {
+      if (ts.isJsxSpreadAttribute(node))
+        mark(evaluate({ tag: null, prop: '', expr: node.expression, facts }), instanceObjects);
+      ts.forEachChild(node, visit);
+    };
+    visit(facts.sf);
+  }
+  const namedPreset = (node: ts.Node): boolean => {
+    let current: ts.Node | undefined = node;
+    while (current) {
+      if (presetObjects.has(current)) return true;
+      if (ts.isSatisfiesExpression(current) && /Preset(?:Map|s)?\b/.test(current.type.getText())) return true;
+      if (ts.isVariableDeclaration(current) && ts.isIdentifier(current.name) && /(?:^presets$|Presets$|PRESETS$)/.test(current.name.text)) return true;
+      if (ts.isFunctionLike(current)) break;
+      current = current.parent;
+    }
+    return false;
+  };
+  const tiersFor = (node: ts.Node): readonly string[] => {
+    let current: ts.Node | undefined = node;
+    let state: string | undefined;
+    let explicit = ts.isJsxAttributes(node);
+    let defaults = false;
+    let roleState = false;
+    while (current) {
+      if (instanceObjects.has(current)) explicit = true;
+      if (presetStates.has(current)) roleState = true;
+      if (instanceStates.has(current)) explicit = true;
+      if (ts.isPropertyAssignment(current)) {
+        const name = propName(current.name);
+        if (name === 'defaults') defaults = true;
+        if (ts.isObjectLiteralExpression(current.parent)) {
+          const container = current.parent.parent;
+          if ((ts.isPropertyAssignment(container) && propName(container.name) === 'states') ||
+              (ts.isJsxExpression(container) && ts.isJsxAttribute(container.parent) && propName(container.parent.name) === 'states') ||
+              presetStates.has(current.parent) || instanceStates.has(current.parent))
+            state = name;
+        }
+      }
+      if (ts.isFunctionLike(current)) break;
+      current = current.parent;
+    }
+    if (state && !native.has(state)) return ['base'];
+    const role = namedPreset(node) || defaults || roleState;
+    const base = state ?? 'base';
+    const instance = state ? 'explicit_' + state : 'explicit';
+    return role ? explicit ? [base, instance] : [base] : [instance];
+  };
   for (const facts of files) {
     const groups = new Map<ts.Node, Record<string, unknown>>();
     for (const usage of facts.usages) {
@@ -596,20 +825,40 @@ function collectPresetCandidates(files: readonly FileFacts[], evaluate: (usage: 
           : ts.isJsxAttribute(parent) ? parent.parent : undefined;
       if (!owner) continue;
       const values = evaluate(usage);
+      // A finite conditional is ready source data too. Keep alternatives as
+      // independent vectors rather than inventing a correlated whole group.
+      if (values.length > 1) for (const value of values) {
+        const tiers = tiersFor(owner);
+        if (value !== undefined && !hasUnknown(value)) accept({ tiers, props: { [usage.prop]: value } });
+      }
       // The extractor is not a TS executor. Only a single known value enters a
-      // group; unresolved/conditional variants are safe at runtime via fallback.
+      // group; finite alternatives above remain independent ready vectors.
       if (values.length !== 1 || values[0] === undefined || hasUnknown(values[0])) continue;
       const group = groups.get(owner) ?? Object.create(null) as Record<string, unknown>;
       group[usage.prop] = values[0];
       groups.set(owner, group);
     }
+    // Attach native states to their authored preset object so one role class
+    // can carry the complete program. Individual state candidates remain
+    // useful when only one property is explicitly replaced.
+    for (const [node, props] of [...groups]) {
+      const owner = node.parent;
+      if (!owner || !ts.isPropertyAssignment(owner) || !native.has(propName(owner.name) ?? '')) continue;
+      const stateObject = owner.parent;
+      const statesProperty = stateObject.parent;
+      if (!ts.isObjectLiteralExpression(stateObject) || !statesProperty ||
+          !ts.isPropertyAssignment(statesProperty) || propName(statesProperty.name) !== 'states' ||
+          !ts.isObjectLiteralExpression(statesProperty.parent)) continue;
+      const presetNode = statesProperty.parent;
+      const preset = groups.get(presetNode) ?? Object.create(null) as Record<string, unknown>;
+      const states = (preset.states ?? {}) as Record<string, unknown>;
+      states[propName(owner.name)!] = props;
+      preset.states = states;
+      groups.set(presetNode, preset);
+    }
     for (const [node, props] of groups) {
-      let owner = node.parent;
-      while (owner && (ts.isAsExpression(owner) || ts.isSatisfiesExpression(owner) || ts.isParenthesizedExpression(owner)))
-        owner = owner.parent;
-      const state = owner && ts.isPropertyAssignment(owner) ? propName(owner.name) : undefined;
-      const tiers = state && native.has(state) ? [state, 'explicit_' + state] : ['base', 'explicit'];
-      accept({ tiers, props });
+      const tiers = tiersFor(node);
+      accept({ tiers, props, complete: namedPreset(node) });
     }
   }
 }
@@ -631,8 +880,10 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
 
   const byFile = new Map(files.map((facts) => [facts.file.replace(/\\/g, '/'), facts]));
   const componentNames = new Map<string, FileFacts[]>();
+  const functionNames = new Map<string, FileFacts[]>();
   for (const facts of files) {
-    for (const name of facts.components.keys()) componentNames.set(name, [...(componentNames.get(name) ?? []), facts]);
+    for (const name of facts.componentFunctions.keys()) componentNames.set(name, [...(componentNames.get(name) ?? []), facts]);
+    for (const name of facts.functions.keys()) functionNames.set(name, [...(functionNames.get(name) ?? []), facts]);
   }
   const moduleFacts = (facts: FileFacts, specifier: string): FileFacts | undefined => {
     const resolved = options.resolveModule?.(facts.file, specifier);
@@ -652,7 +903,7 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
     if (seen.has(key)) return undefined;
     const next = new Set(seen).add(key);
     const local = facts.exports.get(name) ?? name;
-    if (facts.components.has(local)) return { facts, name: local };
+    if (facts.componentFunctions.has(local)) return { facts, name: local };
     const imported = facts.imports.get(local);
     if (imported) {
       const target = moduleFacts(facts, imported.specifier);
@@ -672,6 +923,260 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
     }
     return undefined;
   };
+
+  if (collectPreset) {
+    type SurfaceData = Record<string, unknown>;
+    const mergeChoices = (left: SurfaceData[], name: string, values: unknown[]) =>
+      left.length * values.length > MAX_VARIANTS ? left.map(props => ({ ...props, [name]: UNKNOWN })) :
+        left.flatMap(props => values.map(value => ({ ...props, [name]: value })));
+    const materialize = (value: Value, bindings?: ReadonlyMap<string, Value[]>, depth = 0): unknown[] => {
+      if (depth > MAX_DEPTH) return [UNKNOWN];
+      if (Array.isArray(value)) {
+        let choices: unknown[][] = [[]];
+        for (const item of value) {
+          const values = materialize(item, bindings, depth + 1);
+          if (choices.length * values.length > MAX_VARIANTS) return [UNKNOWN];
+          choices = choices.flatMap(items => values.map(entry => [...items, entry]));
+        }
+        return choices;
+      }
+      if (!isObjectRef(value)) return [value];
+      let choices: SurfaceData[] = [{}];
+      for (const property of value.object.properties) {
+        if (ts.isSpreadAssignment(property)) {
+          const spreads = evaluator.evaluate(property.expression, value.facts, 0, new Set(), bindings)
+            .flatMap(entry => materialize(entry, bindings, depth + 1)).filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry));
+          if (!spreads.length) return [UNKNOWN];
+          if (choices.length * spreads.length > MAX_VARIANTS) return [UNKNOWN];
+          choices = choices.flatMap(props => spreads.map(spread => ({ ...props, ...spread as SurfaceData })));
+        } else if (ts.isPropertyAssignment(property) || ts.isShorthandPropertyAssignment(property)) {
+          const name = propName(property.name);
+          if (!name) return [UNKNOWN];
+          const expr = ts.isPropertyAssignment(property) ? property.initializer : property.name;
+          const values = evaluator.evaluate(expr, value.facts, 0, new Set(), bindings)
+            .flatMap(entry => materialize(entry, bindings, depth + 1));
+          choices = mergeChoices(choices, name, values);
+        }
+      }
+      return choices;
+    };
+    type NativeContract = { target: 'root' | 'field'; nativeOnly: string[]; defaults: SurfaceData };
+    const functionAt = (facts: FileFacts, name: string, seen = new Set<string>()): { facts: FileFacts; fn: ts.FunctionLikeDeclaration } | undefined => {
+      const key = facts.file + '\0' + name;
+      if (seen.has(key)) return;
+      const next = new Set(seen).add(key);
+      const local = facts.exports.get(name) ?? name;
+      const fn = facts.functions.get(local);
+      if (fn) return { facts, fn };
+      const imported = facts.imports.get(local);
+      if (imported) {
+        const target = moduleFacts(facts, imported.specifier);
+        if (target) return functionAt(target, imported.name, next);
+        const candidates = functionNames.get(imported.name);
+        if (candidates?.length === 1) return functionAt(candidates[0]!, imported.name, next);
+      }
+      for (const reexport of facts.reexports) {
+        const exported = reexport.names ? reexport.names.get(name) : name;
+        const target = exported ? moduleFacts(facts, reexport.specifier) : undefined;
+        const found = target && exported ? functionAt(target, exported, next) : undefined;
+        if (found) return found;
+      }
+      return;
+    };
+    const contracts = new Map<ts.FunctionLikeDeclaration, NativeContract | null>();
+    const nativeContract = (facts: FileFacts, fn: ts.FunctionLikeDeclaration, depth = 0): NativeContract | undefined => {
+      const cached = contracts.get(fn);
+      if (cached !== undefined) return cached ?? undefined;
+      if (depth > MAX_DEPTH || !fn.body || !fn.parameters[0] || !ts.isIdentifier(fn.parameters[0].name)) return;
+      contracts.set(fn, null);
+      const parameter = fn.parameters[0].name.text;
+      let contract: NativeContract | undefined;
+      const visit = (node: ts.Node): void => {
+        if (contract || (node !== fn.body && ts.isFunctionLike(node))) return;
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.arguments[0] &&
+            ts.isIdentifier(unwrap(node.arguments[0])) && (unwrap(node.arguments[0]) as ts.Identifier).text === parameter) {
+          const imported = facts.imports.get(node.expression.text);
+          if ((imported?.name ?? node.expression.text) === 'resolvePresetProps') {
+            const options = node.arguments[1] ? evaluator.evaluate(node.arguments[1], facts).flatMap(value => materialize(value)) : [{}];
+            if (options.length !== 1 || !options[0] || typeof options[0] !== 'object' || Array.isArray(options[0])) return;
+            const option = options[0] as SurfaceData;
+            const defaults = option.defaults;
+            if (defaults !== undefined && (!defaults || typeof defaults !== 'object' || Array.isArray(defaults))) return;
+            const omitted = option.nativeOnly;
+            if (omitted !== undefined && (!Array.isArray(omitted) || !omitted.every(value => typeof value === 'string'))) return;
+            contract = { target: option.target === 'field' ? 'field' : 'root', nativeOnly: (omitted ?? []) as string[], defaults: (defaults ?? {}) as SurfaceData };
+            return;
+          }
+          const target = functionAt(facts, node.expression.text);
+          if (target) contract = nativeContract(target.facts, target.fn, depth + 1);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(fn.body);
+      if (contract) contracts.set(fn, contract);
+      return contract;
+    };
+    const attributes = (node: ts.JsxOpeningLikeElement, facts: FileFacts, bindings?: ReadonlyMap<string, Value[]>, rest?: SurfaceData,
+        correlated = true): SurfaceData[] => {
+      if (correlated) {
+        const expressions = node.attributes.properties.flatMap(attribute => {
+          if (ts.isJsxSpreadAttribute(attribute)) return [];
+          const name = propName(attribute.name);
+          if (!name || (!isPresetVisualProperty(name) && name !== 'preset' && name !== 'states')) return [];
+          const init = attribute.initializer;
+          return init && ts.isJsxExpression(init) && init.expression ? [init.expression] : [];
+        });
+        const environments = evaluator.booleanBindings(expressions, facts, bindings);
+        if (environments === null) return [];
+        if (environments) {
+          const surfaces: SurfaceData[] = [];
+          for (const environment of environments) {
+            const choices = attributes(node, facts, environment, rest, false);
+            if (surfaces.length + choices.length > MAX_VARIANTS) return [];
+            surfaces.push(...choices);
+          }
+          return surfaces;
+        }
+      }
+      let choices: SurfaceData[] = [{}];
+      let finiteDimensions = 0;
+      for (const attribute of node.attributes.properties) {
+        if (ts.isJsxSpreadAttribute(attribute)) {
+          if (rest && ts.isIdentifier(attribute.expression) && bindings?.has(attribute.expression.text)) {
+            choices = choices.map(props => ({ ...props, ...rest }));
+          } else {
+            const spreads = evaluator.evaluate(attribute.expression, facts, 0, new Set(), bindings)
+              .flatMap(value => materialize(value, bindings)).filter(value => value && typeof value === 'object' && !Array.isArray(value));
+            if (spreads.length && choices.length * spreads.length <= MAX_VARIANTS)
+              choices = choices.flatMap(props => spreads.map(spread => ({ ...props, ...spread as SurfaceData })));
+          }
+          continue;
+        }
+        const name = propName(attribute.name);
+        if (!name || (!isPresetVisualProperty(name) && name !== 'states' && name !== 'preset')) continue;
+        const init = attribute.initializer;
+        const expr = init && ts.isJsxExpression(init) ? init.expression : init && ts.isStringLiteral(init) ? init : undefined;
+        const values = expr ? evaluator.evaluate(expr, facts, 0, new Set(), bindings).flatMap(value => materialize(value, bindings)) : [true];
+        if (values.length > 1) finiteDimensions++;
+        // Preserve one finite binding family; correlated multi-condition
+        // surfaces are handled separately rather than inventing products.
+        choices = mergeChoices(choices, name, finiteDimensions > 1 ? [UNKNOWN] : values);
+      }
+      return choices;
+    };
+    const specialize = (facts: FileFacts, tag: string, props: SurfaceData, owner: string, depth = 0): void => {
+      if (depth > MAX_DEPTH) return;
+      const resolved = component(facts, tag);
+      const fn = resolved?.facts.componentFunctions.get(resolved.name);
+      if (!resolved || !fn?.body) return;
+      const native = nativeContract(resolved.facts, fn);
+      if (native) {
+        const { preset, ...instance } = props;
+        if (preset !== undefined && (!preset || typeof preset !== 'object' || Array.isArray(preset))) return;
+        collectPreset({ tiers: ['explicit'], props: instance, surface: {
+          preset: { ...native.defaults, ...(preset ?? {}) as SurfaceData }, owner, target: native.target, nativeOnly: native.nativeOnly,
+        } });
+        return;
+      }
+      const first = fn.parameters[0];
+      if (!first || !ts.isObjectBindingPattern(first.name)) return;
+      const bindings = new Map<string, Value[]>();
+      const rest = { ...props };
+      for (const element of first.name.elements) {
+        if (!ts.isIdentifier(element.name)) return;
+        if (element.dotDotDotToken) { bindings.set(element.name.text, [UNKNOWN]); continue; }
+        const name = element.propertyName ? propName(element.propertyName) : element.name.text;
+        if (!name) return;
+        const value = props[name];
+        if (value === UNKNOWN && (isPresetVisualProperty(name) || name === 'preset')) return;
+        bindings.set(element.name.text, value === undefined && element.initializer
+          ? evaluator.evaluate(element.initializer, resolved.facts) : [value as Value]);
+        delete rest[name];
+      }
+      const roots: ts.JsxOpeningLikeElement[] = [];
+      const visit = (node: ts.Node): void => {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+          if (node.attributes.properties.some(attribute => ts.isJsxAttribute(attribute) && propName(attribute.name) === 'preset')) roots.push(node);
+          return;
+        }
+        if (node !== fn.body && ts.isFunctionLike(node)) return;
+        ts.forEachChild(node, visit);
+      };
+      visit(fn.body);
+      if (roots.length !== 1) return;
+      for (const surface of attributes(roots[0]!, resolved.facts, bindings, rest)) {
+        const preset = surface.preset;
+        if (preset !== undefined && (!preset || typeof preset !== 'object' || Array.isArray(preset))) continue;
+        delete surface.preset;
+        specialize(resolved.facts, tagName(roots[0]!), { ...surface, preset }, owner, depth + 1);
+      }
+    };
+    const forwardingObjects = new Map<ts.FunctionLikeDeclaration, Set<string>>();
+    const hasPresetRoot = (fn: ts.FunctionLikeDeclaration): boolean => {
+      let found = false;
+      const visit = (node: ts.Node): void => {
+        if (found || (node !== fn.body && ts.isFunctionLike(node))) return;
+        if (ts.isJsxAttribute(node) && propName(node.name) === 'preset') found = true;
+        else ts.forEachChild(node, visit);
+      };
+      if (fn.body) visit(fn.body);
+      return found;
+    };
+    const isForwarded = (expression: ts.Expression): boolean => {
+      const value = unwrap(expression);
+      if (!ts.isIdentifier(value)) return false;
+      let scope: ts.Node | undefined = expression.parent;
+      while (scope && !ts.isFunctionLike(scope)) scope = scope.parent;
+      if (!scope || !ts.isFunctionLike(scope)) return false;
+      const fn = scope as ts.FunctionLikeDeclaration;
+      let objects = forwardingObjects.get(fn);
+      if (!objects) {
+        objects = new Set<string>();
+        const first = fn.parameters[0]?.name;
+        if (first && ts.isIdentifier(first)) objects.add(first.text);
+        if (first && ts.isObjectBindingPattern(first)) for (const item of first.elements)
+          if (item.dotDotDotToken && ts.isIdentifier(item.name)) objects.add(item.name.text);
+        const scan = (node: ts.Node): void => {
+          if (node !== fn.body && ts.isFunctionLike(node)) return;
+          if (ts.isVariableDeclaration(node) && node.initializer) {
+            const initial = unwrap(node.initializer);
+            if (ts.isIdentifier(initial) && objects!.has(initial.text)) {
+              if (ts.isIdentifier(node.name)) objects!.add(node.name.text);
+              else if (ts.isObjectBindingPattern(node.name)) for (const item of node.name.elements)
+                if (item.dotDotDotToken && ts.isIdentifier(item.name)) objects!.add(item.name.text);
+            }
+          }
+          ts.forEachChild(node, scan);
+        };
+        if (fn.body) scan(fn.body);
+        forwardingObjects.set(fn, objects);
+      }
+      return objects.has(value.text);
+    };
+    for (const facts of files) {
+      const visit = (node: ts.Node): void => {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+          const tag = tagName(node);
+          if (/^[A-Z]/.test(tag)) {
+            const { line } = facts.sf.getLineAndCharacterOfPosition(node.getStart());
+            const implementation = options.implementationRoot?.replaceAll('\\', '/');
+            if ((!implementation || !facts.file.replaceAll('\\', '/').startsWith(implementation + '/')) &&
+                node.attributes.properties.some(attribute => ts.isJsxSpreadAttribute(attribute) &&
+                  !isForwarded(attribute.expression) && evaluator.evaluate(attribute.expression, facts).includes(UNKNOWN))) {
+              const resolved = component(facts, tag);
+              const fn = resolved?.facts.componentFunctions.get(resolved.name);
+              if (resolved && fn && (nativeContract(resolved.facts, fn) || hasPresetRoot(fn)))
+                collectPreset({ tiers: ['base', 'explicit'], props: {}, broadcastAll: true,
+                  broadcastOwner: `${facts.file}:${line + 1}:${tag}` });
+            }
+            for (const props of attributes(node, facts)) specialize(facts, tag, props, `${facts.file}:${line + 1}:${tag}`);
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(facts.sf);
+    }
+  }
 
   const memo = new Map<string, Target[]>();
   const targetsOf = (facts: FileFacts, tag: string | null, prop: string, depth = 0): Target[] => {

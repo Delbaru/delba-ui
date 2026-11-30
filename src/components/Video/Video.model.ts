@@ -151,7 +151,7 @@ export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
             className: cx(
                 styles.Video,
                 element.className,
-                ...boxLayout(classes, { ...box, w: rootW ?? box.w, h: rootH ?? box.h }),
+                ...boxLayout(classes, { w: rootW, h: rootH, hide: box.hide }),
                 className,
             ),
             style: element.style,

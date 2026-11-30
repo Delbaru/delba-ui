@@ -35,23 +35,27 @@
     color: var(--error);
   }
 
-  .Clamp {
+  %ClampBase {
     display: -webkit-box;
     overflow: hidden;
     text-overflow: ellipsis;
     -webkit-box-orient: vertical;
     overflow-wrap: anywhere;
     word-break: break-word;
+  }
+
+  .Clamp {
+    @extend %ClampBase;
     line-clamp: var(--text-rows-d, 1);
     -webkit-line-clamp: var(--text-rows-d, 1);
   }
 
-  // Common authored clamp lengths use one class, not three inline variables.
+  // Common authored lengths own direct CSS; responsive measurements keep Clamp.
   @for $rows from 1 through 8 {
     .#{'Clamp_' + $rows} {
-      --text-rows-d: #{$rows};
-      --text-rows-m: #{$rows};
-      --text-rows-t: #{$rows};
+      @extend %ClampBase;
+      line-clamp: #{$rows};
+      -webkit-line-clamp: #{$rows};
     }
   }
 

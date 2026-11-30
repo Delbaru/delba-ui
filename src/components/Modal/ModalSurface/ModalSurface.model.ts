@@ -14,6 +14,7 @@ import {
 } from 'react';
 import {
     boxLayout,
+    visibilityClasses,
     createLayoutClasses,
     cx,
     MOTION_END_BUFFER_MS,
@@ -253,7 +254,6 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
         animate,
         alignItems,
         justifyContent,
-        color,
         'aria-label': ariaLabel,
         'aria-labelledby': ariaLabelledby,
         'data-point-events': dataPointEvents,
@@ -276,7 +276,7 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
         ml: rootMl,
         grow,
     });
-    const panel = boxLayout(c, panelBox);
+    const panel = visibilityClasses(c, panelBox.hide);
     const panelRef = useRef<HTMLDivElement>(null);
     const overlayPressed = useRef(false);
     const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -400,7 +400,6 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
                 overflowVisible && styles.overflowVisible,
                 ...c.value('preset', layout),
                 ...panel,
-                ...c.value('color', color),
                 className,
             ),
             style: { ...panelStyle, ...(drag ? { translate: `${offset.x}px ${offset.y}px` } : {}) },

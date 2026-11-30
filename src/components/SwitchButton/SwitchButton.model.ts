@@ -7,7 +7,7 @@ import {
     cx,
     createLayoutClasses,
     stateProps,
-    boxLayout,
+    visibilityClasses,
     splitBoxLayout,
     splitRootDomProps,
     type WithRef,
@@ -18,7 +18,7 @@ import { switchButtonDefaults } from './SwitchButton.config';
 import type { SwitchButtonProps } from './SwitchButton.types';
 import styles from './SwitchButton.module.scss';
 
-const classes = createLayoutClasses(styles);
+const classes = createLayoutClasses();
 
 export function useSwitchButton(input: WithRef<SwitchButtonProps, HTMLInputElement>) {
     const {
@@ -86,7 +86,7 @@ export function useSwitchButton(input: WithRef<SwitchButtonProps, HTMLInputEleme
             className: cx(
                 styles.SwitchButton,
                 element.className,
-                ...boxLayout(classes, box),
+                ...visibilityClasses(classes, box.hide),
                 className,
             ),
             style: element.style,

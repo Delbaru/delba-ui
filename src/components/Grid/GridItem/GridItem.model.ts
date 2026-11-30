@@ -1,7 +1,7 @@
 'use client';
 
 import { resolvePresetProps } from '../../../core/Preset';
-import { boxLayout, createLayoutClasses, cx, splitBoxLayout, type WithRef } from '#core';
+import { visibilityClasses, createLayoutClasses, cx, splitBoxLayout, type WithRef } from '#core';
 import { useElement } from '#core/Element';
 import type { GridItemProps } from './GridItem.types';
 import styles from './GridItem.module.scss';
@@ -15,12 +15,12 @@ export function useGridItem(input: WithRef<GridItemProps, HTMLDivElement>) {
         className = '',
         style,
         area,
-        colSpan,
-        rowSpan,
-        colStart,
-        colEnd,
-        rowStart,
-        rowEnd,
+        colSpan: _colSpan,
+        rowSpan: _rowSpan,
+        colStart: _colStart,
+        colEnd: _colEnd,
+        rowStart: _rowStart,
+        rowEnd: _rowEnd,
         perspective3d,
         parallax,
         animate,
@@ -42,15 +42,7 @@ export function useGridItem(input: WithRef<GridItemProps, HTMLDivElement>) {
             className: cx(
                 (justifyContent !== undefined || alignItems !== undefined) && styles.GridItem,
                 element.className,
-                ...c.value('colSpan', colSpan),
-                ...c.value('rowSpan', rowSpan),
-                ...c.value('colStart', colStart),
-                ...c.value('colEnd', colEnd),
-                ...c.value('rowStart', rowStart),
-                ...c.value('rowEnd', rowEnd),
-                ...boxLayout(c, box),
-                ...c.value('justify', justifyContent),
-                ...c.value('align', alignItems),
+                ...visibilityClasses(c, box.hide),
                 className,
             ),
             style: element.style,

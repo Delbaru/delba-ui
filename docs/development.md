@@ -221,7 +221,10 @@ OS DTooltip.lifecycle и реальная композиция Workday DMenu/DTo
 Браузер: hover настоящим курсором, открытие Chat/Workday и отсутствие Tooltip;
 Escape сохраняет возврат focus. Рефакторинг Preset Engine для этого не нужен.
 
-## Приёмка компактного Preset (30.11.2026)
+## История приёмки промежуточного Preset (30.11.2026)
+
+Ниже описан заменённый fragment engine с бюджетом 64 slots. Эти ограничения
+не задают контракт текущего CSS-first compiler; его механизм описан ниже.
 
 Пакет создаётся поверх `7c19ed58314fec269543cc5116b567473b2a3d72` отдельно от
 активного UX WIP Codex. Сборка/наблюдатель существующего Frontend Generator
@@ -289,3 +292,75 @@ Non-client App page может импортировать точный публ�
 src/module.ts владеет test actions и может загружать только tests/metadata.
 Не расширять эти исключения на client pages, private Resource и fixtures.
 Проверка: boundary tests 5/5 и полный архитектурный AST-step без ошибок.
+
+### Проверенный урок CSS-first paint — 30.11.2026
+
+После переноса бокса у настоящего SVG Icon оставался inline color из
+`iconStyles.resolve`; у LexicalTextareaField цвет повторно передавался через
+`style={{color}}`. Причина — второй владелец того же оформления в финальном
+DOM, который не виден по одному удалению boxLayout. Убраны вычисляемые дубли;
+явный пользовательский style, frame/link, fill/stroke/rotation и отдельные
+каналы геометрии полей сохранены. Placeholder и feedback сохраняют свои цвета.
+
+Воспроизведение: `node --import tsx --import ./tools/check/unit-runtime.mjs --test
+tests/Styles/unit/native-ownership.test.ts` — 5/5; существующие Icon render
+tests — 7/7. Проверяется настоящий SVG с w/h=16, отсутствие inline у простого
+Icon, сохранение style.color и compiled color редактора. Img в этом наборе
+проверяется через настоящий useImg model/resource probe; Next renderer требует
+отдельной сборки и браузера.
+
+## CSS-first Preset compiler — 30.11.2026
+
+Существующий `tools/utilities` выпускает `Preset.generated.ts` и
+`_preset-generated.scss`: прямые CSS-декларации, конечные literal-планы и готовые
+программы ролей. Отдельного генератора, ручной регистрации и runtime cache нет.
+Источник определяет tier: preset/defaults и их spreads — base/native states,
+props экземпляра — explicit/explicit states; общий объект может иметь оба назначения.
+Неразрешимые значения сохраняют один канонический dynamic fallback.
+
+Prepared admission проверяет содержимое и полный набор визуальных ключей,
+а не identity объекта. Принятая программа не форматируется и не сортируется
+при render. Composition лениво восстанавливает текущие индексированные программы
+и объединяет свежие декларации по band/tier/property. Null не превращается
+в desktop fallback. Явный пользовательский style сохраняется.
+
+Статические программы используют global классы с namespace поколения;
+root/field и fallback markers также глобальные. Fallback marker и private
+CSS-переменная имеют общий schema token; composition декодирует его индекс.
+Цельные ROLE/SURFACE программы выводятся блоками упорядоченных деклараций,
+сгруппированными по target/tier/band. Их IDs удалены из прежних правил по
+свойствам; индивидуальные instance utilities сохраняют канонический порядок.
+SURFACE допускается только при точном покрытии всего итогового destination
+plan. ROLE должен покрывать целиком те base/native tiers, которые выводит;
+неполные сочетания с неизвестными shorthand остаются в canonical fallback.
+Один локальный `Version_<hash>` в реальном CSS Module подтверждает соответствие
+CSS и manifest; несовпадение оставляет декларации canonical fallback.
+Field-значения с `var(...)` вычисляются на корне через выборочные stylesheet-only
+tokens: это сохраняет семантику при переопределении токена внутри поля.
+Неизвестные значения и небезопасные CSS-wide keywords остаются динамическими.
+`PresetFragments.ts` удалён; второго resolver нет.
+
+Генератор специализирует фактические wrapper presets, defaults и порядок
+JSX props/spreads. Конечные обращения к массивам и шаблонные строки сохраняют
+связь повторённых bindings; связанные boolean-условия имеют общий truth graph.
+Проверка raw-доказательства предшествует регистрации CSS программы.
+Неподтверждённые и чрезмерные комбинации безопасно остаются динамическими.
+
+Проверка промежуточной compact-atomic версии: actual Next/Sass build и прямой
+TypeScript check прошли. На одинаковом production inventory общий CSS gzip
+196 842 → 195 514 Б, JavaScript gzip 903 805 → 901 762 Б; raw CSS +0,15%.
+Финальный каскад: 9 408 computed CSS сравнений, ноль расхождений и ошибок.
+Изолированный dynamic benchmark показал нестабильный рост времени; до
+выяснения причины это не доказательство принятой runtime-производительности.
+Владелец отклонил этот вариант: реальная ссылка Project сохраняла множество
+property-классов и повторяла динамическую рамку по breakpoint. Бюджеты
+изолированных примитивов не заменяют приёмку реальных D-ролей и потребителей.
+
+### Проверенный урок CSS Module version proof
+
+Дополнительный unit-parser для ICSS `:export` скрыл неподдерживаемый Turbopack
+синтаксис: Sass/unit checks проходили, actual Next build сообщил parsing warning.
+ICSS и специальный parser удалены; proof использует обычный локальный класс
+с непустым правилом, который не добавляется в DOM. Пять затронутых проверок
+Sass/prepared/stale CSS прошли. Исполняемая приёмка включает actual Next build
+и проверку нулевых inline у статического элемента: unit projection её не заменяет.

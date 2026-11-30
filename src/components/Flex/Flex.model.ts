@@ -4,6 +4,7 @@ import { resolvePresetProps } from '../../core/Preset';
 import { useRef } from 'react';
 import {
     boxLayout,
+    visibilityClasses,
     containerClass,
     createLayoutClasses,
     cx,
@@ -35,13 +36,13 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
         className,
         style,
         display,
-        gap,
-        rowGap,
-        columnGap,
-        dir,
-        justify,
-        align,
-        wrap,
+        gap: _gap,
+        rowGap: _rowGap,
+        columnGap: _columnGap,
+        dir: _dir,
+        justify: _justify,
+        align: _align,
+        wrap: _wrap,
         container,
         state,
         trackInteraction,
@@ -67,6 +68,11 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
     } = resolvePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const scroll = useScrollSurface(ui?.scroll);
+    // Computed scroll defaults keep their ordinary utility priority. Authored
+    // properties, including null bands, replace the entire corresponding default.
+    const scrollLayout = scroll?.layout && Object.fromEntries(
+        Object.entries(scroll.layout).filter(([key]) => !Object.hasOwn(box, key)),
+    );
     const collapseInput = ui?.collapse?.settings ?? collapse;
     const collapseOptions: CollapseOptions | undefined =
         typeof collapseInput === 'boolean' ? { open: collapseInput } : collapseInput;
@@ -93,15 +99,8 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
         className: cx(
             styles.Flex,
             containerClass(container),
-            ...boxLayout(c, { ...scroll?.layout, ...box }),
-            ...c.value('display', display),
-            ...c.value('gap', gap),
-            ...c.value('rowGap', rowGap),
-            ...c.value('columnGap', columnGap),
-            ...c.value('dir', dir),
-            ...c.value('justify', justify),
-            ...c.value('align', align),
-            ...c.value('wrap', wrap),
+            ...(scrollLayout ? boxLayout(c, scrollLayout) : []),
+            ...visibilityClasses(c, box.hide),
             scrollFadeClass(fade === true ? 'y' : fade),
             scroll?.className,
             contentMotion.className,

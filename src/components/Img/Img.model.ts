@@ -81,9 +81,9 @@ export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
         className: cx(
             styles.Img,
             ...boxLayout(classes, {
-                ...box,
-                w: rootW ?? box.w,
-                h: rootH ?? box.h,
+                w: rootW,
+                h: rootH,
+                hide: box.hide,
             }),
             className,
         ),

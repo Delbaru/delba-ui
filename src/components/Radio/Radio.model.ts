@@ -7,7 +7,7 @@ import {
     cx,
     createLayoutClasses,
     stateProps,
-    boxLayout,
+    visibilityClasses,
     splitBoxLayout,
     splitRootDomProps,
     type WithRef,
@@ -18,7 +18,7 @@ import { radioDefaults } from './Radio.config';
 import type { RadioProps } from './Radio.types';
 import styles from './Radio.module.scss';
 
-const classes = createLayoutClasses(styles);
+const classes = createLayoutClasses();
 
 export function useRadio(input: WithRef<RadioProps, HTMLInputElement>) {
     const {
@@ -94,7 +94,7 @@ export function useRadio(input: WithRef<RadioProps, HTMLInputElement>) {
             'data-tone': tone,
             ...element.attributes,
             ...element.events,
-            className: cx(styles.Radio, element.className, ...boxLayout(classes, box), className),
+            className: cx(styles.Radio, element.className, ...visibilityClasses(classes, box.hide), className),
             style: element.style,
             ...stateProps(
                 state,

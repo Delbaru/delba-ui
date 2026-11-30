@@ -2,6 +2,7 @@ import { TYPOGRAPHY_FIELDS, textToken } from '../base/typography';
 import { resolveResponsive } from '../base/responsive';
 import { resolveUtility, UTILITIES } from '../utilities/registry';
 import type { UtilityEntry } from '../utilities/keys';
+import { presetValueKey, type CompiledAtoms } from './PresetPrograms';
 import { PRESET_BANDS, PRESET_STATES, PRESET_NATIVE_VISUAL, PRESET_PROPERTIES } from './Preset.config';
 
 export type VisualProps = Record<string, unknown>;
@@ -14,6 +15,7 @@ const declarationOrder = new Map<string, number>();
 for (const name of ['variant', 'font', ...UTILITIES.map(utility => utility.name)]) {
     if (!declarationOrder.has(name)) declarationOrder.set(name, declarationOrder.size);
 }
+const declarationNames = [...declarationOrder.keys()];
 const ordinaryProperties: Readonly<Record<string, string>> = {
     opacity: 'opacity',
     cursor: 'cursor',
@@ -103,11 +105,11 @@ const makeBands = (): [Declarations, Declarations, Declarations] => [new Map(), 
 /** Visit authored keys once, resolve a tuple once, and format broadcast values
  * once. Typography can have different fields per band and stays band-aware.
  * Raw states retain getter/non-enumerable registry semantics. */
-function declarationBands(props: Props, rawState: boolean, omitted: readonly string[]): Bands {
+function declarationBands(props: Props, rawState: boolean, omitted: readonly string[], atoms?: CompiledAtoms): Bands {
     const result = makeBands();
     const own = Object.keys(props);
     const ordered = rawState
-        ? new Set([...declarationOrder.keys(), ...own])
+        ? [...declarationNames, ...own.filter(name => !declarationOrder.has(name))]
         : own.sort((left, right) =>
             (declarationOrder.get(left) ?? declarationOrder.size) - (declarationOrder.get(right) ?? declarationOrder.size));
     for (const name of ordered) {
@@ -115,13 +117,21 @@ function declarationBands(props: Props, rawState: boolean, omitted: readonly str
         const value = props[name];
         if (value === undefined) continue;
         if (name !== 'variant' && name !== 'font' && !visualUtility(name) && !ordinaryProperty(name)) continue;
+        const key = atoms ? presetValueKey(name, value) : undefined;
+        const compiled = key === undefined ? undefined : atoms?.[key];
+        if (compiled !== undefined) {
+            for (const slot of compiled) PRESET_BANDS.forEach((band, index) => {
+                if (slot.band === 'a' || slot.band === band) result[index]!.set(slot.property, slot.value);
+            });
+            continue;
+        }
         const entries = resolveResponsive(value);
         const typography = name === 'text' || name === 'variant' || name === 'font';
         const same = !typography && entries[0] === entries[1] && entries[0] === entries[2];
         const common = same ? declarations(name, entries[0], 'd') : undefined;
         PRESET_BANDS.forEach((band, index) => {
             for (const [property, formatted] of common ?? declarations(name, entries[index], band)) {
-                if (supported.has(property)) result[index].set(property, formatted);
+                if (supported.has(property)) result[index]!.set(property, formatted);
             }
         });
     }
@@ -132,7 +142,7 @@ function declarationBands(props: Props, rawState: boolean, omitted: readonly str
  * Do not compare shorthand to longhand or remove a nonidentical declaration. */
 function withoutDuplicates(lower: Bands, upper: Bands): Bands {
     const remove = (values: Declarations, index: number) => new Map([...values].filter(([property, value]) =>
-        upper[index].get(property) !== value));
+        upper[index]!.get(property) !== value));
     return [remove(lower[0], 0), remove(lower[1], 1), remove(lower[2], 2)];
 }
 
@@ -150,7 +160,7 @@ function compact(tier: string, values: Bands): PresetSlot[] {
             continue;
         }
         PRESET_BANDS.forEach((band, index) => {
-            const value = values[index].get(property);
+            const value = values[index]!.get(property);
             if (value !== undefined) slots.push({ band, tier, property, value });
         });
     }
@@ -163,19 +173,37 @@ export function presetTierSlots(tier: string, props: Props, omitted: readonly st
 }
 
 export function presetSlots(merged: Props, instance: Props, states: Record<string, Props>,
-    explicitStates: Props, omitted: readonly string[] = []): PresetSlot[] {
-    const explicit = declarationBands(instance, false, omitted);
+    explicitStates: Props, omitted: readonly string[] = [], atoms?: CompiledAtoms): PresetSlot[] {
+    const explicit = declarationBands(instance, false, omitted, atoms);
     const slots = merged === instance ? [] : compact('base', withoutDuplicates(
-        declarationBands(merged, false, omitted), explicit,
+        declarationBands(merged, false, omitted, atoms), explicit,
     ));
     slots.push(...compact('explicit', explicit));
     for (const name of PRESET_STATES) {
         const state = states[name];
         const override = explicitStates[name];
         if (!state && !isObject(override)) continue;
-        const lower = state ? declarationBands(state, false, omitted) : makeBands();
-        const upper = isObject(override) ? declarationBands(override, true, omitted) : makeBands();
+        if (!state && isObject(override)) {
+            slots.push(...compact('explicit_' + name, declarationBands(override, true, omitted, atoms)));
+            continue;
+        }
+        const lower = state ? declarationBands(state, false, omitted, atoms) : makeBands();
+        const upper = isObject(override) ? declarationBands(override, true, omitted, atoms) : makeBands();
         slots.push(...compact(name, withoutDuplicates(lower, upper)), ...compact('explicit_' + name, upper));
     }
     return slots;
+}
+
+/** Recompose a previously resolved surface without keeping conflicting direct
+ * classes. Fresh declarations replace the same old destination/tier/band. */
+export function mergePresetSlots(previous: readonly PresetSlot[], fresh: readonly PresetSlot[]): PresetSlot[] {
+    const tiers = new Map<string, [Declarations, Declarations, Declarations]>();
+    for (const slot of [...previous, ...fresh]) {
+        const bands = tiers.get(slot.tier) ?? makeBands();
+        PRESET_BANDS.forEach((band, index) => {
+            if (slot.band === 'a' || slot.band === band) bands[index]!.set(slot.property, slot.value);
+        });
+        tiers.set(slot.tier, bands);
+    }
+    return [...tiers].flatMap(([tier, bands]) => compact(tier, bands));
 }

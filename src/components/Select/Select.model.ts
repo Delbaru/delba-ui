@@ -11,6 +11,7 @@ import {
     fieldLayoutClasses,
     fieldRootLayoutClasses,
     resolveFieldLayout,
+    nativeFieldLayout,
     splitBoxLayout,
 } from '#core';
 import { useFormField } from '#core/Form';
@@ -24,7 +25,7 @@ import styles from './Select.module.scss';
 const classes = createLayoutClasses(styles, { local: { h: 'height' } });
 
 export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, HTMLDivElement>) {
-    const props = resolvePresetProps(input, { target: 'field' });
+    const props = resolvePresetProps(input, { target: 'field', nativeOnly: ['variant', 'size'] });
     const geometryRef = useRef<HTMLDivElement>(null);
     const { box, rest: fieldProps } = splitBoxLayout(props);
     const {
@@ -173,7 +174,7 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
                 className: cx(
                     styles.Select,
                     styles.SelectWrapper,
-                    ...fieldRootLayoutClasses(classes, box),
+                    ...fieldRootLayoutClasses(classes, { hide: box.hide }),
                     ...classes.value('text', font ? [font, font, font] : undefined),
                     className,
                 ),
@@ -226,7 +227,7 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
             },
             className: cx(
                 styles.field,
-                ...fieldLayoutClasses(classes, layoutProps),
+                ...fieldLayoutClasses(classes, nativeFieldLayout(layoutProps)),
                 fieldClassName,
             ),
             style: panelStyle,

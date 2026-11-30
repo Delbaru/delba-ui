@@ -143,6 +143,8 @@ export interface PresetProps<P> {
 }
 
 export interface PresetOptions {
+    /** Native visual defaults; authored preset and instance props remain stronger. */
+    defaults?: Readonly<Record<string, unknown>>;
     /** Input/Textarea keep layout on their root and paint their marked control surface. */
     target?: 'root' | 'field';
     /** Native props whose meaning is owned by this component, not generic CSS utilities. */

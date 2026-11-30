@@ -57,6 +57,7 @@ export type FlexAnimate = Omit<SurfaceAnimate, 'appearance' | 'change'> &
 export interface FlexProps
     extends Omit<React.HTMLAttributes<HTMLElement>, 'dir' | 'href' | 'target' | 'rel' | 'download'>,
         Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel' | 'download'>,
+        Pick<React.FormHTMLAttributes<HTMLFormElement>, 'method'>,
         BoxLayoutProps,
         ContainerProp,
         Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'>,

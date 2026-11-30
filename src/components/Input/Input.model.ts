@@ -71,7 +71,10 @@ function useInputBinding(
 
 /** Connects one field engine to Input's view and optional calendar. */
 export function useInput(input: WithRef<InputProps, HTMLInputElement>) {
-    const props = useInputBinding(resolvePresetProps(input, { target: 'field' }));
+    const props = useInputBinding(resolvePresetProps(input, {
+        target: 'field',
+        nativeOnly: ['variant', 'size'],
+    }));
     const options = inputConfig.read(props);
     const mode = useMemo(
         () =>

@@ -127,7 +127,6 @@ export function splitBoxLayout<P extends BoxLayoutProps>(
 
 /** Классы утилит корня из пропсов коробки. Не заданный проп ничего не добавляет. */
 export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
-    const hidden = box.hide === undefined ? undefined : resolveResponsive(box.hide);
     return [
         ...layoutSpaceClasses(c, box),
         ...typographyClasses(c, box),
@@ -144,15 +143,19 @@ export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
         ...c.value('bottom', box.bottom),
         ...c.value('left', box.left),
         ...c.value('right', box.right),
-        ...c.value(
-            'hide',
-            hidden && [
-                hidden[0] ? 'true' : null,
-                hidden[1] ? 'true' : null,
-                hidden[2] ? 'true' : null,
-            ],
-        ),
+        ...visibilityClasses(c, box.hide),
     ];
+}
+
+/** Visibility retains its native important declaration independently of ordinary paint. */
+export function visibilityClasses(c: ClassBuilder, hide: BoxLayoutProps['hide']): string[] {
+    if (hide === undefined) return [];
+    const hidden = resolveResponsive(hide);
+    return c.value('hide', [
+        hidden[0] ? 'true' : null,
+        hidden[1] ? 'true' : null,
+        hidden[2] ? 'true' : null,
+    ]);
 }
 
 /** Колонка контента страницы — одна на Flex и Grid, а не свой вариант у каждого. */

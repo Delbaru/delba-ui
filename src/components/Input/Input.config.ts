@@ -7,6 +7,7 @@ import {
     fieldLayoutClasses,
     fieldRootLayoutClasses,
     resolveFieldLayout,
+    nativeFieldLayout,
     splitBoxLayout,
     stateProps,
 } from '#core';
@@ -73,7 +74,7 @@ function appearance(props: AppearanceOptions, state: FieldState) {
                     'text',
                     props.font ? [props.font, props.font, props.font] : undefined,
                 ),
-                ...fieldRootLayoutClasses(classes, box),
+                ...fieldRootLayoutClasses(classes, { hide: box.hide }),
                 state.inputType,
                 styles[state.inputType],
                 props.className,
@@ -93,7 +94,7 @@ function appearance(props: AppearanceOptions, state: FieldState) {
         },
         control: {
             'data-ui-preset-field': '',
-            className: cx(...fieldLayoutClasses(classes, layout), props.rowClassName),
+            className: cx(...fieldLayoutClasses(classes, nativeFieldLayout(layout)), props.rowClassName),
             style: undefined,
             ...stateProps(
                 props.state,

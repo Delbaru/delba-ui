@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react';
 import { normalizeComponentState, type ComponentStateValue } from '../component-state';
 import { PRESET_BANDS, PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
 import type { PresetOptions } from './Preset.types';
-import { definedProps, isObject, visualProps, presetSlots, type VisualProps as Props } from './PresetPlan';
-import { selectPresetFragments } from './PresetFragments';
-import { compiledPresetFragments } from './Preset.generated';
+import { definedProps, isObject, isPresetVisualProperty, visualProps, presetSlots, mergePresetSlots, type PresetSlot, type VisualProps as Props } from './PresetPlan';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, presetMarkerName, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
+import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast } from './Preset.generated';
 import styles from './Preset.module.scss';
 
 const styleOnly = new Set<string>(PRESET_STYLE_ONLY);
@@ -12,11 +12,81 @@ const nativeStates = new Set<string>(PRESET_STATES);
 
 // A native composition may pass already-resolved props to another primitive.
 // Detect this destination's old markers; retain its earlier program on composition.
-const rootMarkers = new Set<string>();
-const fieldMarkers = new Set<string>();
-for (const [name, value] of Object.entries(styles)) {
-    if (/^(?:[dmt]_|CompiledR_)/.test(name)) rootMarkers.add(value);
-    else if (/^(?:field_[dmt]_|CompiledF_)/.test(name)) fieldMarkers.add(value);
+function incomingProgram(name: string, target: 'root' | 'field') {
+    if (!styles['Version_' + compiledPresetVersion]) return undefined;
+    const prefix = compiledPresetClass(compiledPresetVersion + '_', target);
+    if (!name.startsWith(prefix)) return undefined;
+    const index = name.slice(prefix.length);
+    if (!/^[0-9a-z]+$/.test(index)) return undefined;
+    const entry = compiledPresetEntries[parseInt(index, 36)];
+    return entry && name === compiledPresetClass(entry.id, target) ? entry : undefined;
+}
+
+function previousSlots(incoming: readonly string[], style: unknown, target: 'root' | 'field'): PresetSlot[] {
+    // Recovery is needed only for an already-resolved composition. Ordinary
+    // module startup does not expand every generated program twice.
+    const result = incoming.flatMap(name => {
+        const program = incomingProgram(name, target);
+        return program ? programSlots(program.anchor, program) : [];
+    });
+    if (isObject(style)) for (const [name, value] of Object.entries(style)) {
+        if (typeof value !== 'string') continue;
+        const slot = presetVariableSlot(name, value, target);
+        if (slot) result.push(slot);
+    }
+    return result;
+}
+
+/** A source surface proves all raw visual compartments before admitting one
+ * final program. Unknown inputs keep the same planner and canonical fallback. */
+function preparedClasses(preset: Props, instance: Props, authored: Props, flags: Set<string>,
+    omitted: readonly string[], target: 'root' | 'field'): string[] | undefined {
+    if (!styles['Version_' + compiledPresetVersion] || [...flags].some(name => !nativeStates.has(name))) return undefined;
+    const rawProps = (value: Props): Record<string, string> | undefined => {
+        const prototype = Object.getPrototypeOf(value);
+        if (prototype !== null && prototype !== Object.prototype) return;
+        const result: Record<string, string> = Object.create(null);
+        for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
+            if (omitted.includes(name) || !isPresetVisualProperty(name)) continue;
+            if (descriptor.get || descriptor.set || !descriptor.enumerable) return;
+            if (descriptor.value === undefined) continue;
+            const key = presetValueKey(name, descriptor.value);
+            if (key === undefined) return;
+            result[name] = key;
+        }
+        return result;
+    };
+    const rawStates = (value: unknown): Record<string, Record<string, string>> | undefined => {
+        const result: Record<string, Record<string, string>> = Object.create(null);
+        if (value === undefined) return result;
+        if (!isObject(value) || (Object.getPrototypeOf(value) !== null && Object.getPrototypeOf(value) !== Object.prototype)) return;
+        for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
+            if (descriptor.get || descriptor.set || !descriptor.enumerable || !isObject(descriptor.value)) return;
+            const props = rawProps(descriptor.value);
+            if (!props) return;
+            result[name] = props;
+        }
+        return result;
+    };
+    const base = rawProps(preset), explicit = rawProps(instance);
+    const baseStates = rawStates(authored.states), explicitStates = rawStates(instance.states);
+    if (!base || !explicit || !baseStates || !explicitStates) return;
+    const equal = (expected: Readonly<Record<string, string>>, actual: Record<string, string>) =>
+        Object.keys(expected).length === Object.keys(actual).length && Object.entries(expected).every(([name, raw]) => actual[name] === raw);
+    const statesEqual = (expected: CompiledSurface['presetStates'], actual: Record<string, Record<string, string>>) =>
+        Object.keys(expected).length === Object.keys(actual).length && Object.entries(expected).every(([name, props]) => actual[name] && equal(props, actual[name]!));
+    const checked = new Set<CompiledSurface>();
+    const keys = [...Object.values(base), ...Object.values(explicit),
+        ...Object.values(baseStates).flatMap(Object.values), ...Object.values(explicitStates).flatMap(Object.values)];
+    for (const key of keys) for (const surface of compiledPresetSurfaces[key] ?? []) {
+        if (checked.has(surface)) continue;
+        checked.add(surface);
+        if (surface.target !== target || surface.nativeOnly.length !== omitted.length || surface.nativeOnly.some(name => !omitted.includes(name))) continue;
+        if (equal(surface.preset, base) && equal(surface.instance, explicit) &&
+            statesEqual(surface.presetStates, baseStates) && statesEqual(surface.instanceStates, explicitStates))
+            return [compiledPresetClass(surface.id, target)];
+    }
+    return;
 }
 
 function stateFlags(props: Props): Set<string> {
@@ -43,6 +113,9 @@ function mergeStates(preset: Props, instance: Props): Record<string, Props> {
     const overrides = isObject(instance.states) ? instance.states : {};
     const result: Record<string, Props> = Object.create(null) as Record<string, Props>;
     for (const name of new Set([...Object.keys(defaults), ...Object.keys(overrides)])) {
+        // An explicit native state is already projected from the raw object
+        // by the final tier, including prototype/non-enumerable getters.
+        if (nativeStates.has(name) && !isObject(defaults[name])) continue;
         result[name] = {
             ...(isObject(defaults[name]) ? defaults[name] : {}),
             ...(isObject(overrides[name]) ? definedProps(overrides[name]) : {}),
@@ -58,7 +131,7 @@ export function resolvePresetProps<P extends object>(
 ): P & { className: string; style: CSSProperties } {
     const instance = definedProps(input);
     const authored = isObject(instance.preset) ? instance.preset : {};
-    const preset = visualProps(authored);
+    const preset = { ...visualProps(options.defaults ?? {}), ...definedProps(visualProps(authored)) };
     const states = mergeStates(authored, instance);
     const flags = stateFlags(instance);
     const custom: Props = {};
@@ -72,43 +145,51 @@ export function resolvePresetProps<P extends object>(
     delete merged.states;
 
     const target = options.target ?? 'root';
-    const oldMarkers = target === 'field' ? fieldMarkers : rootMarkers;
     const incoming = typeof instance.className === 'string'
         ? instance.className.split(/\s+/).filter(Boolean) : [];
-    const reResolved = incoming.some(name => oldMarkers.has(name));
-    const classNames = [styles.Preset, target === 'field' ? styles.Field : undefined, ...incoming];
+    const programPrefix = target === 'field' ? 'ui_preset_F_' : 'ui_preset_R_';
+    const markerPrefix = target === 'field' ? 'ui_pm2_f' : 'ui_pm2_r';
+    const ownedMarker = (name: string) => (name.startsWith(markerPrefix) && /^[0-9a-z]+$/.test(name.slice(markerPrefix.length))) ||
+        (name.startsWith(programPrefix) && /^[a-f0-9]{12}_[0-9a-z]+$/.test(name.slice(programPrefix.length)));
+    const reResolved = incoming.some(ownedMarker);
+    const classNames = [PRESET_ROOT_CLASS, target === 'field' ? PRESET_FIELD_CLASS : undefined, ...incoming.filter(name => !ownedMarker(name))];
     const variables: Record<string, string> = {};
-    const targetKey = target === 'field' ? 'field_' : '';
-    const targetVariable = target === 'field' ? 'field-' : '';
+    const targetVariable = target === 'field' ? '--ui_pm2_f' : '--ui_pm2_r';
     const explicitStates = isObject(instance.states) ? instance.states : {};
     // Most primitives have only explicit visual props. Their former base
     // tier would be an exact duplicate, so never format that tier at all.
     const hasDefaults = [...Object.keys(preset), ...Object.keys(custom)]
         .some(name => !Object.hasOwn(instance, name));
-    const slots = presetSlots(hasDefaults ? merged : instance, instance, states, explicitStates, options.nativeOnly);
-    // A composed primitive can retain a previous style-only prop or state
-    // that is no longer present in its props. Keep that program; fresh
-    // inline variables override the same reserved slots exactly as before.
-    const compiled = reResolved ? { classes: [], remaining: slots }
-        : selectPresetFragments(slots, compiledPresetFragments, styles, target);
+    const prepared = !reResolved ? preparedClasses(preset, instance, authored, flags, options.nativeOnly ?? [], target) : undefined;
+    const fresh = prepared ? [] : presetSlots(hasDefaults ? merged : instance, instance, states, explicitStates, options.nativeOnly, compiledPresetAtoms);
+    const slots = reResolved ? mergePresetSlots(previousSlots(incoming, instance.style, target), fresh) : fresh;
+    // Rebuild a composed surface's program so stale direct classes cannot
+    // compete by stylesheet order with fresh declarations of the same tier.
+    const compiled = prepared ? { classes: prepared, remaining: [] } : selectPresetPrograms(slots, compiledPresetPrograms, styles, target, compiledPresetVersion);
     classNames.push(...compiled.classes);
     // Unknown or unsafe-to-compile CSS values keep the original isolated
     // fallback. The compact plan broadcasts only when all old bands agreed.
     for (const slot of compiled.remaining) {
-        for (const band of slot.band === 'a' ? PRESET_BANDS : [slot.band]) {
-            const key = `${targetKey}${band}_${slot.tier}_${slot.property.replaceAll('-', '_')}`;
-            const className = styles[key];
-            if (!className) continue;
-            classNames.push(className);
-            variables[`--preset-${targetVariable}${band}-${slot.tier}-${slot.property}`] = slot.value;
+        // A generated common rule owns observed broadcasts. Unobserved input
+        // retains the complete canonical responsive fallback.
+        const common = slot.band === 'a' && styles['Version_' + compiledPresetVersion] &&
+            compiledPresetBroadcast[slot.tier + '\u001f' + slot.property] &&
+            !/^(inherit|initial|unset|revert|revert-layer)$/.test(slot.value);
+        const bands = slot.band === 'a' && !common ? PRESET_BANDS : [slot.band];
+        for (const band of bands) {
+            const key = presetMarkerName(band, slot.tier, slot.property, target);
+            classNames.push(key);
+            variables['--' + key] = slot.value;
         }
     }
     merged.className = [...new Set(classNames.filter(Boolean))].join(' ');
+    const inline = isObject(instance.style) ? Object.fromEntries(Object.entries(instance.style).filter(([name]) =>
+        !name.startsWith(targetVariable))) : {};
     merged.style = {
         ...(isObject(preset.style) ? preset.style : {}),
-        ...(instance.style as CSSProperties | undefined),
+        ...inline,
         ...variables,
     };
-    for (const name of styleOnly) delete merged[name];
+    for (const name of styleOnly) if (!options.nativeOnly?.includes(name)) delete merged[name];
     return merged as P & { className: string; style: CSSProperties };
 }

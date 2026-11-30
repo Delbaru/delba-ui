@@ -2,17 +2,19 @@
 
 import { resolvePresetProps } from '../../core/Preset';
 import {
-    boxLayout,
-    createLayoutClasses,
     cx,
+    createLayoutClasses,
     splitBoxLayout,
     stateProps,
+    visibilityClasses,
     type WithRef,
 } from '#core';
 import { useElement } from '#core/Element';
 import { TOOLTIP_DEFAULTS } from './Tooltip.config';
 import type { TooltipProps } from './Tooltip.types';
 import styles from './Tooltip.module.scss';
+
+const classes = createLayoutClasses();
 
 export function useTooltipSurface(input: WithRef<TooltipProps, HTMLElement>) {
     const {
@@ -40,7 +42,7 @@ export function useTooltipSurface(input: WithRef<TooltipProps, HTMLElement>) {
             className: cx(
                 styles.Tooltip,
                 surface && styles.surface,
-                ...boxLayout(createLayoutClasses(), box),
+                ...visibilityClasses(classes, box.hide),
                 className,
             ),
             style: element.style,
