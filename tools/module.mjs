@@ -69,14 +69,16 @@ export async function prepareFrontend(context) {
 
 /** Watch supplied settings; the host owns config reload and must recreate this watcher on edits. */
 export async function watchFrontend(context) {
-    let utilities = await generators(context);
+    await prepareFrontendSources(context);
+    const { watchUtilities } = await import('./utilities/watch-worker.mjs');
     const disposers = [];
     const [{ watchSpacingValues }, { generateFrontendTheme }] = await Promise.all([
         import('./visual/spacing.ts'), import('./visual/generate.ts'),
     ]);
+    const utilities = await watchUtilities(context.root, frontendUtilityOptions(context.root, context.settings));
     let closed = false;
-    let closeUtilities;
     let pending = Promise.resolve();
+    disposers.push(() => utilities.close());
     try {
         disposers.push(watchSpacingValues(
             [path.join(context.root, 'src'), path.join(KIT, 'src')],
@@ -86,13 +88,10 @@ export async function watchFrontend(context) {
         const rebuild = () => {
             pending = pending.then(async () => {
                 if (closed) return;
-                closeUtilities?.();
-                utilities = await generators(context);
-                closeUtilities = utilities.watch(rebuild);
+                await prepareFrontendSources(context);
+                await utilities.restart();
             }).catch(error => console.error(error));
         };
-        closeUtilities = utilities.watch(rebuild);
-        disposers.push(() => closeUtilities?.());
         for (const directory of ['public/icons']) {
             const target = path.resolve(context.root, directory);
             if (existsSync(target)) {

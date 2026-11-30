@@ -20,6 +20,12 @@ implementation requires restarting its dev owner; a stale loaded compiler
 must not write a receipt for new implementation inputs. The spacing scanner
 reuses per-file token inventory and invalidates on edits.
 
+Local integration: utilities development watch runs in one Worker. Compiler
+edits replace it after the previous Worker terminates, so imported dependencies
+reload too; ordinary consumer edits retain the worker-local AST cache. A failed
+replacement keeps event-based recovery watchers in the parent until an input
+is repaired. Closing the owner removes those watchers and terminates the Worker.
+
 `ui.navigation(id).useSelection(state => scalar)` reads one scalar from the
 existing nearest navigation instance, returning `{ value, set, instance }`.
 Use a boolean projection in repeated rows; commands, authorization and
