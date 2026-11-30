@@ -3,7 +3,20 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkImportBoundaries, checkTestPlacement } from '@delba/eslint';
+import { checkImportBoundaries, checkTestPlacement, importBoundaryViolation } from '@delba/eslint';
+
+test('Project presentation is a public lightweight door while private defaults and Core remain restricted', () => {
+    const consumer = '/checkout/src/views/Projects/model/ProjectFilters.ts';
+    for (const specifier of ['@/crm/client/Project/Presentation', '../../../crm/client/Project/Presentation.ts']) {
+        assert.equal(importBoundaryViolation(consumer, specifier), null);
+    }
+    for (const specifier of ['@/crm/client/Project/Defaults', '@/crm/client/Project/Read', '@/crm/client/Project/Presentation/private']) {
+        assert.match(importBoundaryViolation(consumer, specifier), /private client implementation/);
+    }
+    assert.match(importBoundaryViolation(consumer, '@/crm/core/projects'), /Server implementation/);
+    assert.match(importBoundaryViolation('/checkout/src/crm/client/Project/Presentation.ts', '@/crm/core/projects'), /Client runtime/);
+    assert.equal(importBoundaryViolation('/checkout/src/crm/client/Project/Presentation.ts', '@/crm/core/projects/shared/projectRow'), null);
+});
 
 function put(root, name, content = '') {
     const file = path.join(root, name);
