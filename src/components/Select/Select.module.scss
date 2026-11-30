@@ -39,6 +39,8 @@
     border-radius: var(--select-dropdown-radius-top, 0) var(--select-dropdown-radius-top, 0)
       var(--select-dropdown-radius, var(--s-16)) var(--select-dropdown-radius, var(--s-16));
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     max-height: min(
       calc(var(--select-height) * var(--select-visible-options) + 2 * var(--rpx)),
@@ -46,8 +48,6 @@
     );
   }
   .SearchDropdown {
-    display: flex;
-    flex-direction: column;
     > * {
       flex-shrink: 0;
     }

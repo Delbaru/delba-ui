@@ -6,13 +6,12 @@
     overflow-x: hidden;
     overflow-y: auto;
     width: 100%;
-    max-height: inherit;
-
-    &[data-scrolls] {
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-    }
-
+    flex: 0 1 auto;
+    min-height: 0;
+    // The panel's border-box constrains this one scrollport. Inheriting
+    // the parent's max-height would hide the last border-sized pixels.
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
   .GroupLabel {
     padding: calc(12 * var(--rpx)) calc(16 * var(--rpx)) calc(4 * var(--rpx));

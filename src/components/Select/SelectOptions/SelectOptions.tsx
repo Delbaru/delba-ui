@@ -23,7 +23,7 @@ export function SelectOptions<T extends string>({
       dir={['column', 'column', 'column']}
       id={select.popup.id}
       role="listbox"
-      ui={{ scroll: { preset: 'default', axis: 'y', fade: false, scrollbar } }}
+      ui={{ scroll: { preset: 'default', axis: 'y', fade: false, scrollbar: { gutter: 'auto', ...scrollbar } } }}
       className={styles.SelectOptions}
       data-scrolls={select.popup.scrolls || undefined}
       aria-hidden={!select.popup.open}

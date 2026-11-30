@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { renderAsyncContent, useAsync } from '../../../src/core/Async/Async';
 import type { AsyncPhase } from '../../../src/core/Async/Phase';
 
-test('an explicit zero delay shows loading on the first commit and keeps delayed transitions', async context => {
+test('an explicit zero delay shows loading on the first commit without delaying ready content', async context => {
     const dom = new JSDOM('<div id="root"></div>');
     const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
     const previous = Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
@@ -40,10 +40,14 @@ test('an explicit zero delay shows loading on the first commit and keeps delayed
         assert.equal(phase(), 'visible');
 
         await render(false, 0);
-        assert.equal(phase(), 'leaving');
+        assert.equal(commits.at(-1), 'leaving');
+        assert.equal(phase(), undefined);
+        assert.equal(host.textContent, 'content');
         await advance(139);
-        assert.equal(phase(), 'leaving');
+        assert.equal(phase(), undefined);
+        assert.equal(host.textContent, 'content');
         await advance(1);
+        assert.equal(commits.at(-1), 'idle');
         assert.equal(host.textContent, 'content');
 
         await render(true, 120);

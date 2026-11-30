@@ -34,3 +34,17 @@
         animation: none;
     }
 }
+
+.content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    &[data-reveal] {
+        @media (prefers-reduced-motion: no-preference) {
+            animation: readyReveal var(--t-d-fast) ease-out;
+        }
+    }
+}
+@keyframes readyReveal { from { opacity: .9; } to { opacity: 1; } }

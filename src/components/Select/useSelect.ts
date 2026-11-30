@@ -170,9 +170,8 @@ export function useSelect<T extends string>(
   const optionRefs = useRef<Array<HTMLElement | null>>([]);
 
   const normalizedVisibleOptions = Math.max(1, Math.floor(visibleOptions));
-  // Прокрутка нужна, только если строк БОЛЬШЕ, чем помещается в окно списка. Без этого
-  // условия `scrollbar-gutter: stable` резервировал полосу всегда — у списка из одной строки
-  // справа зияла пустая колонка, которую читают как «тут что-то прокручивается».
+  // Only an estimate for presentation. Actual overflow belongs to the native
+  // scrollport, including wrapped labels, group headings and viewport limits.
   const dropdownScrolls = dropdownItems.length > normalizedVisibleOptions;
 
   const triggerAccessibilityProps = {
@@ -242,7 +241,7 @@ export function useSelect<T extends string>(
     const dropdownElement = dropdownRef.current;
     const optionElement = optionRefs.current[focusedIndex];
 
-    if (!dropdownElement || !optionElement) return;
+    if (!dropdownElement || !optionElement || dropdownElement.clientHeight === 0) return;
 
     const viewport = dropdownElement.getBoundingClientRect();
     const option = optionElement.getBoundingClientRect();

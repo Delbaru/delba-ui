@@ -88,6 +88,14 @@ export function renderAsyncContent<T>(
         content = typeof children === 'function' ? children(state.data as T) : children;
     }
 
+    // Full-height surfaces own one stable layout frame. The visual reveal
+    // starts with current data already rendered; it cannot delay interaction.
+    if (options.fillLoading && state.ready) {
+        return {
+            children: <div className={styles.content} data-reveal={state.phase === 'leaving' && !state.hasError || undefined}>{failure}{content}</div>,
+            busy: state.refreshing,
+        };
+    }
     return { children: <>{failure}{content}</>, busy: state.refreshing };
 }
 

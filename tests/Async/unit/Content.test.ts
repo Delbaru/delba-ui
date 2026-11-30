@@ -131,7 +131,9 @@ for (const phase of ['waiting', 'visible', 'leaving'] satisfies AsyncPhase[]) {
         const result = renderAsyncContent({ ...asyncSourceState({ data: 'ready' }), phase }, {
             reserveLoadingSpace: true, loading: 'skeleton', fillLoading: true,
         }, data => data);
-        assert.equal(renderToStaticMarkup(result.children), 'ready');
+        const html = renderToStaticMarkup(result.children);
+        assert.match(html, />ready<\/div>/);
+        assert.doesNotMatch(html, /data-async-loading|skeleton/);
         assert.equal(result.busy, false);
     });
 }
