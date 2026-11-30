@@ -237,27 +237,31 @@ export function useSelect<T extends string>(
 
   useEffect(() => {
     if (!open || focusedIndex < 0 || focusSource === 'pointer') return;
-
     const dropdownElement = dropdownRef.current;
     const optionElement = optionRefs.current[focusedIndex];
-
-    if (!dropdownElement || !optionElement || dropdownElement.clientHeight === 0) return;
-
-    const viewport = dropdownElement.getBoundingClientRect();
-    const option = optionElement.getBoundingClientRect();
-    const optionTop = dropdownElement.scrollTop + option.top - viewport.top - dropdownElement.clientTop;
-    const optionBottom = optionTop + option.height;
-    const visibleTop = dropdownElement.scrollTop;
-    const visibleBottom = visibleTop + dropdownElement.clientHeight;
-
-    if (optionTop < visibleTop) {
-      dropdownElement.scrollTop = optionTop;
-      return;
-    }
-
-    if (optionBottom > visibleBottom) {
-      dropdownElement.scrollTop = optionBottom - dropdownElement.clientHeight;
-    }
+    if (!dropdownElement || !optionElement) return;
+    const reveal = () => {
+      if (!dropdownElement.clientHeight) return;
+      const viewport = dropdownElement.getBoundingClientRect();
+      const option = optionElement.getBoundingClientRect();
+      const optionTop = dropdownElement.scrollTop + option.top - viewport.top - dropdownElement.clientTop;
+      const optionBottom = optionTop + option.height;
+      const visibleTop = dropdownElement.scrollTop;
+      const visibleBottom = visibleTop + dropdownElement.clientHeight;
+      if (optionTop < visibleTop) dropdownElement.scrollTop = optionTop;
+      else if (optionBottom > visibleBottom && option.height <= dropdownElement.clientHeight)
+        dropdownElement.scrollTop = optionBottom - dropdownElement.clientHeight;
+      else if (optionTop >= visibleBottom) dropdownElement.scrollTop = optionTop;
+    };
+    reveal();
+    // Keyboard reveal must also work when the portal first obtains its size.
+    // Once pointer focus takes over, cleanup disconnects this observer.
+    const Observer = dropdownElement.ownerDocument.defaultView?.ResizeObserver;
+    if (!Observer) return;
+    const observer = new Observer(reveal);
+    observer.observe(dropdownElement);
+    observer.observe(optionElement);
+    return () => observer.disconnect();
   }, [open, focusedIndex, focusSource, dropdownOptions.length]);
 
   useEffect(() => {
