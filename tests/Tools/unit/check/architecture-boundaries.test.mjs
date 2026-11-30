@@ -18,6 +18,51 @@ test('Project presentation is a public lightweight door while private defaults a
     assert.equal(importBoundaryViolation('/checkout/src/crm/client/Project/Presentation.ts', '@/crm/core/projects/shared/projectRow'), null);
 });
 
+test('server pages may issue snapshots through the exact request Resource door without exposing server internals to clients', () => {
+    const page = '/checkout/src/app/(app)/projects/[id]/page.tsx';
+    for (const target of ['@/crm/server/Resource', '@/crm/server/Resource/index.ts']) {
+        assert.equal(importBoundaryViolation(page, target), null);
+        assert.match(importBoundaryViolation(page, target, false, { client: true }), /Server implementation/);
+        assert.match(importBoundaryViolation('/checkout/src/widgets/Project/Project.tsx', target), /Server implementation/);
+    }
+    for (const target of ['@/crm/server/Resource/RequestOs', '@/crm/server/main', '@/crm/core/db']) {
+        assert.match(importBoundaryViolation(page, target), /Server implementation/);
+    }
+    assert.match(importBoundaryViolation('/checkout/src/app/(app)/projects/Widget.tsx', '@/crm/server/Resource'), /Server implementation/);
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'delba-server-resource-page-'));
+    try {
+        put(root, 'src/app/projects/[id]/page.tsx', `import { createRequestOs } from '@/crm/server/Resource';`);
+        put(root, 'src/app/client/page.tsx', `'use client';\nimport { createRequestOs } from '@/crm/server/Resource';`);
+        const issues = checkImportBoundaries(root, { dirs: ['src'], mode: 'consumer' });
+        assert.equal(issues.length, 1);
+        assert.ok(issues[0].file.endsWith(path.join('client', 'page.tsx')));
+        assert.match(issues[0].message, /Server implementation/);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});
+
+test('the owning test action module may load exact metadata while runtime fixture guards stay enforced by the full source pass', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'delba-test-action-metadata-'));
+    try {
+        put(root, 'src/module.ts', `import type { Context } from '../tests/metadata';
+const target = () => import('../tests/metadata');
+const native = () => import('../tests/metadata.ts');
+const fixture = () => import('../tests/fixtures/example');
+`);
+        put(root, 'src/client.ts', `import type { Context } from '../tests/metadata';`);
+        const issues = checkImportBoundaries(root, { dirs: ['src'], mode: 'consumer' });
+        assert.equal(issues.length, 2);
+        assert.ok(issues.every(issue => /Runtime source cannot import tests/.test(issue.message)));
+        assert.ok(issues.some(issue => issue.file.endsWith('module.ts') && issue.line === 4));
+        assert.ok(issues.some(issue => issue.file.endsWith('client.ts')));
+        assert.match(importBoundaryViolation('/checkout/src/module.ts', '../tests/metadata', false, { client: true }), /Runtime source cannot/);
+        assert.match(importBoundaryViolation('/checkout/src/module.ts', '../tests/metadata/private'), /Runtime source cannot/);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});
+
 function put(root, name, content = '') {
     const file = path.join(root, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });

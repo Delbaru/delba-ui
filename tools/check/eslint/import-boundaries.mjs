@@ -94,9 +94,13 @@ export function isTestTarget(target) {
 
 export function importBoundaryViolation(filename, specifier, typeOnly = false, options = {}) {
     const projectTarget = resolveProjectPath(filename, specifier, options.root);
-    if (!isTestSource(filename) && isTestTarget(projectTarget))
-        return 'Runtime source cannot import tests, type fixtures or test fixtures.';
     const source = sourcePath(filename);
+    // The owning module declares test actions and their native environment
+    // policy. This exact metadata adapter is not a runtime fixture dependency.
+    const testActionMetadata = source === 'src/module.ts' && !options.client &&
+        projectTarget?.replace(/\.[cm]?[jt]sx?$/, '') === 'tests/metadata';
+    if (!isTestSource(filename) && isTestTarget(projectTarget) && !testActionMetadata)
+        return 'Runtime source cannot import tests, type fixtures or test fixtures.';
     if (!source) return null;
     const from = location(source);
     const target = resolveImport(filename, specifier);
@@ -135,7 +139,9 @@ export function importBoundaryViolation(filename, specifier, typeOnly = false, o
     if (!typeOnly && serverPath.test(target)) {
         // Server pages may authorize via the server door; API route files may project server handlers.
         if (from.layer === 'app' && !options.client &&
-            (serverAuth.test(target) || (source.startsWith('src/app/api/') && /\/route\.[cm]?[jt]s$/.test(source)))) return null;
+            (serverAuth.test(target) ||
+                (/\/page\.[cm]?[jt]sx?$/.test(source) && /^src\/crm\/server\/Resource(?:\/index)?$/.test(plainTarget)) ||
+                (source.startsWith('src/app/api/') && /\/route\.[cm]?[jt]s$/.test(source)))) return null;
         return 'Server implementation is not a frontend dependency; use the public SDK.';
     }
     if (!typeOnly && clientPath.test(target) && !publicSdk.test(target)) {
