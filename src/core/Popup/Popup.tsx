@@ -300,6 +300,7 @@ export function usePopup(input?: PopupOptions) {
         }
     }
     function onClick(event: MouseEvent<HTMLElement>) {
+        if (tooltipOptions) tooltip.anchorHandlers.onClick();
         if (
             !menu ||
             event.defaultPrevented ||

@@ -159,6 +159,31 @@ delba-verify задаёт общий порядок. Исправляй прич
 
 ## Подтверждённые ошибки
 
+Next 16.4 Custom Server устанавливает `__NEXT_DEV_SERVER` перед загрузкой конфига,
+но native `loadEnvConfig` восстанавливает ранее сохранённый `@next/env.initialEnv`.
+Наш предварительный ENV adapter создавал этот снимок без dev-маркера: после сброса
+RouteModule считал dev-страницу production и искал отсутствующий
+`.next/dev/required-server-files.json`, возвращая HTTP 500. `prepareNextEnvironment`
+теперь сохраняет маркер в initialEnv для `NODE_ENV=development` и удаляет его для
+остальных режимов. Это версионная деталь native Next adapter, не настройка экранов
+или Launcher. Проверка: `node --test tests/Tools/unit/next-env.test.mjs` из Frontend,
+затем старт custom server потребителя через Launcher и открытие `/login` в браузере.
+ENV regression проверяет native reset и отсутствие dev-маркера в production;
+секреты и dotenv cascade по-прежнему проверяются соседними сценариями.
+
+После перехода на единый workspace в `delba-frontend/node_modules` оставались
+старые peer-junctions `@lexical/react` и `next`, отсутствующие в importer текущего
+lockfile. `pnpm install --frozen-lockfile --offline`, в том числе с `--force`, их
+не удалял. Host и RichEditor получали разные физические экземпляры контекста
+Lexical, поэтому дочерний редактор падал с `cannot find a LexicalComposerContext`.
+Коррекция окружения: при остановленном сервере удалить только подтверждённые
+устаревшие junction-ссылки, сохранив package store и исходники; peers разрешаются
+из корня workspace. Проверка: `createRequire` из host и Frontend разрешает
+`@lexical/react/LexicalComposerContext` в один путь; после Launcher start рабочий
+экран и Composer открываются без этой ошибки. Не добавлять alias или второй Provider
+ради маскировки двойной установки. Версии и lockfile для такого восстановления
+не меняются.
+
 Action admission хранился в module-global pool: независимые Provider с одинаковыми
 scope/identity/admissionKey могли блокировать действия друг друга. Pool теперь
 принадлежит экземпляру ActionInvocationProvider; standalone hook владеет локальным
@@ -183,3 +208,15 @@ Source contract находится в `src/core/_base.scss`; визуальна�
 контракты — `tests/Core/unit/visual-contract.type-test.ts` и
 `tests/Tools/unit/check/responsive-value.test.ts`: scalar разрешён, короткая тройка,
 голый shorthand и undefined/hole запрещены. Выполнение отложено SOURCE ONLY.
+
+### Проверенный урок Tooltip — 30.11.2026
+
+Dismiss при активации anchor должен сбрасывать hover и focus-open, сохраняя
+нативный клавиатурный focus. Иначе Tooltip снова появляется поверх только что
+открытой панели, особенно после смены label. useTooltip хранит dismissal текущего
+focus; новый focus разрешает подсказку заново. Popup передаёт click в тот же
+владелец lifecycle, без отдельного таймера/overlay. Воспроизводимые проверки:
+OS DTooltip.lifecycle и реальная композиция Workday DMenu/DTooltip/Icon;
+адресный набор menu/context/tooltip 14/14 и новый composition regression 1/1.
+Браузер: hover настоящим курсором, открытие Chat/Workday и отсутствие Tooltip;
+Escape сохраняет возврат focus. Рефакторинг Preset Engine для этого не нужен.

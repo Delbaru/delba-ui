@@ -25,6 +25,9 @@ export function prepareNextEnvironment(env = process.env) {
             throw new Error(`${name} is absent from the module public projection`);
     }
     for (const [name, value] of Object.entries(projection)) selected[name] = String(value);
+    // Next 16.4 resets ENV before loading next.config. Seed its dev marker in
+    // initialEnv too, or that reset erases the marker set by NextCustomServer.
+    selected.__NEXT_DEV_SERVER = selected.NODE_ENV === 'development' ? '1' : undefined;
     selected.__NEXT_PROCESSED_ENV = 'true';
     // processEnv initializes initialEnv without invoking loadEnvConfig's dotenv discovery.
     nextEnvironment.processEnv([], undefined);

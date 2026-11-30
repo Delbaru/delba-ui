@@ -437,7 +437,7 @@ export function OrderStatus({ status }: { status: string }) {
 | MediaDropDown | Выбор медиа через URL или загрузку файла. |
 | Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `suspended` временно скрывает уже открытый диалог, сохраняя portal и state детей; активные focus/Escape/scroll lock отключаются. Вложенные диалоги наследуют suspension, настоящее закрытие уничтожает скрытое содержимое. `inheritSuspension` по умолчанию `true`; независимое решение может отключить наследование, но собственный `suspended` всегда имеет приоритет. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. |
 | ModalProvider | Стек модальных окон и программное открытие через `useModal`. |
-| Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. |
+| Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. Активация триггера убирает подсказку до нового hover/focus; смена подписи не возвращает уже закрытую focus-подсказку. |
 | TooltipScope | Подключает подсказки со scoped-настройкой к области интерфейса. |
 | ActionInvocationProvider | Область обработки pending, ошибок и отмены прикладного действия. |
 | ToastProvider | Очередь уведомлений через `useToast` или `toast`. |

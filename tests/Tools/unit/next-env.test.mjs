@@ -57,3 +57,23 @@ test('Next receives only explicit public projection and never server secrets', (
         await assert.rejects(withFrontend({env:{HOST_SECRET:'private'}}, {settings})('phase-production-server', {}), /public projection/);
     `);
 });
+
+test('native Next config ENV reset preserves development mode without leaking it into production', () => {
+    execute(`
+        import assert from 'node:assert/strict';
+        import { createRequire } from 'node:module';
+        import { prepareNextEnvironment } from ${JSON.stringify(helper)};
+        const require = createRequire(import.meta.url);
+        const next = createRequire(require.resolve('next/package.json'))('@next/env');
+        prepareNextEnvironment({ ...process.env, NODE_ENV: 'development' });
+        // NextCustomServer.prepare sets this before native loadConfig calls loadEnvConfig.
+        process.env.__NEXT_DEV_SERVER = '1';
+        next.loadEnvConfig(process.cwd(), true);
+        assert.equal(process.env.__NEXT_DEV_SERVER, '1');
+        assert.equal(next.initialEnv.__NEXT_DEV_SERVER, '1');
+        prepareNextEnvironment({ ...process.env, NODE_ENV: 'production' });
+        next.resetEnv();
+        assert.equal(process.env.__NEXT_DEV_SERVER, undefined);
+        assert.equal(next.initialEnv.__NEXT_DEV_SERVER, undefined);
+    `);
+});
