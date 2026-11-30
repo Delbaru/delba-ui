@@ -142,7 +142,9 @@ function compact(tier: string, values: Bands): PresetSlot[] {
     const properties = new Set(values.flatMap(map => [...map.keys()]));
     const slots: PresetSlot[] = [];
     for (const property of properties) {
-        const [d, m, t] = values.map(map => map.get(property));
+        const d = values[0].get(property);
+        const m = values[1].get(property);
+        const t = values[2].get(property);
         if (d !== undefined && d === m && d === t) {
             slots.push({ band: 'a', tier, property, value: d });
             continue;
@@ -162,9 +164,11 @@ export function presetTierSlots(tier: string, props: Props, omitted: readonly st
 
 export function presetSlots(merged: Props, instance: Props, states: Record<string, Props>,
     explicitStates: Props, omitted: readonly string[] = []): PresetSlot[] {
-    const base = merged === instance ? makeBands() : declarationBands(merged, false, omitted);
     const explicit = declarationBands(instance, false, omitted);
-    const slots = [...compact('base', withoutDuplicates(base, explicit)), ...compact('explicit', explicit)];
+    const slots = merged === instance ? [] : compact('base', withoutDuplicates(
+        declarationBands(merged, false, omitted), explicit,
+    ));
+    slots.push(...compact('explicit', explicit));
     for (const name of PRESET_STATES) {
         const state = states[name];
         const override = explicitStates[name];

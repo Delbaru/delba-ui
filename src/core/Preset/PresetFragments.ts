@@ -17,11 +17,18 @@ export function compiledPresetClass(id: string, target: 'root' | 'field'): strin
 export function selectPresetFragments(slots: readonly PresetSlot[], fragments: CompiledFragments,
     styles: Readonly<Record<string, string>>, target: 'root' | 'field') {
     if (!slots.length) return { classes: [], remaining: [] };
-    const remaining = new Map(slots.map(slot => [presetSlotKey(slot), slot]));
+    const anchors: string[] = [];
+    const keyed = slots.map(slot => {
+        const key = presetSlotKey(slot);
+        if (fragments[key]?.length) anchors.push(key);
+        return [key, slot] as const;
+    });
+    if (!anchors.length) return { classes: [], remaining: slots };
+    const remaining = new Map(keyed);
     const classes: string[] = [];
     // Every fragment is indexed by its lexicographically first exact slot.
     // Largest reusable groups precede singleton candidates in each bucket.
-    for (const key of [...remaining.keys()].sort()) {
+    for (const key of anchors.sort()) {
         if (!remaining.has(key)) continue;
         for (const fragment of fragments[key] ?? []) {
             const className = styles[compiledPresetClass(fragment.id, target)];

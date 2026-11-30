@@ -277,3 +277,15 @@ root/field и media/state selectors. Внутренний бюджет умен�
 ускорение приложения. Воспроизводимая проверка: Tools utilities/presets проверяет
 бюджет, selectors и field destination; одинаковая OS generation и Sass compile
 подтверждают стоимость CSS. Не повышать бюджет только ради снижения inline props.
+
+### Проверенные уроки локальной интеграции — 30.11.2026
+
+Matcher compiled fragments не должен создавать Map и сортировать все slots,
+когда среди них нет admitted anchors. Сортировать только anchors; при отсутствии
+defaults не создавать пустой base-tier. Проверка: Preset/Text/utilities 29/29,
+с сохранением fallback, missing classes, null bands и root/field cascade.
+
+Non-client App page может импортировать точный публичный server/Resource;
+src/module.ts владеет test actions и может загружать только tests/metadata.
+Не расширять эти исключения на client pages, private Resource и fixtures.
+Проверка: boundary tests 5/5 и полный архитектурный AST-step без ошибок.
