@@ -7,7 +7,9 @@ import type { PresetCandidate } from './extract';
 /** Keep the generated table finite. Uncompiled slots are still supported,
  * rather than multiplying every value by every band, state and surface.
  * Count slots (not candidate objects) to bound both CSS and manifest growth. */
-const SLOT_BUDGET = 2400;
+// Bound stylesheet growth as well as manifest size: a compiled slot is emitted
+// on root/field and up to three bands. Dynamic fallback remains authoritative.
+const SLOT_BUDGET = 64;
 const CANDIDATE_BUDGET = 12000;
 const MAX_BUCKET = 12;
 function safeValue(value: string): boolean {

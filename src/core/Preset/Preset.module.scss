@@ -75,7 +75,11 @@ $states: map.set($states, explicit, '');
             $items: list.append($items, string.unquote('.#{$class}#{$id}'), comma);
         }
     }
-    @return $items;
+    // A single fallback class already has exactly the intended specificity.
+    @if not $ids {
+        @return list.nth($items, 1);
+    }
+    @return string.unquote(':is(' + $items + ')');
 }
 
 @layer ui.utilities {
@@ -91,7 +95,7 @@ $states: map.set($states, explicit, '');
         @media #{map.get(responsive.$breakpoints, $band)} {
             @each $state, $selector in $states {
                 @each $property in $properties {
-                    .Preset:is(#{markers($band, $state, $property)}) {
+                    .Preset#{markers($band, $state, $property)} {
                         @if $selector == '' {
                             #{$property}: var(--preset-#{$band}-#{$state}-#{$property});
                         } @else {
@@ -100,7 +104,7 @@ $states: map.set($states, explicit, '');
                             }
                         }
                     }
-                    .Preset.Field:is(#{markers($band, $state, $property, true)}) {
+                    .Preset.Field#{markers($band, $state, $property, true)} {
                         @if $selector == '' {
                             @include destination(
                                 $property,

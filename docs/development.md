@@ -227,7 +227,7 @@ Escape сохраняет возврат focus. Рефакторинг Preset En
 активного UX WIP Codex. Сборка/наблюдатель существующего Frontend Generator
 пишут `Preset.generated.ts` и `_preset-generated.scss` вместе с прежними
 utilities, generated файлы не коммитятся. У нового механизма есть конечные
-лимиты: 2400 compiled slots, 12000 кандидатов и до 12 вариантов на anchor.
+лимиты: 64 compiled slots после локальной приёмки, 12000 кандидатов и до 12 вариантов на anchor.
 Не использовать эти лимиты как новые продуктовые настройки.
 
 Source-приёмка: точные blob исходники `PresetPlan`, `PresetFragments`,
@@ -264,3 +264,16 @@ registry/theme. В малом fixture 12 логических slots → 3 compil
 искусственного пустого SCSS; native host и реальный импорт сохраняют проверку
 модуля. Проверка: `tests/Tools/unit/check/d-component-anatomy.test.ts` различает
 один плоский preset, семь вариантов, композицию, native host и отсутствующий импорт.
+
+### Проверенный урок compiled Preset CSS — 30.11.2026
+
+Лимит 2400 slots ограничивал manifest, но фактические 1177 slots увеличивали
+сжатый Preset CSS с 142155 до 286882 байт: каждый fragment повторялся в
+root/field и media/state selectors. Внутренний бюджет уменьшен до 64 slots;
+одиночный fallback marker выводится без лишнего `:is`, сохраняя specificity.
+Изолированная Sass-проверка на исходниках OS: 3132235 raw / 147874 gzip
+против 3096027 / 142155 исходной версии; runtime fallback сохраняет остальные
+значения. Это ограниченная компиляция, а не нулевой рост CSS или гарантированное
+ускорение приложения. Воспроизводимая проверка: Tools utilities/presets проверяет
+бюджет, selectors и field destination; одинаковая OS generation и Sass compile
+подтверждают стоимость CSS. Не повышать бюджет только ради снижения inline props.

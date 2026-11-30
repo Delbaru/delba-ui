@@ -13,3 +13,7 @@ description: 'Диагностировать рендер, прокрутку, �
 данным, viewport и действиям. Сохрани метрику и условия во внешнем delba-plan.
 Ресурсы и разрешения — [разработка](../../../docs/development.md).
 Проверка — [ui-verify](../ui-verify/SKILL.md).
+
+Для compiled Preset сравнивай CSS raw/gzip и manifest вместе с DOM payload:
+лимит логических slots не ограничивает сам по себе повторение root/field/bands.
+Бюджет не увеличивают ради нулевых inline styles без одинакового измерения CSS.
