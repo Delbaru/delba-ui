@@ -1,5 +1,37 @@
 # Разработка Frontend
 
+## Performance source checkpoint — 30.11.2026
+
+This checkpoint changes implementation, not the public JSX/preset API. The
+existing utility compiler emits ordered CSS rules directly instead of feeding
+nested Sass loops with a giant declaration matrix. Sass retains the host-owned
+responsive media queries. Every program and fallback selector uses the actual
+local `ui_Preset` CSS Module class; field-root tokens still compute on the
+root before inheritance to the native control. Program IDs are content-stable
+and collision-checked; the generated version export still fences stale CSS.
+Generated TypeScript tables use small contextually typed literals.
+
+The compiler's existing generated files are reused only when a local ignored
+receipt matches the full source/config/implementation fingerprints and every
+output byte hash. A missing or changed output forces regeneration. Within a
+watch session unchanged file AST facts are reused; cross-file evaluation is
+recomputed so imports and deletions remain correct. Editing compiler
+implementation requires restarting its dev owner; a stale loaded compiler
+must not write a receipt for new implementation inputs. The spacing scanner
+reuses per-file token inventory and invalidates on edits.
+
+`ui.navigation(id).useSelection(state => scalar)` reads one scalar from the
+existing nearest navigation instance, returning `{ value, set, instance }`.
+Use a boolean projection in repeated rows; commands, authorization and
+publication remain with the same navigation owner. Existing `use()` is
+unchanged.
+
+Source-only delivery: Sass/Next CSS Modules, TypeScript (TS2590), exact
+responsive/state cascade, HMR receipt invalidation, actual browser rendering
+and bundle/timing acceptance require the local integration pass. Do not count
+the previous WIP benchmark or source fixtures as a production PASS.
+
+
 В текущей OS-first программе E1 (решение владельца 29.11.2026) все исполняемые
 проверки перенесены в общий финал написания кода. По этапам выполняются source-review
 и один цельный commit/push завершённого этапа в существующую work/refactor.

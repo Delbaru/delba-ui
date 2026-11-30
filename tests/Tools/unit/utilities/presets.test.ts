@@ -208,7 +208,7 @@ test('whole role programs reject additional same-tier declarations', () => {
     assert.ok(result.remaining.length > 0, 'partial whole roles use canonical property-ordered fallback');
 });
 
-test('a changed generated namespace never admits stale CSS through reused dense IDs', () => {
+test('a changed generated stylesheet never admits stale CSS, while unchanged programs retain IDs', () => {
     const old = compileFixture();
     const compiler = createPresetCompiler();
     extractUtilityRules(fixture, {}, compiler.collect);
@@ -216,14 +216,19 @@ test('a changed generated namespace never admits stale CSS through reused dense 
     const current = compiler.render();
     const slots = presetTierSlots('explicit', { gap: 12 });
     assert.equal(selectPresetPrograms(slots, current.manifest, classes(old), 'root', current.version).remaining.length, slots.length);
+    assert.notEqual(current.version, old.version);
+    const oldIds = selectPresetPrograms(slots, old.manifest, classes(old), 'root', old.version).classes;
+    const newIds = selectPresetPrograms(slots, current.manifest, classes(current), 'root', current.version).classes;
+    assert.ok(oldIds.length);
+    assert.deepEqual(newIds, oldIds);
 });
 
 test('only field token values preserve root computation with stylesheet-local transport', () => {
     const output = compileFixture();
     const css = compiledCss(output);
-    assert.match(css, /:global\(\.ui_Preset\):global\(\.ui_Field\)[^{}]*\{--ui-field-token-[\w]+:\s*var\(--text\)/);
+    assert.match(css, /\.ui_Preset:global\(\.ui_Field\)[^{}]*\{--ui-field-token-[\w]+:\s*var\(--text\)/);
     assert.match(css, /:where\(\[data-ui-preset-field\]\)\{[^{}]*color:\s*var\(--ui-field-token-/);
-    assert.ok(css.includes(':global(.ui_Preset):global(.' + presetMarkerName('d', 'explicit', 'width', 'root') + '){'));
+    assert.ok(css.includes('.ui_Preset:global(.' + presetMarkerName('d', 'explicit', 'width', 'root') + '){'));
     assert.ok(css.includes('width:var(--' + presetMarkerName('d', 'explicit', 'width', 'root') + ')'));
     assert.doesNotMatch(css, /--preset-field-d-hover-background:/);
 });
@@ -240,4 +245,28 @@ test('source coverage is not truncated by popularity, slot budgets, or buckets',
         assert.equal(selectPresetPrograms(slots, output.manifest, classes(output), 'root', output.version).remaining.length, 0);
     }
     assert.doesNotMatch(output.scss, /body \{|calc\(1px["']/);
+});
+
+test('emitted program, field-token and fallback selectors have a real local CSS Module root', () => {
+    const output = compileFixture();
+    const css = compiledCss(output);
+    assert.doesNotMatch(css, /:global\(\.ui_Preset\)/);
+    assert.match(css, /\.ui_Preset:global\(\.ui_Field\)/);
+    // All generated style rule selectors must retain the local root after
+    // removing global markers, including comma-separated and :is alternatives.
+    for (const match of css.matchAll(/([^{}]+)\{/g)) {
+        const selector = match[1]!.trim();
+        if (selector.startsWith('@') || selector.startsWith('.Version_')) continue;
+        assert.ok(selector.startsWith('.ui_Preset'), selector);
+    }
+    assert.doesNotMatch(output.scss, /@each|@for|\$whole-programs:|\$declarations:/);
+});
+
+test('generated type tables use bounded contextual literals', () => {
+    const compiler = createPresetCompiler();
+    for (let h = 0; h < 256; h++) compiler.collect({ tiers: ['explicit'], props: { h } });
+    const output = compiler.render();
+    assert.match(output.ts, /const e: CompiledProgramEntry\[\] = \[\];/);
+    assert.ok((output.ts.match(/^e\.push\(/gm) ?? []).length > 1);
+    assert.match(output.ts, /const f: Record<string, CompiledSurface\[\]> = Object.create\(null\)/);
 });

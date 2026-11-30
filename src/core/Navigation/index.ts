@@ -9,7 +9,7 @@ export {
 } from './Navigation';
 export { useNavigation } from './useNavigation';
 export { navigation } from './Workspace';
-export { NavigationScope, useNavigationInstance, useWorkspaceNavigation } from './Scope';
+export { NavigationScope, useNavigationInstance, useWorkspaceNavigation, useWorkspaceNavigationSelection } from './Scope';
 export type { NavigationScopeProps, NavigationController } from './Scope';
 export { createNavigationInstance } from './Store';
 export type {

@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 export function stylesheet(filename) {
   const source = readFileSync(filename, 'utf8');
   if (!/\.module\.(?:scss|css)$/.test(filename)) return Object.freeze({});
-  const css = filename.endsWith('.scss') && source.includes('.#{')
+  const css = filename.endsWith('.scss') && (source.includes('.#{') || source.includes("'./preset-generated'"))
     ? require('sass').compile(filename).css
     : source;
   const local = css

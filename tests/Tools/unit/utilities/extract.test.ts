@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { extractUtilityRules, type Source } from '../../../../tools/utilities/extract';
+import { createSourceFactsCache, extractUtilityRules, type Source } from '../../../../tools/utilities/extract';
 import { fieldHelperPaddingLeft } from '../../../../src/core/base/field-layout';
 
 const classesOf = (sources: Source[], options: Parameters<typeof extractUtilityRules>[1] = {}) =>
@@ -207,4 +207,21 @@ test('затравка печатает и парные padding-значения
   assert.ok(classes.has('p_0_12_0_12') && classes.has('n_p_0_12_0_12'));
   assert.ok(classes.has('p_12_16_12_16') && classes.has('d_p_12_16_12_16'));
   assert.ok(classes.has('dir_column') && classes.has('n_text_body') && classes.has('grow_1'));
+});
+
+test('file facts are reused only for identical source and imports are re-evaluated after edits', () => {
+    const cache = createSourceFactsCache();
+    const source = { file: '/fixture/Surface.tsx', text: 'export const Surface = () => <Flex gap={4} />;' };
+    const original = cache.collect([source])[0];
+    assert.equal(cache.collect([{ ...source }])[0], original);
+    assert.notEqual(cache.collect([{ ...source, text: source.text.replace('4', '8') }])[0], original);
+    cache.collect([]);
+    assert.notEqual(cache.collect([source])[0], original);
+    const a = { file: '/fixture/token.ts', text: 'export const gap = 4;' };
+    const b = { file: '/fixture/App.tsx', text: "import { gap } from './token'; export const App = () => <Flex gap={gap} />;" };
+    const options = { resolveModule: (_: string, specifier: string) => specifier === './token' ? a.file : undefined };
+    const read = (sources: typeof a[]) => extractUtilityRules(sources, options, undefined, cache);
+    assert.deepEqual(read([a, b]), extractUtilityRules([a, b], options));
+    const edited = { ...a, text: 'export const gap = 12;' };
+    assert.deepEqual(read([edited, b]), extractUtilityRules([edited, b], options));
 });

@@ -5,6 +5,7 @@ import { presetSlotKey, presetValueKey, type CompiledProgram, type CompiledAtoms
 import type { PresetCandidate } from './extract';
 import { TYPOGRAPHY_FIELDS } from '../../src/core/base/typography';
 import { resolveUtility } from '../../src/core/utilities/registry';
+import { emitPresetStyles } from './preset-css';
 
 /** Only generated CSS literals enter Sass; unknown values retain canonical support. */
 function safeValue(value: string): boolean {
@@ -202,15 +203,19 @@ export function createPresetCompiler() {
         const blocks = new Map<string, Map<string, Block>>();
         const fieldTokens = new Map<string, { id: string; programs: Set<string> }>();
         const ordered = [...candidates].sort(([a], [b]) => compare(a, b));
-        const version = createHash('sha256').update(JSON.stringify({ schema: 5, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
+        const version = createHash('sha256').update(JSON.stringify({ schema: 7, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
             programs: ordered.map(([signature, item]) => [signature, item.whole, item.surface, item.targets && [...item.targets].sort()]) })).digest('hex').slice(0, 12);
-        const entries = ordered.map(([, item], index) => ({
-            anchor: item.keys[0]!, id: version + '_' + index.toString(36), rest: item.keys.slice(1),
+        const entries = ordered.map(([signature, item]) => ({
+            anchor: item.keys[0]!,
+            id: createHash('sha256').update(JSON.stringify([7, signature, item.whole, item.surface, item.targets && [...item.targets].sort()])).digest('hex').slice(0, 12),
+            rest: item.keys.slice(1),
             ...(item.whole ? { whole: item.whole } : {}),
             ...(item.surface ? { surface: true as const } : {}),
             ...(item.targets ? { targets: [...item.targets].sort() } : {}),
         }));
         const ids = new Map(ordered.map(([signature], index) => [signature, entries[index]!.id]));
+        const entryIndex = new Map(entries.map((entry, index) => [entry.id, index]));
+        if (entryIndex.size !== entries.length) throw new Error('Preset program ID collision');
         let slotCount = 0;
         for (const [index, [, item]] of ordered.entries()) {
             const program = entries[index]!;
@@ -315,40 +320,44 @@ export function createPresetCompiler() {
                 atomValues.push(values!);
             }
             return JSON.stringify(key) + ':a[' + index + ']!';
-        }).join(',');
+        });
         const entrySource = entries.map(program => '{anchor:s[' + slotIndex.get(program.anchor) + ']!,id:' + JSON.stringify(program.id) +
             ',rest:[' + program.rest.map(member => 's[' + slotIndex.get(member) + ']!').join(',') + ']' +
             (program.whole ? ',whole:' + JSON.stringify(program.whole) : '') +
             (program.surface ? ',surface:true' : '') +
-            (program.targets ? ',targets:' + JSON.stringify(program.targets) : '') + '}').join(',');
+            (program.targets ? ',targets:' + JSON.stringify(program.targets) : '') + '}');
         const programSource = Object.entries(manifest).map(([key, values]) => '[s[' + slotIndex.get(key) + ']!]:[' +
-            values.map(program => 'e[' + parseInt(program.id.slice(version.length + 1), 36) + ']!').join(',') + ']').join(',');
+            values.map(program => 'e[' + entryIndex.get(program.id) + ']!').join(',') + ']');
+        // Bound each contextual literal: TypeScript must not construct a giant
+        // union of all distinct visual surfaces (TS2590).
+        const chunks = (values: readonly string[], emit: (part: string) => string) => {
+            let code = '';
+            for (let i = 0; i < values.length; i += 32) code += emit(values.slice(i, i + 32).join(','));
+            return code;
+        };
+        const surfaceSource = Object.entries(indexed).flatMap(([key, values]) =>
+            values.map(value => '(f[' + JSON.stringify(key) + '] ??= []).push(' + JSON.stringify(value) + ');\n')).join('');
         const ts = '// AUTO-GENERATED: tools/utilities. Do not edit.\n' +
             'import type { CompiledPrograms, CompiledAtoms, CompiledProgramEntry, CompiledSurface } from "./PresetPrograms";\n' +
             'export const compiledPresetVersion = ' + JSON.stringify(version) + ';\n' +
             'export const compiledPresetBroadcast: Readonly<Record<string, true | undefined>> = ' + JSON.stringify(Object.fromEntries([...broadcast].sort(compare).map(key => [key, true]))) + ';\n' +
             'const s: readonly string[] = ' + JSON.stringify(slotKeys) + ';\n' +
-            'const a: readonly NonNullable<CompiledAtoms[string]>[] = ' + JSON.stringify(atomValues) + ';\n' +
-            'const e: readonly CompiledProgramEntry[] = [' + entrySource + '];\n' +
-            'export const compiledPresetEntries = e;\n' +
-            'export const compiledPresetPrograms: CompiledPrograms = {' + programSource + '};\n' +
-            'export const compiledPresetAtoms: CompiledAtoms = {' + atomSource + '};\n' +
-            'export const compiledPresetSurfaces: Readonly<Record<string, readonly CompiledSurface[] | undefined>> = ' + JSON.stringify(indexed) + ';\n';
-        const quote = (value: string) => JSON.stringify(value);
-        const list = (values: readonly string[]) => '(' + values.map(quote).join(',') + ',)';
-        const scss = '// AUTO-GENERATED: tools/utilities. Do not edit.\n' +
-            '$version: ' + quote(version) + ';\n' +
-            '$broadcast: (' + [...broadcast].sort(compare).map(key => quote(key.replace('\u001f', ':')) + ':true').join(',') + ');\n' +
-            '$properties: ' + list(PRESET_PROPERTIES) + ';\n' +
-            '$tiers: ' + list(PRESET_TIERS) + ';\n' +
-            '$field-properties: ' + list(PRESET_FIELD_PROPERTIES) + ';\n' +
-            '$whole-programs: (' + [...blocks].map(([key, groups]) => quote(key) + ':(' + [...groups.values()].map(block =>
-                '(' + quote('ids') + ':' + list(block.ids.sort(compare)) + ',' + quote('values') + ':(' +
-                PRESET_PROPERTIES.flatMap(property => block.values.has(property) ? [quote(property) + ':' + quote(block.values.get(property)!)] : []).join(',') + '))').join(',') + ',)').join(',') + ');\n' +
-            '$field-tokens: (' + [...fieldTokens].sort(([a], [b]) => compare(a, b)).map(([value, token]) => quote(value) + ':(' +
-                quote('id') + ':' + quote(token.id) + ',' + quote('programs') + ':' + list([...token.programs].sort(compare)) + ')').join(',') + ');\n' +
-            '$declarations: (' + [...declarations].sort(([a], [b]) => compare(a, b)).map(([key, values]) => quote(key) + ':(' +
-                [...values].sort(([a], [b]) => compare(a, b)).map(([value, members]) => quote(value) + ':' + list(members.sort(compare))).join(',') + ')').join(',') + ');\n';
+            'const a: NonNullable<CompiledAtoms[string]>[] = [];\n' +
+            chunks(atomValues.map(value => JSON.stringify(value)), part => 'a.push(' + part + ');\n') +
+            'const e: CompiledProgramEntry[] = [];\n' +
+            chunks(entrySource, part => 'e.push(' + part + ');\n') +
+            'const eById: Record<string, CompiledProgramEntry> = Object.create(null);\n' +
+            'for (const entry of e) eById[entry.id] = entry;\n' +
+            'export const compiledPresetEntries: Readonly<Record<string, CompiledProgramEntry | undefined>> = eById;\n' +
+            'const p: Record<string, CompiledProgramEntry[]> = Object.create(null);\n' +
+            chunks(programSource, part => 'Object.assign(p,{' + part + '});\n') +
+            'export const compiledPresetPrograms: CompiledPrograms = p;\n' +
+            'const atoms: Record<string, NonNullable<CompiledAtoms[string]>> = Object.create(null);\n' +
+            chunks(atomSource, part => 'Object.assign(atoms,{' + part + '});\n') +
+            'export const compiledPresetAtoms: CompiledAtoms = atoms;\n' +
+            'const f: Record<string, CompiledSurface[]> = Object.create(null);\n' + surfaceSource +
+            'export const compiledPresetSurfaces: Readonly<Record<string, readonly CompiledSurface[] | undefined>> = f;\n';
+        const scss = emitPresetStyles({ version, broadcast, blocks, declarations, fieldTokens });
         return { ts, scss, broadcast: Object.fromEntries([...broadcast].sort(compare).map(key => [key, true])), broadcastCount: broadcast.size,
             broadcastOwners: [...broadcastOwners].sort(compare), count: entries.length, slots: slotCount, manifest, atoms: rawAtoms, version, entries, surfaces: indexed,
             surfaceInventory: [...surfaceOrigins].map(([owner, signatures]) => ({ owner, programs: signatures.size })) };

@@ -84,18 +84,24 @@ export function selectPresetPrograms(slots: readonly PresetSlot[], programs: Com
     const classes: string[] = [];
     // A whole surface owns the complete plan. A reusable role owns complete
     // tiers; individual utility vectors retain canonical property ordering.
-    const candidates = anchors.flatMap(key => (programs[key] ?? []).map(program => ({ key, program })))
-        .sort((a, b) => b.program.rest.length - a.program.rest.length || a.program.id.localeCompare(b.program.id));
-    for (const { key, program } of candidates) {
+    const candidates: { key: string; program: CompiledProgram }[] = [];
+    // The remaining set only shrinks. Reject impossible candidates before
+    // allocating/sorting them, particularly common anchors in dynamic props.
+    for (const key of anchors) for (const program of programs[key] ?? []) {
         if (program.targets && !program.targets.includes(target)) continue;
-        if (program.surface && (classes.length || program.rest.length + 1 !== slots.length)) continue;
+        if (program.surface && program.rest.length + 1 !== slots.length) continue;
         if (program.whole && Object.entries(program.whole).some(([tier, count]) => tierCounts.get(tier) !== count)) continue;
-        if (!remaining.has(key)) continue;
-            const className = compiledPresetClass(program.id, target);
-            if (program.rest.length >= remaining.size || !program.rest.every(member => remaining.has(member))) continue;
-            classes.push(className);
-            remaining.delete(key);
-            for (const member of program.rest) remaining.delete(member);
+        if (program.rest.length >= remaining.size || !program.rest.every(member => remaining.has(member))) continue;
+        candidates.push({ key, program });
+    }
+    candidates.sort((a, b) => b.program.rest.length - a.program.rest.length || a.program.id.localeCompare(b.program.id));
+    for (const { key, program } of candidates) {
+        if (program.surface && classes.length) continue;
+        if (!remaining.has(key) || program.rest.length >= remaining.size ||
+            !program.rest.every(member => remaining.has(member))) continue;
+        classes.push(compiledPresetClass(program.id, target));
+        remaining.delete(key);
+        for (const member of program.rest) remaining.delete(member);
     }
     return { classes, remaining: [...remaining.values()] };
 }

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-import { createSourceResolver, readPathAliases, readSource, walk, watchPathAliases } from '../../../../tools/utilities/generate';
+import { createSourceResolver, readGenerationReceipt, readPathAliases, readSource, walk, watchPathAliases, writeGenerationReceipt } from '../../../../tools/utilities/generate';
 
 function put(file: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -123,4 +123,21 @@ test('private package imports resolve in the owning package without host aliases
   assert.equal(resolve(source, '#components'), barrel);
   assert.equal(resolve(source, '#core/Disclosure'), feature);
   assert.equal(resolve(path.join(project, 'app.tsx'), '#components'), undefined);
+});
+
+test('generation receipt refuses changed inputs, changed or absent outputs', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-receipt-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const files = [path.join(root, 'a.ts'), path.join(root, 'b.scss')];
+  for (const file of files) put(file);
+  const receipt = path.join(root, 'private', 'receipt.json');
+  assert.equal(readGenerationReceipt(receipt, 'v1', files), false);
+  writeGenerationReceipt(receipt, 'v1', files);
+  assert.equal(readGenerationReceipt(receipt, 'v1', files), true);
+  assert.equal(readGenerationReceipt(receipt, 'v2', files), false);
+  fs.appendFileSync(files[0]!, 'changed');
+  assert.equal(readGenerationReceipt(receipt, 'v1', files), false);
+  writeGenerationReceipt(receipt, 'v1', files);
+  fs.unlinkSync(files[1]!);
+  assert.equal(readGenerationReceipt(receipt, 'v1', files), false);
 });

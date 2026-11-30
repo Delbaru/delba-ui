@@ -1,5 +1,5 @@
-import { defineNavigation, navigationField, type NavigationId, type RegisteredNavigation } from './Definition';
-import { NavigationScope, useWorkspaceNavigation } from './Scope';
+import { defineNavigation, navigationField, type NavigationId, type NavigationValue, type RegisteredNavigation } from './Definition';
+import { NavigationScope, useWorkspaceNavigation, useWorkspaceNavigationSelection } from './Scope';
 import { useNavigation } from './useNavigation';
 
 /** Registered workspace navigation. Call use() unconditionally in a component; set() belongs in handlers.
@@ -11,6 +11,11 @@ function workspaceNavigation<Id extends NavigationId>(id: Id) {
     return {
         use: function useRegisteredNavigation() {
             return useWorkspaceNavigation<RegisteredNavigation<Id>>(id);
+        },
+        useSelection: function useRegisteredNavigationSelection<Selected extends NavigationValue | undefined>(
+            select: (state: Readonly<RegisteredNavigation<Id>>) => Selected,
+        ) {
+            return useWorkspaceNavigationSelection<RegisteredNavigation<Id>, Selected>(id, select);
         },
     };
 }

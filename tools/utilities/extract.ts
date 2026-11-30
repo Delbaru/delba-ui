@@ -863,9 +863,30 @@ function collectPresetCandidates(files: readonly FileFacts[], evaluate: (usage: 
   }
 }
 
+/** One cache per generator instance, not a second compiler. Reuse only
+ * file-local AST facts. Cross-file evaluation and resolution are rebuilt so a
+ * changed import, wrapper, rename or deletion cannot retain stale rules. */
+export function createSourceFactsCache() {
+  const entries = new Map<string, { text: string; facts: FileFacts }>();
+  return {
+    collect(sources: readonly Source[]): FileFacts[] {
+      const alive = new Set(sources.map(source => source.file));
+      for (const file of entries.keys()) if (!alive.has(file)) entries.delete(file);
+      return sources.map(source => {
+        const previous = entries.get(source.file);
+        if (previous?.text === source.text) return previous.facts;
+        const facts = collectFacts(source);
+        entries.set(source.file, { text: source.text, facts });
+        return facts;
+      });
+    },
+  };
+}
+
 export function extractUtilityRules(sources: readonly Source[], options: ExtractOptions = {},
-    collectPreset?: (candidate: PresetCandidate) => void): UtilityRule[] {
-  const files = sources.map(collectFacts);
+    collectPreset?: (candidate: PresetCandidate) => void,
+    cache?: ReturnType<typeof createSourceFactsCache>): UtilityRule[] {
+  const files = cache ? cache.collect(sources) : sources.map(collectFacts);
   const evaluator = new Evaluator(files, options.resolveModule);
   // Reuse top-level static evaluations between utility and preset generation.
   const evaluated = new Map<ts.Node, Value[]>();

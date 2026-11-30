@@ -14,12 +14,11 @@ const nativeStates = new Set<string>(PRESET_STATES);
 // Detect this destination's old markers; retain its earlier program on composition.
 function incomingProgram(name: string, target: 'root' | 'field') {
     if (!styles['Version_' + compiledPresetVersion]) return undefined;
-    const prefix = compiledPresetClass(compiledPresetVersion + '_', target);
+    const prefix = compiledPresetClass('', target);
     if (!name.startsWith(prefix)) return undefined;
-    const index = name.slice(prefix.length);
-    if (!/^[0-9a-z]+$/.test(index)) return undefined;
-    const entry = compiledPresetEntries[parseInt(index, 36)];
-    return entry && name === compiledPresetClass(entry.id, target) ? entry : undefined;
+    const id = name.slice(prefix.length);
+    if (!/^[a-f0-9]{12}$/.test(id)) return undefined;
+    return compiledPresetEntries[id];
 }
 
 function previousSlots(incoming: readonly string[], style: unknown, target: 'root' | 'field'): PresetSlot[] {
@@ -42,15 +41,19 @@ function previousSlots(incoming: readonly string[], style: unknown, target: 'roo
 function preparedClasses(preset: Props, instance: Props, authored: Props, flags: Set<string>,
     omitted: readonly string[], target: 'root' | 'field'): string[] | undefined {
     if (!styles['Version_' + compiledPresetVersion] || [...flags].some(name => !nativeStates.has(name))) return undefined;
-    const rawProps = (value: Props): Record<string, string> | undefined => {
+    const rawProps = (value: Props, inspectDescriptors = false): Record<string, string> | undefined => {
         const prototype = Object.getPrototypeOf(value);
         if (prototype !== null && prototype !== Object.prototype) return;
         const result: Record<string, string> = Object.create(null);
-        for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
+        // The resolver already copied ordinary props into plain data. Only
+        // raw nested state objects require descriptor inspection.
+        for (const name of inspectDescriptors ? Object.getOwnPropertyNames(value) : Object.keys(value)) {
             if (omitted.includes(name) || !isPresetVisualProperty(name)) continue;
-            if (descriptor.get || descriptor.set || !descriptor.enumerable) return;
-            if (descriptor.value === undefined) continue;
-            const key = presetValueKey(name, descriptor.value);
+            const descriptor = inspectDescriptors ? Object.getOwnPropertyDescriptor(value, name) : undefined;
+            if (descriptor && (descriptor.get || descriptor.set || !descriptor.enumerable)) return;
+            const entry = descriptor ? descriptor.value : value[name];
+            if (entry === undefined) continue;
+            const key = presetValueKey(name, entry);
             if (key === undefined) return;
             result[name] = key;
         }
@@ -62,7 +65,7 @@ function preparedClasses(preset: Props, instance: Props, authored: Props, flags:
         if (!isObject(value) || (Object.getPrototypeOf(value) !== null && Object.getPrototypeOf(value) !== Object.prototype)) return;
         for (const [name, descriptor] of Object.entries(Object.getOwnPropertyDescriptors(value))) {
             if (descriptor.get || descriptor.set || !descriptor.enumerable || !isObject(descriptor.value)) return;
-            const props = rawProps(descriptor.value);
+            const props = rawProps(descriptor.value, true);
             if (!props) return;
             result[name] = props;
         }
@@ -150,9 +153,9 @@ export function resolvePresetProps<P extends object>(
     const programPrefix = target === 'field' ? 'ui_preset_F_' : 'ui_preset_R_';
     const markerPrefix = target === 'field' ? 'ui_pm2_f' : 'ui_pm2_r';
     const ownedMarker = (name: string) => (name.startsWith(markerPrefix) && /^[0-9a-z]+$/.test(name.slice(markerPrefix.length))) ||
-        (name.startsWith(programPrefix) && /^[a-f0-9]{12}_[0-9a-z]+$/.test(name.slice(programPrefix.length)));
+        (name.startsWith(programPrefix) && /^[a-f0-9]{12}(?:_[0-9a-z]+)?$/.test(name.slice(programPrefix.length)));
     const reResolved = incoming.some(ownedMarker);
-    const classNames = [PRESET_ROOT_CLASS, target === 'field' ? PRESET_FIELD_CLASS : undefined, ...incoming.filter(name => !ownedMarker(name))];
+    const classNames = [styles[PRESET_ROOT_CLASS], target === 'field' ? PRESET_FIELD_CLASS : undefined, ...incoming.filter(name => !ownedMarker(name))];
     const variables: Record<string, string> = {};
     const targetVariable = target === 'field' ? '--ui_pm2_f' : '--ui_pm2_r';
     const explicitStates = isObject(instance.states) ? instance.states : {};

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createNavigationInstance, type NavigationInstance, type WorkspaceNavigationOptions } from './Store';
+import type { NavigationValue } from './Definition';
 
 interface ScopeNode {
     readonly id: string;
@@ -110,4 +111,19 @@ export function useWorkspaceNavigation<State extends object>(id: string): Naviga
     const instance = useNavigationInstance<State>(id);
     const state = useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getServerSnapshot);
     return useMemo(() => ({ ...state, set: instance.set, instance }), [instance, state]);
+}
+
+/** A leaf reads only its scalar projection; commands still belong to the same
+ * nearest navigation instance. No duplicate state or subscription to the full
+ * controller is necessary. A scalar snapshot is stable across unrelated commits. */
+export function useWorkspaceNavigationSelection<State extends object, Selected extends NavigationValue | undefined>(
+    id: string, select: (state: Readonly<State>) => Selected,
+) {
+    const instance = useNavigationInstance<State>(id);
+    const value = useSyncExternalStore(
+        instance.subscribe,
+        () => select(instance.getSnapshot()),
+        () => select(instance.getServerSnapshot()),
+    );
+    return useMemo(() => ({ value, set: instance.set, instance }), [value, instance]);
 }

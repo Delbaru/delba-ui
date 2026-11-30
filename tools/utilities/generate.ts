@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,7 +7,7 @@ import ts from 'typescript';
 
 import { normalizeCss } from '../../src/core/utilities/keys';
 import { renderRules, type UtilityRule } from '../../src/core/utilities/rules';
-import { extractUtilityRules, type ExtractOptions, type Source } from './extract';
+import { createSourceFactsCache, extractUtilityRules, type ExtractOptions, type Source } from './extract';
 import { createPresetCompiler } from './presets';
 
 // Генератор таблицы утилит: разбирает исходники проекта компилятором TypeScript и пишет два
@@ -26,6 +27,8 @@ const OUT_CSS = path.join(LIB, 'src', 'core', '_utilities.scss');
 const OUT_FIELDS = path.join(LIB, 'src', 'core', '_field-sizes.scss');
 const OUT_PRESET_TS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.ts');
 const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', '_preset-generated.scss');
+const OUTPUTS = [OUT_CSS, OUT_FIELDS, OUT_PRESET_TS, OUT_PRESET_CSS] as const;
+const RECEIPT = path.join(LIB, '.verification', 'utilities-receipt.json');
 /** Код самого генератора: его правка подхватывается только новым процессом. */
 export const OWN_SOURCES = [path.join(LIB, 'tools'), path.join(LIB, 'src', 'core', 'utilities'), path.join(LIB, 'src', 'core', 'Preset')];
 const SKIP = /(^|[\\/])(node_modules|\.next|dist|generated|\.git|public)([\\/]|$)|\.d\.ts$|\.(test|spec)\.tsx?$/;
@@ -84,7 +87,7 @@ export function watchPathAliases(files: ReadonlySet<string>, onChange: () => voi
 
 const candidates = (base: string) => [base, `${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts'), path.join(base, 'index.tsx')];
 
-type CachedSource = { mtime: number; text: string };
+type CachedSource = { mtime: number; text: string; size?: number; ctime?: number };
 
 function isMissingSource(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
@@ -93,12 +96,12 @@ function isMissingSource(error: unknown): boolean {
 /** A watch scan can retain a filename after a case-only rename or concurrent deletion. */
 export function readSource(file: string, cache: Map<string, CachedSource>): Source | null {
   try {
-    const mtime = fs.statSync(file).mtimeMs;
+    const { mtimeMs: mtime, ctimeMs: ctime, size } = fs.statSync(file);
     const cached = cache.get(file);
-    if (cached && cached.mtime === mtime) return { file, text: cached.text };
+    if (cached && cached.mtime === mtime && cached.ctime === ctime && cached.size === size) return { file, text: cached.text };
 
     const text = fs.readFileSync(file, 'utf8');
-    cache.set(file, { mtime, text });
+    cache.set(file, { mtime, ctime, size, text });
     return { file, text };
   } catch (error) {
     if (!isMissingSource(error)) throw error;
@@ -143,13 +146,66 @@ export function createSourceResolver(paths: Record<string, string[]>, known: Rea
   };
 }
 
+const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+
+/** Receipt is only proof that the existing four generated files match the
+ * same inputs. Missing, damaged or differently owned output always rebuilds. */
+export function readGenerationReceipt(file: string, input: string, outputs: readonly string[]): boolean {
+  try {
+    const receipt = JSON.parse(fs.readFileSync(file, 'utf8')) as { input?: unknown; outputs?: unknown };
+    const recorded = receipt.outputs;
+    return receipt.input === input && Array.isArray(recorded) &&
+      recorded.length === outputs.length &&
+      outputs.every((output, index) => recorded[index] === digest(fs.readFileSync(output)));
+  } catch { return false; }
+}
+
+export function writeGenerationReceipt(file: string, input: string, outputs: readonly string[]) {
+  const receipt = JSON.stringify({ input, outputs: outputs.map(output => digest(fs.readFileSync(output))) });
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  writeIfChanged(file, receipt);
+}
+
+// The implementation directories are tiny relative to the application AST.
+// Hash them too: extractor/registry changes must never reuse old output.
+function implementationInputs(directory: string, out: string[] = []): string[] {
+  if (!fs.existsSync(directory)) return out;
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isSymbolicLink() || /^(?:node_modules|\.git|\.next.*|dist|\.verification)$/.test(entry.name)) continue;
+    if (entry.isDirectory()) implementationInputs(file, out);
+    else if (/\.(?:[cm]?ts|tsx|[cm]?js|json|scss|css)$/.test(entry.name) &&
+      !(OUTPUTS as readonly string[]).includes(file)) out.push(file);
+  }
+  return out;
+}
+
+const COMPILER_DEPENDENCIES = [
+  'src/core/layout/box.ts', 'src/core/base/shared-props.ts',
+  'src/core/base/responsive.ts', 'src/core/base/breakpoints.ts',
+  'src/core/base/responsive-definition.ts', 'src/core/base/typography.ts',
+].map(file => path.join(LIB, file));
+
+function compilerImplementationDigest(): string {
+  const hash = createHash('sha256');
+  const files = [...new Set([...OWN_SOURCES.flatMap(directory => implementationInputs(directory)), ...COMPILER_DEPENDENCIES.filter(file => fs.existsSync(file))])].sort();
+  for (const file of files) {
+    // All four projections are excluded by implementationInputs.
+    hash.update(JSON.stringify(file)).update(digest(fs.readFileSync(file)));
+  }
+  return hash.digest('hex');
+}
+const loadedImplementation = compilerImplementationDigest();
+
 export function createUtilities(root: string, config: UtilitiesConfig) {
   const cache = new Map<string, CachedSource>();
+  const facts = createSourceFactsCache();
   const { paths, files: configFiles } = readPathAliases(root);
   configFiles.add(path.join(LIB, 'package.json'));
+  for (const file of COMPILER_DEPENDENCIES) configFiles.add(file);
 
   function readSources(): Source[] {
-    const files = config.scan.flatMap((dir) => walk(path.resolve(root, dir)));
+    const files = [...new Set(config.scan.flatMap((dir) => walk(path.resolve(root, dir))))].sort();
     const alive = new Set(files);
     for (const file of cache.keys()) if (!alive.has(file)) cache.delete(file);
     return files.flatMap((file) => {
@@ -159,11 +215,51 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
   }
 
 
+  function fingerprint(sources: readonly Source[]) {
+    const hash = createHash('sha256');
+    const add = (file: string, value: string | Buffer) => {
+      hash.update(JSON.stringify(file)).update(digest(value)).update('\n');
+    };
+    add('contract', JSON.stringify({
+      schema: 1, root, node: process.version, typescript: ts.version,
+      scan: config.scan, authoredRoot: config.authoredRoot, implementationRoot: config.implementationRoot,
+      seeds: config.seeds, typography: config.typography, paths,
+    }));
+    const known = new Set(sources.map(source => source.file));
+    for (const source of sources) add(source.file, source.text);
+    const implementation = new Set([
+      ...implementationInputs(path.join(LIB, 'tools')),
+      ...implementationInputs(path.join(LIB, 'src', 'core')),
+      ...configFiles,
+      path.join(root, 'package.json'), path.join(root, 'pnpm-lock.yaml'),
+      path.join(root, 'pnpm-workspace.yaml'),
+    ]);
+    for (const file of [...implementation].sort()) {
+      if (known.has(file)) continue;
+      try { add(file, fs.readFileSync(file)); }
+      catch (error) {
+        if (!isMissingSource(error)) throw error;
+        add(file, 'missing');
+      }
+    }
+    return hash.digest('hex');
+  }
+
   function build(): boolean {
     const started = performance.now();
+    if (compilerImplementationDigest() !== loadedImplementation) {
+      throw new Error('Frontend compiler implementation changed; restart its dev owner before generating.');
+    }
     const sources = readSources();
+    const input = fingerprint(sources);
+    if (readGenerationReceipt(RECEIPT, input, OUTPUTS)) {
+      console.log(`[ui:utilities] cached generation (${Math.round(performance.now() - started)} ms)`);
+      return true;
+    }
     const presets = createPresetCompiler();
-    const rules = extractUtilityRules(sources, { ...config, resolveModule: createSourceResolver(paths, new Set(sources.map((s) => s.file))) }, presets.collect);
+    const extractStarted = performance.now();
+    const rules = extractUtilityRules(sources, { ...config, resolveModule: createSourceResolver(paths, new Set(sources.map((s) => s.file))) }, presets.collect, facts);
+    const extractMs = Math.round(performance.now() - extractStarted);
 
     const unique = new Map<string, UtilityRule>();
     const collisions: string[] = [];
@@ -185,7 +281,9 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
 
     const css = `${BANNER}\n${renderRules([...unique.values()])}\n`;
     const fields = `${BANNER}\n$height-values: (${heights.join(', ')}) !default;\n`;
+    const emitStarted = performance.now();
     const compiled = presets.render();
+    const emitMs = Math.round(performance.now() - emitStarted);
     const changed = [
       writeIfChanged(OUT_CSS, css),
       writeIfChanged(OUT_FIELDS, fields),
@@ -193,8 +291,9 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
       writeIfChanged(OUT_PRESET_CSS, compiled.scss),
     ].some(Boolean);
 
+    writeGenerationReceipt(RECEIPT, input, OUTPUTS);
     const ms = Math.round(performance.now() - started);
-    console.log(`[ui:utilities] ${changed ? '✓ обновлено' : 'без изменений'}: ${unique.size} классов, ${(Buffer.byteLength(css) / 1024).toFixed(1)} КБ за ${ms} мс; preset programs: ${compiled.count}/${compiled.slots} declarations; ${Object.keys(compiled.atoms).length} raw literals`);
+    console.log(`[ui:utilities] ${changed ? '✓ обновлено' : 'без изменений'}: ${unique.size} классов, ${(Buffer.byteLength(css) / 1024).toFixed(1)} КБ за ${ms} мс; preset programs: ${compiled.count}/${compiled.slots} declarations; ${Object.keys(compiled.atoms).length} raw literals; extract ${extractMs} ms, emit ${emitMs} ms`);
     console.log('[ui:surface-inventory]', JSON.stringify({ sources: compiled.surfaceInventory.length,
       variants: compiled.surfaceInventory.reduce((sum, source) => sum + source.programs, 0),
       largest: [...compiled.surfaceInventory].sort((a, b) => b.programs - a.programs).slice(0, 10) }));
@@ -223,14 +322,17 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
         if (!file) return;
         const changed = path.join(full, String(file));
         if (!/\.tsx?$/.test(changed) || SKIP.test(path.relative(full, changed)) || isOwn(changed)) return;
+        cache.delete(changed);
         clearTimeout(timer);
-        timer = setTimeout(build, 200);
+        timer = setTimeout(() => { try { build(); } catch (error) { console.error(error); } }, 200);
       });
       disposers.push(() => watcher.close());
     }
-    if (!build()) {
+    try {
+      if (!build()) throw new Error('Frontend utility generation failed');
+    } catch (error) {
       disposers.forEach(close => close());
-      throw new Error('Frontend utility generation failed');
+      throw error;
     }
     return () => {
       clearTimeout(timer);
