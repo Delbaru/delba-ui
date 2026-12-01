@@ -520,3 +520,5 @@ reasons и прогресс относятся к одному воспроиз�
 `ui.collection.use(definition, items, { activation: 'explicit' })` opts a multiple collection into deliberate selection: plain row clicks do not start a selection, while Ctrl/Meta, Shift, explicit menu commands and Ctrl/Meta+Space can. Existing collections default to `plain`. Once active, plain row clicks toggle; Ctrl/Meta+A operates only on the loaded items in active explicit selection. Nested controls and selected text remain independent.
 
 Select pointer hover updates the active option without scrolling; keyboard navigation and opening may reveal the focused option within the existing viewport. The popup height accounts for panel borders. The caller retains its scrollbar/width options. Async completed data and errors are rendered independently of a skeleton exit timer.
+
+Short Select lists use intrinsic option height within available viewport space. Only lists exceeding visibleOptions use the preferred row-count height budget. Rows may exceed trigger height.
