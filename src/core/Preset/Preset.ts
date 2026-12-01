@@ -5,7 +5,7 @@ import type { PresetOptions } from './Preset.types';
 import { definedProps, isObject, isPresetVisualProperty, visualProps, presetSlots, mergePresetSlots, type PresetSlot, type VisualProps as Props } from './PresetPlan';
 import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, presetMarkerName, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
 import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast } from './Preset.generated';
-import styles from './Preset.module.scss';
+import styles from './Preset.generated.module.css';
 
 const styleOnly = new Set<string>(PRESET_STYLE_ONLY);
 const nativeStates = new Set<string>(PRESET_STATES);

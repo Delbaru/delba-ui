@@ -1,15 +1,23 @@
 # Разработка Frontend
 
-## Performance source checkpoint — 30.11.2026
+## Preset CSS source checkpoint — 01.12.2026
 
-This checkpoint changes implementation, not the public JSX/preset API. The
-existing utility compiler emits ordered CSS rules directly instead of feeding
-nested Sass loops with a giant declaration matrix. Sass retains the host-owned
-responsive media queries. Every program and fallback selector uses the actual
-local `ui_Preset` CSS Module class; field-root tokens still compute on the
-root before inheritance to the native control. Program IDs are content-stable
-and collision-checked; the generated version export still fences stale CSS.
-Generated TypeScript tables use small contextually typed literals.
+The same utilities compiler emits `Preset.generated.ts` and
+`Preset.generated.module.css`. The latter replaces the active Preset Sass
+module and its generated partial, not ordinary utility Sass. Host media queries
+come directly from the shared responsive definition; the receipt and CSS/TS
+version include these inputs. Native CSS nesting shares one state predicate
+per tier; within each run of mutually exclusive media rules the emitter
+preserves the per-viewport order and flushes before any unconditional rule.
+Root/field destination, marker names, field tokens, program identity, planner,
+public JSX and executor are unchanged. Generated outputs, including the obsolete
+Sass partial removed during migration, are not implementation/restart inputs.
+The only generated CSS Module is imported by Preset.ts.
+
+See [Preset CSS: architecture and acceptance](preset-css-acceptance.md) for the
+source proof, fixture, byte and CSSOM counters, browser comparison, and
+acceptance gates. A smaller source file does not establish a smaller delivered
+stylesheet: actual Next CSS Modules may lower nesting.
 
 The compiler's existing generated files are reused only when a local ignored
 receipt matches the full source/config/implementation fingerprints and every
@@ -32,10 +40,12 @@ Use a boolean projection in repeated rows; commands, authorization and
 publication remain with the same navigation owner. Existing `use()` is
 unchanged.
 
-Source-only delivery: Sass/Next CSS Modules, TypeScript (TS2590), exact
-responsive/state cascade, HMR receipt invalidation, actual browser rendering
-and bundle/timing acceptance require the local integration pass. Do not count
-the previous WIP benchmark or source fixtures as a production PASS.
+Source-only delivery: Next CSS Modules, TypeScript (TS2590), exact responsive/state
+cascade, HMR receipt invalidation, actual browser rendering and bundle/timing
+acceptance require the local integration pass. Ordinary Sass remains in the
+library; the Preset Sass phase is no longer an active dependency. Do not count
+the previous WIP benchmark, algebraic size model or source fixtures as a
+production PASS.
 
 
 В текущей OS-first программе E1 (решение владельца 29.11.2026) все исполняемые
@@ -369,11 +379,11 @@ Icon, сохранение style.color и compiled color редактора. Img
 проверяется через настоящий useImg model/resource probe; Next renderer требует
 отдельной сборки и браузера.
 
-## CSS-first Preset compiler — 30.11.2026
+## CSS-first Preset compiler — договор от 30.11.2026
 
 Существующий `tools/utilities` выпускает `Preset.generated.ts` и
-`_preset-generated.scss`: прямые CSS-декларации, конечные literal-планы и готовые
-программы ролей. Отдельного генератора, ручной регистрации и runtime cache нет.
+`Preset.generated.module.css` (с 01.12 вместо `_preset-generated.scss`):
+прямые CSS-декларации, конечные literal-планы и готовые программы ролей. Отдельного генератора, ручной регистрации и runtime cache нет.
 Источник определяет tier: preset/defaults и их spreads — base/native states,
 props экземпляра — explicit/explicit states; общий объект может иметь оба назначения.
 Неразрешимые значения сохраняют один канонический dynamic fallback.

@@ -1,6 +1,0 @@
-// The existing utilities generator emits ordered CSS rules. Local root and
-// version exports are the only scoped names; program/fallback IDs stay global.
-@use '../responsive-generated' as responsive;
-@use './preset-generated' as compiled with ($breakpoints: responsive.$breakpoints);
-
-.Version_#{compiled.$version} { --ui-preset-version: 1; }

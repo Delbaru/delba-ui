@@ -2,6 +2,12 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { existsSync, watch } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+/** Generated outputs cannot trigger compiler restarts (including recovery).
+ * The obsolete Sass projection is excluded while generation removes it. */
+export function isGeneratedUtilityProjection(file) {
+    return /(?:^|[\\/])(?:Preset\.generated\.module\.css|Preset\.generated\.ts|_preset-generated\.scss|_utilities\.scss|_field-sizes\.scss)$/.test(String(file));
+}
+
 /** One utilities owner, with a fresh module graph after compiler edits. */
 export async function watchUtilities(root, options, { WorkerType = Worker, workerURL = new URL('./watch-worker.mjs', import.meta.url) } = {}) {
     let closed = false;
@@ -19,7 +25,7 @@ export async function watchUtilities(root, options, { WorkerType = Worker, worke
                 if (!file || !/\.(?:[cm]?[jt]s|tsx|json|scss|css)$/.test(String(file))) return;
                 const relative = String(file);
                 if (/(^|[\\/])(?:node_modules|\.git|\.next[^\\/]*|dist|\.verification)([\\/]|$)/.test(relative) ||
-                    /(?:generated\.(?:ts|scss)|_(?:utilities|field-sizes)\.scss)$/.test(relative)) return;
+                    isGeneratedUtilityProjection(relative) || /generated\.(?:ts|scss)$/.test(relative)) return;
                 stopRecovery();
                 restart();
             }));
@@ -82,7 +88,7 @@ if (!isMainThread && workerData?.frontendUtilities === true) {
     // SCSS/CSS are also included in the compiler implementation digest.
     // Generated projections are outputs, never restart inputs.
     for (const directory of OWN_SOURCES) watch(directory, { recursive: true }, (_event, file) => {
-        if (file && /\.(scss|css|json)$/.test(String(file)) && !String(file).endsWith('_preset-generated.scss')) restart();
+        if (file && /\.(scss|css|json)$/.test(String(file)) && !isGeneratedUtilityProjection(file)) restart();
     });
     createUtilities(workerData.root, workerData.options).watch(restart);
     parentPort.postMessage('ready');

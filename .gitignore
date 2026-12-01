@@ -30,4 +30,6 @@ src/core/_typography-generated.scss
 src/core/Navigation/Registry.generated.d.ts
 
 src/core/Preset/Preset.generated.ts
+src/core/Preset/Preset.generated.module.css
+# Stale projection removed by the utilities generator during migration.
 src/core/Preset/_preset-generated.scss

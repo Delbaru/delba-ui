@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
-import { watchUtilities } from '../../../../tools/utilities/watch-worker.mjs';
+import { watchUtilities, isGeneratedUtilityProjection } from '../../../../tools/utilities/watch-worker.mjs';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
@@ -146,4 +146,16 @@ parentPort.on('message', () => {});
     assert.deepEqual(versions, [1, 2]);
     assert.equal(instances.length, 3);
     await owner.close();
+});
+
+
+test('both worker and recovery exclude direct CSS projection and obsolete generated Sass', () => {
+    for (const file of ['Preset.generated.ts', 'Preset.generated.module.css', '_preset-generated.scss', '_utilities.scss', '_field-sizes.scss']) {
+        assert.equal(isGeneratedUtilityProjection(file), true);
+        assert.equal(isGeneratedUtilityProjection('src/core/Preset/' + file), true);
+        assert.equal(isGeneratedUtilityProjection('src\\core\\Preset\\' + file), true);
+    }
+    for (const file of ['Preset.ts', 'preset-css.ts', 'Preset.module.css', 'config.json', 'theme.scss']) {
+        assert.equal(isGeneratedUtilityProjection(file), false);
+    }
 });

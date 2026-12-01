@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compileString } from 'sass';
+import { starterFrontend } from '../../../../tools/visual/starter';
+import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_TIERS } from '../../../../src/core/Preset/Preset.config';
+import { responsiveMedia } from '../../../../src/core/base/responsive-definition';
 import { extractUtilityRules } from '../../../../tools/utilities/extract';
 import { createPresetCompiler } from '../../../../tools/utilities/presets';
 import { presetTierSlots, presetSlots } from '../../../../src/core/Preset/PresetPlan';
@@ -23,7 +23,7 @@ const disabled = { opacity: 0.4 };
 const compileFixture = () => {
     const compiler = createPresetCompiler();
     extractUtilityRules(fixture, {}, compiler.collect);
-    return compiler.render();
+    return compiler.render(starterFrontend.responsive);
 };
 
 test('source surfaces resolve known wrapper branches and preserve repeated finite bindings', () => {
@@ -73,11 +73,11 @@ test('surface boolean provenance keeps related attributes correlated and rejects
 
 test('unproved raw surfaces cannot leave orphan declaration programs', () => {
     const compiler = createPresetCompiler();
-    const before = compiler.render();
+    const before = compiler.render(starterFrontend.responsive);
     compiler.collect({ tiers: ['explicit'], props: { gap: 8, color: Symbol('unknown') }, surface: {
         preset: {}, owner: '/fixture/Unknown.tsx:1:Native', target: 'root', nativeOnly: [],
     } });
-    const after = compiler.render();
+    const after = compiler.render(starterFrontend.responsive);
     assert.equal(after.count, before.count);
     assert.equal(after.surfaceInventory.length, 0);
 });
@@ -98,7 +98,7 @@ test('broadcast demand follows authored tiers and unknown named state properties
     const compiler = createPresetCompiler();
     compiler.collect({ tiers: ['base', 'explicit'], props: {}, broadcastAll: true });
     compiler.collect({ tiers: ['explicit'], props: { states: { hover: { opacity: Symbol('runtime') } } } });
-    const output = compiler.render();
+    const output = compiler.render(starterFrontend.responsive);
     assert.equal(output.broadcast['base\u001fwidth'], true);
     assert.equal(output.broadcast['explicit\u001fwidth'], true);
     assert.equal(output.broadcast['explicit_hover\u001fopacity'], true);
@@ -135,17 +135,38 @@ function classes(output: Output) {
             return [name, name];
         })))) };
 }
+/** Source-only oracle for the emitter's restricted line grammar, NOT a CSS
+ * Module parser or a browser check. Expand & against the single tier parent
+ * and keep the enclosing query for exact per-viewport order assertions. */
+function flatRules(css: string) {
+    const frames: { parent?: string; media?: string }[] = [];
+    const result: { selector: string; body: string; media?: string }[] = [];
+    for (const raw of css.split('\n')) {
+        const line = raw.trim();
+        if (!line || line.startsWith('/*')) continue;
+        if (line === '}') {
+            assert.ok(frames.pop(), 'unbalanced close');
+            continue;
+        }
+        if (line.endsWith('{')) {
+            const header = line.slice(0, -1).trim();
+            frames.push(header.startsWith('@media ') ? { media: header.slice(7) }
+                : header.startsWith('@layer ') ? {} : { parent: header });
+            continue;
+        }
+        const match = /^(.*?)\{(.*)\}$/.exec(line);
+        assert.ok(match, line);
+        const parent = frames.findLast(frame => frame.parent)?.parent;
+        const media = frames.findLast(frame => frame.media)?.media;
+        const selector = match[1]!;
+        assert.ok(!selector.includes('&') || parent, selector);
+        result.push({ selector: parent ? selector.replaceAll('&', parent) : selector, body: match[2]!, media });
+    }
+    assert.equal(frames.length, 0, 'unbalanced open');
+    return result;
+}
 function compiledCss(output: Output) {
-    const stylesheet = new URL('../../../../src/core/Preset/Preset.module.scss', import.meta.url);
-    const source = readFileSync(stylesheet, 'utf8').replace("'./preset-generated'", "'fixture:preset'");
-    return compileString(source, {
-        url: pathToFileURL(fileURLToPath(stylesheet)),
-        importers: [{
-            canonicalize(url) { return url === 'fixture:preset' ? new URL(url) : null; },
-            load(url) { return url.protocol === 'fixture:' ? { contents: output.scss, syntax: 'scss' } : null; },
-        }],
-        style: 'compressed', silenceDeprecations: ['if-function'],
-    }).css;
+    return flatRules(output.css).map(({ selector, body }) => selector + '{' + body + '}').join('\n');
 }
 
 test('a named preset and its native states share one ready direct CSS program', () => {
@@ -156,9 +177,9 @@ test('a named preset and its native states share one ready direct CSS program', 
     assert.equal(result.remaining.length, 0);
     assert.equal(result.classes.length, 1);
     assert.equal(output.ts, compileFixture().ts);
-    assert.equal(output.scss, compileFixture().scss);
+    assert.equal(output.css, compileFixture().css);
     const css = compiledCss(output);
-    assert.match(css, new RegExp('\\.Version_' + output.version + '\\{--ui-preset-version:\\s*1\\}'));
+    assert.match(css, new RegExp('\\.Version_' + output.version + '\\{--ui-preset-version:\\s*1;?\\}'));
     assert.doesNotMatch(css, /:export/);
     assert.match(css, /height:\s*calc\(var\(--rpx\)\s*\*\s*28\)/);
     assert.match(css, /background:\s*var\(--secondary-hover\)/);
@@ -197,7 +218,7 @@ test('whole role programs reject additional same-tier declarations', () => {
     const compiler = createPresetCompiler();
     extractUtilityRules(fixture, {}, compiler.collect);
     compiler.collect({ tiers: ['base'], props: { pt: 4 } });
-    const output = compiler.render();
+    const output = compiler.render(starterFrontend.responsive);
     const original = [...presetTierSlots('base', quiet), ...presetTierSlots('hover', hover),
         ...presetTierSlots('disabled', disabled)];
     const whole = selectPresetPrograms(original, output.manifest, classes(output), 'root', output.version);
@@ -213,7 +234,7 @@ test('a changed generated stylesheet never admits stale CSS, while unchanged pro
     const compiler = createPresetCompiler();
     extractUtilityRules(fixture, {}, compiler.collect);
     compiler.collect({ tiers: ['explicit'], props: { w: 123456 } });
-    const current = compiler.render();
+    const current = compiler.render(starterFrontend.responsive);
     const slots = presetTierSlots('explicit', { gap: 12 });
     assert.equal(selectPresetPrograms(slots, current.manifest, classes(old), 'root', current.version).remaining.length, slots.length);
     assert.notEqual(current.version, old.version);
@@ -235,16 +256,16 @@ test('only field token values preserve root computation with stylesheet-local tr
 
 test('source coverage is not truncated by popularity, slot budgets, or buckets', () => {
     const compiler = createPresetCompiler();
-    const baselineCount = compiler.render().count;
+    const baselineCount = compiler.render(starterFrontend.responsive).count;
     for (let h = 0; h < 160; h++) compiler.collect({ tiers: ['explicit'], props: { h } });
     compiler.collect({ tiers: ['explicit'], props: { cursor: 'red; } body { color: red', boxShadow: 'calc(1px' } });
-    const output = compiler.render();
+    const output = compiler.render(starterFrontend.responsive);
     assert.equal(output.count - baselineCount, 160);
     for (let h = 0; h < 160; h++) {
         const slots = presetSlots({ h }, { h }, {}, {}, [], output.atoms);
         assert.equal(selectPresetPrograms(slots, output.manifest, classes(output), 'root', output.version).remaining.length, 0);
     }
-    assert.doesNotMatch(output.scss, /body \{|calc\(1px["']/);
+    assert.doesNotMatch(output.css, /body \{|calc\(1px["']/);
 });
 
 test('emitted program, field-token and fallback selectors have a real local CSS Module root', () => {
@@ -259,14 +280,60 @@ test('emitted program, field-token and fallback selectors have a real local CSS 
         if (selector.startsWith('@') || selector.startsWith('.Version_')) continue;
         assert.ok(selector.startsWith('.ui_Preset'), selector);
     }
-    assert.doesNotMatch(output.scss, /@each|@for|\$whole-programs:|\$declarations:/);
+    assert.doesNotMatch(output.css, /@each|@for|\$whole-programs:|\$declarations:/);
 });
 
 test('generated type tables use bounded contextual literals', () => {
     const compiler = createPresetCompiler();
     for (let h = 0; h < 256; h++) compiler.collect({ tiers: ['explicit'], props: { h } });
-    const output = compiler.render();
+    const output = compiler.render(starterFrontend.responsive);
     assert.match(output.ts, /const e: CompiledProgramEntry\[\] = \[\];/);
     assert.ok((output.ts.match(/^e\.push\(/gm) ?? []).length > 1);
     assert.match(output.ts, /const f: Record<string, CompiledSurface\[\]> = Object.create\(null\)/);
+});
+
+
+test('all canonical lanes survive factoring and keep exact tier/property order in every viewport', () => {
+    const output = compileFixture();
+    const media = responsiveMedia(starterFrontend.responsive);
+    const query = { d: media.desktop, m: media.mobile, t: media.tablet };
+    const rules = flatRules(output.css);
+    const dynamic = rules.flatMap(rule => {
+        const marker = /:var\(--(ui_pm2_[rf][0-9a-z]+)\);$/.exec(rule.body)?.[1];
+        return marker ? [{ marker, ...rule }] : [];
+    });
+    assert.equal(dynamic.length, PRESET_TIERS.length * PRESET_PROPERTIES.length * PRESET_BANDS.length * 2 + output.broadcastCount * 2);
+    assert.equal(new Set(dynamic.map(rule => rule.marker)).size, dynamic.length);
+    for (const band of PRESET_BANDS) {
+        const expected = PRESET_TIERS.flatMap(tier => PRESET_PROPERTIES.flatMap(property =>
+            (['a', band] as const).flatMap(lane =>
+                lane === 'a' && !output.broadcast[tier + '\u001f' + property] ? [] :
+                    (['root', 'field'] as const).map(target => presetMarkerName(lane, tier, property, target)))));
+        assert.deepEqual(dynamic.filter(rule => !rule.media || rule.media === query[band]).map(rule => rule.marker), expected);
+    }
+    const unconditional = dynamic.filter(rule => !rule.media).map(rule => rule.marker);
+    assert.equal(unconditional.length, output.broadcastCount * 2);
+    assert.equal((output.css.match(/^\.ui_Preset(?:\:where\(.*\))?\{$/gm) ?? []).length, PRESET_TIERS.length);
+    assert.equal((output.css.match(/:where\(:is\(:hover, /g) ?? []).length, 2);
+    assert.doesNotMatch(output.css, /@use|\$breakpoints|#\{/);
+});
+
+test('responsive queries are supplied by the host and fence the same programs across config changes', () => {
+    const compiler = createPresetCompiler();
+    extractUtilityRules(fixture, {}, compiler.collect);
+    const first = compiler.render(starterFrontend.responsive);
+    const responsive = {
+        ...starterFrontend.responsive,
+        tablet: { ...starterFrontend.responsive.tablet, minWidth: 700 },
+        desktop: { ...starterFrontend.responsive.desktop, minWidth: 1200 },
+    };
+    const next = compiler.render(responsive);
+    const queries = responsiveMedia(responsive);
+    for (const query of [queries.desktop, queries.mobile, queries.tablet]) assert.ok(next.css.includes('@media ' + query + '{'));
+    assert.notEqual(first.version, next.version);
+    assert.deepEqual(first.entries, next.entries, 'program identity depends on slots, not media');
+    assert.ok(next.css.includes('.Version_' + next.version + '{'));
+    assert.ok(!next.css.includes('.Version_' + first.version + '{'));
+    const slots = presetTierSlots('explicit', { gap: 12 });
+    assert.deepEqual(selectPresetPrograms(slots, next.manifest, classes(first), 'root', next.version).remaining, slots);
 });

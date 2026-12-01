@@ -1,11 +1,21 @@
 import { PRESET_BANDS, PRESET_FIELD_PROPERTIES, PRESET_PROPERTIES, PRESET_TIERS } from '../../src/core/Preset/Preset.config';
 import { compiledPresetClass, presetMarkerName } from '../../src/core/Preset/PresetPrograms';
+import { responsiveMedia, type ResponsiveDefinition } from '../../src/core/base/responsive-definition';
 
 type Target = 'root' | 'field';
+type Band = (typeof PRESET_BANDS)[number];
+type Media = Readonly<Record<Band, string>>;
+
+/** Only the shared host definition supplies the three mutually exclusive queries. */
+export function presetMedia(responsive: ResponsiveDefinition): Media {
+    const media = responsiveMedia(responsive);
+    return { d: media.desktop, m: media.mobile, t: media.tablet };
+}
 type Block = { ids: string[]; values: Map<string, string> };
 type FieldToken = { id: string; programs: Set<string> };
 type Emission = {
     version: string;
+    media: Media;
     broadcast: ReadonlySet<string>;
     blocks: Map<string, Map<string, Block>>;
     declarations: Map<string, Map<string, string[]>>;
@@ -30,28 +40,26 @@ const states: Readonly<Record<string, string>> = {
 };
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const fieldProperties = new Set<string>(PRESET_FIELD_PROPERTIES);
-const root = (target: Target) => target === 'field' ? '.ui_Preset:global(.ui_Field)' : '.ui_Preset';
+const root = (target: Target, anchor: string) => target === 'field' ? anchor + ':global(.ui_Field)' : anchor;
 const globalClass = (name: string) => ':global(.' + name + ')';
-const program = (ids: readonly string[], target: Target) => {
+const program = (ids: readonly string[], target: Target, anchor = '&') => {
     const classes = [...ids].sort(compare).map(id => globalClass(compiledPresetClass(id, target)));
-    return root(target) + (classes.length === 1 ? classes[0] : ':is(' + classes.join(',') + ')');
+    return root(target, anchor) + (classes.length === 1 ? classes[0] : ':is(' + classes.join(',') + ')');
 };
 const stateSelector = (tier: string) => states[tier.replace(/^explicit_/, '')] ?? '';
 const withState = (selector: string, state: string) => state ? selector + ':where(' + state + ')' : selector;
-// The compiler admitted only safe CSS literals. Interpolation prevents Sass
-// from reinterpreting their units/functions (formerly string.unquote).
-const literal = (value: string) => '#{' + JSON.stringify(value) + '}';
+// The compiler admits only safe CSS literals; direct CSS preserves their tokens.
+const literal = (value: string) => value;
 const rule = (selector: string, body: string) => body ? selector + '{' + body + '}\n' : '';
 const fieldChild = ' > :where([data-ui-preset-field])';
 
-/** Emit ordered rules once in the existing generator; Sass only substitutes
- * the three host-owned media queries. Every selector has a real local anchor,
- * including field tokens. Global program IDs need no CSS Module exports. */
-export function emitPresetStyles({ version, broadcast, blocks, declarations, fieldTokens }: Emission): string {
+/** One native nested selector per tier factors the state predicate out of
+ * every leaf. The parent is a single compound with zero-specificity state
+ * test, so & has exactly the former root specificity (no :is-list inflation).
+ * Keep real local CSS Module anchors and global marker/program IDs. */
+export function emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens }: Emission): string {
     const output = [
-        '// AUTO-GENERATED: tools/utilities. Do not edit.\n',
-        "@use 'sass:map';\n$breakpoints: () !default;\n",
-        '$version: ' + JSON.stringify(version) + ';\n',
+        '/* AUTO-GENERATED: tools/utilities. Do not edit. */\n',
         '@layer ui.utilities {\n',
     ];
     const fieldValue = (property: string, value: string) => {
@@ -59,21 +67,36 @@ export function emitPresetStyles({ version, broadcast, blocks, declarations, fie
         return token ? 'var(--ui-field-token-' + token.id + ')' : literal(value);
     };
     for (const [value, token] of [...fieldTokens].sort(([a], [b]) => compare(a, b))) {
-        if (token.programs.size) output.push(rule(program([...token.programs], 'field'), '--ui-field-token-' + token.id + ':' + literal(value) + ';'));
+        if (token.programs.size) output.push(rule(program([...token.programs], 'field', '.ui_Preset'), '--ui-field-token-' + token.id + ':' + literal(value) + ';'));
     }
-    const emitBand = (band: string, content: string) => {
-        if (!content) return;
-        output.push(band === 'a' ? content : '@media #{map.get($breakpoints, ' + band + ')} {\n' + content + '}\n');
-    };
     const bands = ['a', ...PRESET_BANDS] as const;
     for (const tier of PRESET_TIERS) {
-        const state = stateSelector(tier);
+        output.push(withState('.ui_Preset', stateSelector(tier)) + '{\n');
+        // Within a run without unconditional rules the host queries cannot
+        // overlap. Each viewport sees the same sequence of leaves; flush on
+        // every unconditional barrier to retain shorthand/longhand order and
+        // the previous behaviour at fractional gaps between media bands.
+        const pending: Record<Band, string[]> = { d: [], m: [], t: [] };
+        const flush = () => {
+            for (const band of PRESET_BANDS) {
+                if (!pending[band].length) continue;
+                output.push('@media ' + media[band] + '{\n', ...pending[band], '}\n');
+                pending[band].length = 0;
+            }
+        };
+        const emitBand = (band: Band | 'a', content: string) => {
+            if (!content) return;
+            if (band === 'a') {
+                flush();
+                output.push(content);
+            } else pending[band].push(content);
+        };
         // Keep the former tier / whole-program / property / band precedence.
         for (const band of bands) {
             let content = '';
             for (const target of ['root', 'field'] as const) {
                 for (const block of blocks.get(target + ':' + tier + ':' + band)?.values() ?? []) {
-                    const selector = withState(program(block.ids, target), state);
+                    const selector = program(block.ids, target);
                     let body = '', child = '';
                     for (const property of PRESET_PROPERTIES) {
                         const value = block.values.get(property);
@@ -90,8 +113,8 @@ export function emitPresetStyles({ version, broadcast, blocks, declarations, fie
             let content = '';
             const values = declarations.get(band + ':' + tier + ':' + property);
             for (const [value, ids] of [...(values ?? [])].sort(([a], [b]) => compare(a, b))) {
-                const primary = withState(program(ids, 'root'), state);
-                const field = withState(program(ids, 'field'), state);
+                const primary = program(ids, 'root');
+                const field = program(ids, 'field');
                 if (fieldProperties.has(property)) {
                     content += rule(primary, property + ':' + literal(value) + ';');
                     content += rule(field + fieldChild, property + ':' + fieldValue(property, value) + ';');
@@ -102,14 +125,16 @@ export function emitPresetStyles({ version, broadcast, blocks, declarations, fie
             if (band !== 'a' || broadcast.has(tier + '\u001f' + property)) {
                 for (const target of ['root', 'field'] as const) {
                     const marker = presetMarkerName(band, tier, property, target);
-                    const selector = withState(root(target) + globalClass(marker), state) +
+                    const selector = root(target, '&') + globalClass(marker) +
                         (target === 'field' && fieldProperties.has(property) ? fieldChild : '');
                     content += rule(selector, property + ':var(--' + marker + ');');
                 }
             }
             emitBand(band, content);
         }
+        flush();
+        output.push('}\n');
     }
-    output.push('}\n');
+    output.push('}\n', '.Version_' + version + '{--ui-preset-version:1;}\n');
     return output.join('');
 }

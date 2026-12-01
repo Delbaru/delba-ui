@@ -30,8 +30,17 @@ attributes и handlers передаёт вызов. Общий preset runtime п
 Статически найденные визуальные группы проецируются в детерминированные
 CSS-классы и ограниченный manifest. Значения групп в stylesheet общие для
 всех экземпляров; совпадение допускается только по полному содержимому слотов,
-не по hash, имени preset или mutable object identity. CSS module сохраняет
+не по hash, имени preset или mutable object identity. CSS Module сохраняет
 прежний порядок свойств, уровней, native states и field destination.
+Единственный compiler выпускает `Preset.generated.module.css` напрямую из
+общего `responsiveMedia(settings.responsive)`. Один native CSS nesting parent
+на tier выносит общий state predicate из leaf-селекторов; parent — один
+compound с локальным корнем и нулевой specificity состояния, не список
+селекторов. Несовпадающие media bands группируются только между
+unconditional barriers. Это факторизация представления, не исключение lanes:
+CSSStyleRule count может не уменьшиться, а Next может развернуть nesting.
+Приёмка итогового CSS и альтернативы описаны в
+[Preset CSS: архитектурное решение и приёмка](preset-css-acceptance.md).
 Неизвестные, некомпилируемые и действительно динамические значения используют
 прежний локальный variable-backed fallback; составные повторно разрешённые
 поверхности сохраняют прежние слоты. Нет runtime CSS-in-JS, DOM-обёрток,

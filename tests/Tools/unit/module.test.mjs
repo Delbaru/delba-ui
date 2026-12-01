@@ -43,6 +43,7 @@ test('generation uses the supplied root and padding without project discovery', 
     const options = frontendUtilityOptions(path.resolve('/explicit-root'), settings);
     assert.deepEqual(options.seeds.p, Object.values(settings.geometry.padding));
     assert.deepEqual(options.typography, Object.keys(settings.typography));
+    assert.deepEqual(options.responsive, settings.responsive);
     assert.equal(options.scan[0], 'src');
     const owner = readFileSync(new URL('../../../tools/module.mjs', import.meta.url), 'utf8');
     assert.match(owner, /createUtilities\(context\.root, frontendUtilityOptions\(context\.root, context\.settings\)\)/);

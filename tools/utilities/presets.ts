@@ -5,9 +5,10 @@ import { presetSlotKey, presetValueKey, type CompiledProgram, type CompiledAtoms
 import type { PresetCandidate } from './extract';
 import { TYPOGRAPHY_FIELDS } from '../../src/core/base/typography';
 import { resolveUtility } from '../../src/core/utilities/registry';
-import { emitPresetStyles } from './preset-css';
+import { emitPresetStyles, presetMedia } from './preset-css';
+import type { ResponsiveDefinition } from '../../src/core/base/responsive-definition';
 
-/** Only generated CSS literals enter Sass; unknown values retain canonical support. */
+/** Only generated safe CSS literals enter static programs; unknown values retain canonical support. */
 function safeValue(value: string): boolean {
     if (value.length > 1024 || value.trim() !== value ||
         !/^[a-zA-Z0-9_#.,%() +*/-]+$/.test(value) ||
@@ -195,7 +196,8 @@ export function createPresetCompiler() {
             } catch { /* The runtime validates unknown source shapes. */ }
         }
     };
-    const render = () => {
+    const render = (responsive: ResponsiveDefinition) => {
+        const media = presetMedia(responsive);
         const programs = new Map<string, CompiledProgram[]>();
         const declarations = new Map<string, Map<string, string[]>>();
         type Values = Map<string, string>;
@@ -203,7 +205,7 @@ export function createPresetCompiler() {
         const blocks = new Map<string, Map<string, Block>>();
         const fieldTokens = new Map<string, { id: string; programs: Set<string> }>();
         const ordered = [...candidates].sort(([a], [b]) => compare(a, b));
-        const version = createHash('sha256').update(JSON.stringify({ schema: 7, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
+        const version = createHash('sha256').update(JSON.stringify({ schema: 8, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
             programs: ordered.map(([signature, item]) => [signature, item.whole, item.surface, item.targets && [...item.targets].sort()]) })).digest('hex').slice(0, 12);
         const entries = ordered.map(([signature, item]) => ({
             anchor: item.keys[0]!,
@@ -357,8 +359,8 @@ export function createPresetCompiler() {
             'export const compiledPresetAtoms: CompiledAtoms = atoms;\n' +
             'const f: Record<string, CompiledSurface[]> = Object.create(null);\n' + surfaceSource +
             'export const compiledPresetSurfaces: Readonly<Record<string, readonly CompiledSurface[] | undefined>> = f;\n';
-        const scss = emitPresetStyles({ version, broadcast, blocks, declarations, fieldTokens });
-        return { ts, scss, broadcast: Object.fromEntries([...broadcast].sort(compare).map(key => [key, true])), broadcastCount: broadcast.size,
+        const css = emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens });
+        return { ts, css, broadcast: Object.fromEntries([...broadcast].sort(compare).map(key => [key, true])), broadcastCount: broadcast.size,
             broadcastOwners: [...broadcastOwners].sort(compare), count: entries.length, slots: slotCount, manifest, atoms: rawAtoms, version, entries, surfaces: indexed,
             surfaceInventory: [...surfaceOrigins].map(([owner, signatures]) => ({ owner, programs: signatures.size })) };
     };

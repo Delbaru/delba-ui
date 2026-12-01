@@ -9,6 +9,7 @@ import { normalizeCss } from '../../src/core/utilities/keys';
 import { renderRules, type UtilityRule } from '../../src/core/utilities/rules';
 import { createSourceFactsCache, extractUtilityRules, type ExtractOptions, type Source } from './extract';
 import { createPresetCompiler } from './presets';
+import type { ResponsiveDefinition } from '../../src/core/base/responsive-definition';
 
 // Генератор таблицы утилит: разбирает исходники проекта компилятором TypeScript и пишет два
 // генерата кита (вне git, у каждого проекта свои):
@@ -19,6 +20,7 @@ import { createPresetCompiler } from './presets';
 export interface UtilitiesConfig extends ExtractOptions {
   /** Папки исходников — от `root`. */
   readonly scan: readonly string[];
+  readonly responsive: ResponsiveDefinition;
 
 }
 
@@ -26,7 +28,9 @@ export const LIB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const OUT_CSS = path.join(LIB, 'src', 'core', '_utilities.scss');
 const OUT_FIELDS = path.join(LIB, 'src', 'core', '_field-sizes.scss');
 const OUT_PRESET_TS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.ts');
-const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', '_preset-generated.scss');
+const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.module.css');
+// Only cleanup/exclusion for old checkouts, never an input or active output.
+const LEGACY_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', '_preset-generated.scss');
 const OUTPUTS = [OUT_CSS, OUT_FIELDS, OUT_PRESET_TS, OUT_PRESET_CSS] as const;
 const RECEIPT = path.join(LIB, '.verification', 'utilities-receipt.json');
 /** Код самого генератора: его правка подхватывается только новым процессом. */
@@ -175,7 +179,7 @@ function implementationInputs(directory: string, out: string[] = []): string[] {
     if (entry.isSymbolicLink() || /^(?:node_modules|\.git|\.next.*|dist|\.verification)$/.test(entry.name)) continue;
     if (entry.isDirectory()) implementationInputs(file, out);
     else if (/\.(?:[cm]?ts|tsx|[cm]?js|json|scss|css)$/.test(entry.name) &&
-      !(OUTPUTS as readonly string[]).includes(file)) out.push(file);
+      !(OUTPUTS as readonly string[]).includes(file) && file !== LEGACY_PRESET_CSS) out.push(file);
   }
   return out;
 }
@@ -221,7 +225,8 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
       hash.update(JSON.stringify(file)).update(digest(value)).update('\n');
     };
     add('contract', JSON.stringify({
-      schema: 1, root, node: process.version, typescript: ts.version,
+      schema: 2, root, node: process.version, typescript: ts.version,
+      responsive: config.responsive,
       scan: config.scan, authoredRoot: config.authoredRoot, implementationRoot: config.implementationRoot,
       seeds: config.seeds, typography: config.typography, paths,
     }));
@@ -252,6 +257,7 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     }
     const sources = readSources();
     const input = fingerprint(sources);
+    fs.rmSync(LEGACY_PRESET_CSS, { force: true });
     if (readGenerationReceipt(RECEIPT, input, OUTPUTS)) {
       console.log(`[ui:utilities] cached generation (${Math.round(performance.now() - started)} ms)`);
       return true;
@@ -282,13 +288,13 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     const css = `${BANNER}\n${renderRules([...unique.values()])}\n`;
     const fields = `${BANNER}\n$height-values: (${heights.join(', ')}) !default;\n`;
     const emitStarted = performance.now();
-    const compiled = presets.render();
+    const compiled = presets.render(config.responsive);
     const emitMs = Math.round(performance.now() - emitStarted);
     const changed = [
       writeIfChanged(OUT_CSS, css),
       writeIfChanged(OUT_FIELDS, fields),
       writeIfChanged(OUT_PRESET_TS, compiled.ts),
-      writeIfChanged(OUT_PRESET_CSS, compiled.scss),
+      writeIfChanged(OUT_PRESET_CSS, compiled.css),
     ].some(Boolean);
 
     writeGenerationReceipt(RECEIPT, input, OUTPUTS);
