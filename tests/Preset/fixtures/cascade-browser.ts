@@ -5,6 +5,7 @@ export type PresetSnapshot = Record<string, Record<string, string>>;
 
 // The identical browser fixture runs on the old and compact namespace.
 const programClass = /^(?:ui_preset_[RF]_[a-f0-9]{12}|du[RF]_[A-Za-z0-9_-]{8})$/;
+const fallbackClass = /^(?:ui_pm2_[rf]|duv[RF])[0-9a-z]+$/;
 const rootProgramClass = /^(?:ui_preset_R_[a-f0-9]{12}|duR_[A-Za-z0-9_-]{8})$/;
 
 /** Capture actual computed styles after CSS Modules, layout and the selected
@@ -18,7 +19,8 @@ export function capturePresetStyles(root: ParentNode = document): PresetSnapshot
     if (![...compiled.classList].some(name => rootProgramClass.test(name)))
         throw new Error('Prepared program not admitted; check the actual CSS Module Version export');
     const dynamic = nodes.find(node => node.dataset.presetProbeNode === 'state-none');
-    if (!dynamic || ![...dynamic.classList].some(name => name.startsWith('ui_pm2_r')))
+    if (!dynamic || !Array.from({ length: dynamic.style.length }, (_, i) => dynamic.style.item(i))
+        .some(name => presetVariableSlot(name, dynamic.style.getPropertyValue(name), 'root')))
         throw new Error('The runtime-only value did not exercise canonical fallback');
     const field = nodes.find(node => node.dataset.presetProbeNode === 'field-root-composed');
     if (!field || !field.classList.contains('ui_Field'))
@@ -140,7 +142,7 @@ export function capturePresetPayload(rootClass: string, root: ParentNode = docum
                 programOccurrences++;
                 program.add(name);
             }
-            if (name.startsWith('ui_pm2_')) {
+            if (fallbackClass.test(name)) {
                 fallbackOccurrences++;
                 fallback.add(name);
             }
@@ -167,7 +169,8 @@ export function captureHeadingBudget(root: ParentNode = document) {
         classCount: classes.length,
         programCount: classes.filter(name => programClass.test(name)).length,
         compactProgramCount: compactPrograms.length,
-        fallbackCount: classes.filter(name => name.startsWith('ui_pm2_')).length,
+        fallbackCount: classes.filter(name => fallbackClass.test(name)).length,
+        fallbackVariables: fallbackSlots.length,
         styleDeclarations: variables.length,
         typographyFallback: fallbackSlots.filter(slot => /^(font-|line-height|letter-spacing|text-transform)/.test(slot.property)).length,
         dynamicColor: fallbackSlots.some(slot => slot.property === 'color'),

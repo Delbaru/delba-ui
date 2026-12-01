@@ -1,14 +1,15 @@
 import type { CSSProperties } from 'react';
 import { normalizeComponentState, type ComponentStateValue } from '../component-state';
-import { PRESET_BANDS, PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
+import { PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
 import type { PresetOptions } from './Preset.types';
 import { definedProps, isObject, isPresetVisualProperty, visualProps, presetSlots, mergePresetSlots, type PresetSlot, type VisualProps as Props } from './PresetPlan';
-import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, ownsCompiledPresetClass, presetMarkerName, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
-import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast } from './Preset.generated';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, PRESET_FALLBACK_SCHEMA, compiledPresetClass, compiledPresetId, ownsCompiledPresetClass, ownsPresetMarker, ownsPresetVariable, presetFallbackMarkers, compactPresetClasses, expandPresetClass, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
+import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast, compiledPresetBundles, compiledPresetBundleEntries } from './Preset.generated';
 import styles from './du.g.module.css';
 
 const styleOnly = new Set<string>(PRESET_STYLE_ONLY);
 const nativeStates = new Set<string>(PRESET_STATES);
+const bundleLengths = new Set(Object.values(compiledPresetBundles).flatMap(bundle => bundle ? [bundle.members.length] : []));
 
 // A native composition may pass already-resolved props to another primitive.
 // Detect this destination's old markers; retain its earlier program on composition.
@@ -22,8 +23,12 @@ function previousSlots(incoming: readonly string[], style: unknown, target: 'roo
     // Recovery is needed only for an already-resolved composition. Ordinary
     // module startup does not expand every generated program twice.
     const result = incoming.flatMap(name => {
-        const program = incomingProgram(name, target);
-        return program ? programSlots(program.anchor, program) : [];
+        const members = styles['Version_' + compiledPresetVersion]
+            ? expandPresetClass(name, target, compiledPresetBundleEntries) : [name];
+        return members.flatMap(member => {
+            const program = incomingProgram(member, target);
+            return program ? programSlots(program.anchor, program) : [];
+        });
     });
     if (isObject(style)) for (const [name, value] of Object.entries(style)) {
         if (typeof value !== 'string') continue;
@@ -147,13 +152,10 @@ export function resolvePresetProps<P extends object>(
     const target = options.target ?? 'root';
     const incoming = typeof instance.className === 'string'
         ? instance.className.split(/\s+/).filter(Boolean) : [];
-    const markerPrefix = target === 'field' ? 'ui_pm2_f' : 'ui_pm2_r';
-    const ownedMarker = (name: string) => (name.startsWith(markerPrefix) && /^[0-9a-z]+$/.test(name.slice(markerPrefix.length))) ||
-        ownsCompiledPresetClass(name, target);
+    const ownedMarker = (name: string) => ownsPresetMarker(name, target) || ownsCompiledPresetClass(name, target);
     const reResolved = incoming.some(ownedMarker);
-    const classNames = [styles[PRESET_ROOT_CLASS], target === 'field' ? PRESET_FIELD_CLASS : undefined, ...incoming.filter(name => !ownedMarker(name))];
+    const classNames = [target === 'field' ? PRESET_FIELD_CLASS : undefined, ...incoming.filter(name => !ownedMarker(name))];
     const variables: Record<string, string> = {};
-    const targetVariable = target === 'field' ? '--ui_pm2_f' : '--ui_pm2_r';
     const explicitStates = isObject(instance.states) ? instance.states : {};
     // Most primitives have only explicit visual props. Their former base
     // tier would be an exact duplicate, so never format that tier at all.
@@ -165,25 +167,28 @@ export function resolvePresetProps<P extends object>(
     // Rebuild a composed surface's program so stale direct classes cannot
     // compete by stylesheet order with fresh declarations of the same tier.
     const compiled = prepared ? { classes: prepared, remaining: [] } : selectPresetPrograms(slots, compiledPresetPrograms, styles, target, compiledPresetVersion);
-    classNames.push(...compiled.classes);
-    // Unknown or unsafe-to-compile CSS values keep the original isolated
-    // fallback. The compact plan broadcasts only when all old bands agreed.
-    for (const slot of compiled.remaining) {
-        // A generated common rule owns observed broadcasts. Unobserved input
-        // retains the complete canonical responsive fallback.
-        const common = slot.band === 'a' && styles['Version_' + compiledPresetVersion] &&
-            compiledPresetBroadcast[slot.tier + '\u001f' + slot.property] &&
-            !/^(inherit|initial|unset|revert|revert-layer)$/.test(slot.value);
-        const bands = slot.band === 'a' && !common ? PRESET_BANDS : [slot.band];
-        for (const band of bands) {
-            const key = presetMarkerName(band, slot.tier, slot.property, target);
-            classNames.push(key);
-            variables['--' + key] = slot.value;
-        }
+    const currentVersion = Boolean(styles['Version_' + compiledPresetVersion]);
+    const compactFallback = Boolean(styles[PRESET_FALLBACK_SCHEMA]);
+    const delivery = [...compiled.classes];
+    // Unknown or unsafe-to-compile values still use the same canonical
+    // variables. Only their selector tokens may be replaced by an exact alias.
+    for (const slot of compiled.remaining) for (const key of presetFallbackMarkers(slot, target, compiledPresetBroadcast, currentVersion, compactFallback)) {
+        delivery.push(key);
+        variables['--' + key] = slot.value;
     }
-    merged.className = [...new Set(classNames.filter(Boolean))].join(' ');
+    const otherTarget = target === 'root' ? 'field' : 'root';
+    // An empty Preset plan does not need the scoped anchor. Preserve it for
+    // the other destination of a composed field/root, including stale tokens.
+    const needsAnchor = delivery.length > 0 || incoming.some(name =>
+        ownsPresetMarker(name, otherTarget) || ownsCompiledPresetClass(name, otherTarget));
+    const retained = classNames.filter(name => name && name !== styles[PRESET_ROOT_CLASS]);
+    merged.className = [...new Set([
+        ...(needsAnchor ? [styles[PRESET_ROOT_CLASS]] : []),
+        ...retained,
+        ...(bundleLengths.has(delivery.length) ? compactPresetClasses(delivery, compiledPresetBundles, target, currentVersion) : delivery),
+    ].filter(Boolean))].join(' ');
     const inline = isObject(instance.style) ? Object.fromEntries(Object.entries(instance.style).filter(([name]) =>
-        !name.startsWith(targetVariable))) : {};
+        !ownsPresetVariable(name, target))) : {};
     merged.style = {
         ...(isObject(preset.style) ? preset.style : {}),
         ...inline,

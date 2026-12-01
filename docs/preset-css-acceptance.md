@@ -69,13 +69,19 @@ border-top, остаются упорядоченными между фазам�
 при цикле или повторе свойства оставляем исходные правила.
 Ни один canonical lane не исключён.
 
-В CSS/TS version schema 9 учитываются три host media и программы. Program IDs
+В CSS/TS version schema 10 учитываются три host media, программы и delivery aliases. Program IDs
 48 bit, теперь 8 base64url chars вместо 12 hex, с collision check. Классы
 duR_/duF_ имеют 12 символов вместо 24; старые классы при recomposition
 удаляются, но не восстанавливаются как актуальные программы. Slot key —
 base36 lane index + ':' + точное значение; split только первого ':'.
 Интернирование raw keys и одинаковых props/state maps сохраняет точные
-таблицы admission. Канонические dynamic marker names и private vars прежние.
+таблицы admission. Канонические dynamic lane indices прежние; compact marker
+`duvR`/`duvF` вместо `ui_pm2_r`/`ui_pm2_f` сокращает каждое имя на 4 ASCII bytes.
+CSS Module export `Fallback_3` выбирает фактически загруженную namespace:
+новый resolver со старым CSS использует старые маркеры. Несовпадение Version
+всегда отключает compiled admission и aliases и расширяет fallback на bands.
+При переходе всего кода между схемами обязателен полный restart (старый JS
+не знает нового CSS export). Двойной CSS набор для миграции не создаётся.
 Version — обычный локальный непустой CSS Module класс. Старые ignored
 _preset-generated.scss и Preset.generated.module.css удаляются генератором,
 не импортируются, исключены из implementation digest и restart.
@@ -92,28 +98,56 @@ broadcast/band не продвигаем whole role в generic block. Unknown va
 сохраняют fallback. SSR остаётся pure; source review не подтверждает hydration
 в фактическом Next.
 
+## Компактная доставка уже выбранной поверхности
+
+После exact slot admission resolver собирает исходные delivery tokens (program
+classes и canonical fallback markers). Compiler пробует ограниченный набор
+наблюдаемых незавершённых surface shapes, подставляя пробу неизвестного
+значения только для получения этого набора токенов. Пробные значения
+никогда не эмитятся как CSS. Если в runtime совпадает полный набор и target,
+вместо нескольких классов отдаётся один content-addressed alias `duR_/duF_`.
+Он добавлен как равноспецифичная альтернатива к каждому существующему
+selector, включая field-token rules; не добавляет новых деклараций, tiers,
+media или runtime registry. При отсутствии точного совпадения сохраняются
+исходные токены. Dynamic vars остаются только у реально некомпилированных
+слотов. На повторном resolve alias раскрывается обратно в исходные программы,
+а vars декодируются по прежнему lane index. Вторая генерация CSS не нужна:
+оценка числа selector occurrences получена из плана emission.
+
+Дополнительные aliases ограничены оценочным бюджетом 16 KiB на CSS+TS;
+приоритет — экономия DOM tokens на число наблюдаемых source owners
+относительно стоимости. Не считать оценку реальными delivered bytes;
+лог `[ui:delivery-inventory]` показывает число aliases и estimated/budget.
+Не гарантируется один alias у каждой поверхности: произвольный runtime
+набор не обязан быть в source inventory. Полностью статические complete
+plans уже получают один program class; scoped CSS Module anchor сохраняется
+там, где есть Preset rules, в том числе у составных field/root. Empty root
+plan без активных owned tokens не получает anchor. Native/component/user
+classes не удаляются ради счётчика.
+
 ## Baseline и модель (не строгий A/B)
 
 | Показатель | Предоставленный baseline | Результат / статус |
 | --- | --- | --- |
 | SCSS пресетов | ~3,90 МБ | SCSS path удалён; actual delivered CSS не измерен |
-| Canonical leaf text, модель по точному исходному коду без media, broadcast, programs | 3 023 088 Б | 794 160 Б leaf text + 5 008 Б parents = 799 168 Б (3,78×). До CSS Modules. |
+| Canonical leaf text, модель по точному исходному коду без media, broadcast, programs | 3 023 088 Б | 799 168 Б до marker shortening; −87 552 Б на 10 944 × 2 × 4, итого 711 616 Б (≈4,25×). Без aliases, proof rules, media, broadcast, programs и CSS Modules. |
 | Preset standalone CSS / gzip | 4,06 МБ / 189 КБ | не измерено; 3× gate ≤ 1/3 baseline raw на том же входе |
 | Fallback CSSStyleRule leaves | 10 944 + 402 (на inventory владельца) | та же матрица; 24 nesting parents если сохранены |
 | Media wrappers | 5 479 (standalone) | верхняя граница generated source: 24 × 3 × (1 + 3) = 288; delivered не измерено |
-| Generated TS manifest | ~700 КБ | packed keys, interned maps; больше отдельных typography candidates; итог не измерен |
+| Generated TS manifest | ~700 КБ | packed keys, interned maps; typography candidates и bounded delivery aliases; итог не измерен |
 | Extraction first / warm | 3,5 / 2,1 с | pipeline не изменён; не измерено |
 | Emission | 0,10–0,13 с | не измерено |
 | Standalone Preset Sass | 3,43 с (другие прогоны 3,4–4,5 с) | этап отсутствует в новом пути; стоимость Next CSS transform неизвестна |
 | Общий dev stylesheet raw/gzip | 5,09 МБ / 238 КБ | не измерено |
 | Старый production raw/gzip | 3,53 МБ / 179 КБ | иной checkpoint, не A/B |
-| DOM Tasks | 681 nodes, 426 preset; 907 program, 337 fallback occurrences (20 unique), ~70 КБ class, 32 КБ style | 24 → 12 chars/program, модель −10 884 Б при тех же 907 occurrences; typography residual admission и shorter scoped root не измерены |
+| DOM Tasks | 681 nodes, 426 preset; 907 program, 337 fallback occurrences (20 unique), ~70 КБ class, 32 КБ style | 24 → 12 chars/program, модель −10 884 Б при тех же 907 occurrences; fallback marker −4 chars в классе и var name; exact aliases дополнительно уменьшают class tokens; фактический DOM не измерен |
 | Brotli, CSSOM selectors/declarations, reload, память, recalc, inspector | нет сравнимого измерения | открыто |
 
 Модель — сумма ASCII длин строк canonical marker selectors/declarations:
 для каждого tier/property/band/target заменён префикс
 `.ui_Preset:where(predicate)` на `&`, parent учтён один раз.
-Field-specific selector и имена переменных сохранены. Она не включает
+Field-specific selector сохранён; отдельно учтено сокращение marker/var
+prefix на 4 байта в каждом из двух употреблений canonical rule. Она не включает
 префиксы CSS Modules, media, broadcast, static programs, minification или
 CSSOM. Не сравнивать её с 4,06 МБ standalone. Не считать уменьшение media
 wrappers уменьшением CSSStyleRule. Отключение всего stylesheet в диагностике
@@ -176,8 +210,9 @@ Modules — отдельный scope; не удалять их ради счёт
    ui_Preset и Version export; global IDs не хешированы, variable names совпадают.
    Один активный Preset stylesheet, нет импорта старого module.scss и
    Preset.generated.module.css; выполнить full restart при смене schema/path.
-   При stale version prepared/compiled admission не срабатывает, fallback
-   доступен; после регенерации compiled возвращается. Изменить известный и
+   При stale version prepared/compiled/alias admission не срабатывает, fallback
+   доступен; при новом resolver со старым CSS проверить выбор старой namespace
+   через отсутствие Fallback_3. При смене кода/schema — full restart; после регенерации compiled возвращается. Изменить известный и
    неизвестный prop и responsive setting, проверить receipt/digest, ровно
    один worker после compiler edit, отсутствие restart после записи/удаления
    generated CSS и успешное recovery после исправления compiler.
@@ -199,7 +234,12 @@ Modules — отдельный scope; не удалять их ради счёт
    shorthand/longhand, null, unknown values, CSS-wide и invalid-at-computed
    сравниваются по computed CSS. Вызвать `comparePresetStyles(baseline, candidate)`
    для каждой пары; ноль различий, одинаковое множество ID и properties.
-   Убедиться, что fixture реально содержит compiled и unknown fallback classes;
+   Убедиться, что fixture реально содержит compiled программы и unknown fallback
+   vars (marker classes могут быть скрыты exact alias);
+   выполнить candidate-only `verifyPresetDeliveryAliases()` из
+   `tests/Preset/fixtures/delivery-browser.ts` на смонтированных mixed surfaces
+   или реальном экране; zero aliases — недостаточная coverage, не PASS.
+   Проверить equivalence alias vs его исходные классы при тех же vars;
    дополнительно сравнить `captureHeadingBudget()` и выполнить
    `assertHeadingBudget()` на candidate; для baseline использовать только
    capture. Проверить реальные computed typography и clamp до/после;
@@ -222,7 +262,9 @@ Modules — отдельный scope; не удалять их ради счёт
    sheets = неполное измерение. Для Preset-only использовать действительный
    post-module artifact в отдельном document, а не исходный module.css с :global.
    `capturePresetPayload(actualRootClass)` на Tasks считает UTF-8 bytes полных
-   class/style attrs и occurrences/unique marker IDs. Сравнить manifest,
+   class/style attrs и occurrences/unique marker IDs. Empty root plans могут
+   больше не попадать в выборку по anchor; сопоставить также число всех DOM
+   nodes и одинаковые фактические элементы. Сравнить manifest,
    scoped root name length, DOM payload; не переносить объём в JS/DOM.
 6. Повторить cold/warm edit/reload по одному зафиксированному сценарию:
    минимум 5 прогонов каждого состояния, median/p95 и разброс. Записать read,

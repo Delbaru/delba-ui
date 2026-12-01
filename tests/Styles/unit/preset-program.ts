@@ -1,5 +1,5 @@
-import { compiledPresetPrograms } from '../../../src/core/Preset/Preset.generated';
-import { compiledPresetClass, programSlots, presetMarkerName } from '../../../src/core/Preset/PresetPrograms';
+import { compiledPresetPrograms, compiledPresetBundleEntries } from '../../../src/core/Preset/Preset.generated';
+import { compiledPresetClass, expandPresetClass, programSlots, presetMarkerName } from '../../../src/core/Preset/PresetPrograms';
 
 /** Assert semantic declarations through either supported delivery channel. */
 export function hasPresetDeclaration(
@@ -9,7 +9,8 @@ export function hasPresetDeclaration(
     property: string,
     value: string,
 ): boolean {
-    const classes = new Set(tag.match(/class="([^"]*)"/)?.[1]?.split(/\s+/) ?? []);
+    const classes = new Set((tag.match(/class="([^"]*)"/)?.[1]?.split(/\s+/) ?? [])
+        .flatMap(name => expandPresetClass(name, target, compiledPresetBundleEntries)));
     return (['d', 'm', 't'] as const).every(band => {
         if (tag.includes(`--${presetMarkerName(band, tier, property, target)}:${value}`)) return true;
         if (tag.includes(`--${presetMarkerName('a', tier, property, target)}:${value}`)) return true;

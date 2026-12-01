@@ -1,7 +1,7 @@
 ﻿import { createHash } from 'node:crypto';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_FIELD_PROPERTIES, PRESET_STATES, PRESET_TIERS } from '../../src/core/Preset/Preset.config';
 import { definedProps, isObject, visualProps, presetSlots, presetTierSlots, type PresetSlot } from '../../src/core/Preset/PresetPlan';
-import { presetSlotKey, presetValueKey, type CompiledProgram, type CompiledAtoms, type CompiledSurface } from '../../src/core/Preset/PresetPrograms';
+import { presetSlotKey, presetValueKey, presetBundleKey, presetFallbackMarkers, ownsPresetMarker, selectPresetPrograms, compiledPresetClass, type CompiledBundle, type CompiledBundles, type CompiledProgram, type CompiledAtoms, type CompiledSurface } from '../../src/core/Preset/PresetPrograms';
 import type { PresetCandidate } from './extract';
 import { TYPOGRAPHY_FIELDS } from '../../src/core/base/typography';
 import { resolveUtility } from '../../src/core/utilities/registry';
@@ -38,6 +38,8 @@ export function createPresetCompiler() {
     const candidates = new Map<string, Candidate>();
     const atoms: Record<string, readonly Omit<PresetSlot, 'tier'>[]> = Object.create(null);
     const surfaces: SurfaceSource[] = [];
+    // Source shapes are probes only; they never add literals/programs.
+    const deliverySources: PresetCandidate[] = [];
     const surfaceOrigins = new Map<string, Set<string>>();
     const broadcast = new Set<string>();
     const broadcastOwners = new Set<string>();
@@ -161,7 +163,10 @@ export function createPresetCompiler() {
             // must not create orphan whole-program CSS or namespace entries.
             const omitted = candidate.surface.nativeOnly;
             if (!candidate.surface.target || !raw(candidate.surface.preset, omitted) || !raw(instance, omitted) ||
-                !rawStates(candidate.surface.preset.states, omitted) || !rawStates(instance.states, omitted)) return;
+                !rawStates(candidate.surface.preset.states, omitted) || !rawStates(instance.states, omitted)) {
+                if (candidate.surface.target) deliverySources.push(candidate);
+                return;
+            }
             const defaults = isObject(candidate.surface.preset.states) ? candidate.surface.preset.states : {};
             const explicit = isObject(instance.states) ? instance.states : {};
             const states: Record<string, Record<string, unknown>> = {};
@@ -180,7 +185,7 @@ export function createPresetCompiler() {
                     const signatures = surfaceOrigins.get(candidate.surface.owner) ?? new Set<string>();
                     signatures.add(signature);
                     surfaceOrigins.set(candidate.surface.owner, signatures);
-                }
+                } else deliverySources.push(candidate);
             } catch { /* Unknown source values retain canonical runtime support. */ }
             return;
         }
@@ -241,8 +246,8 @@ export function createPresetCompiler() {
         const blocks = new Map<string, Map<string, Block>>();
         const fieldTokens = new Map<string, { id: string; programs: Set<string> }>();
         const ordered = [...candidates].sort(([a], [b]) => compare(a, b));
-        const version = createHash('sha256').update(JSON.stringify({ schema: 9, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
-            programs: ordered.map(([signature, item]) => [signature, item.whole, item.surface, item.targets && [...item.targets].sort()]) })).digest('hex').slice(0, 12);
+        const versionInput = { schema: 10, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
+            programs: ordered.map(([signature, item]) => [signature, item.whole, item.surface, item.targets && [...item.targets].sort()]) };
         const entries = ordered.map(([signature, item]) => ({
             anchor: item.keys[0]!,
             id: createHash('sha256').update(JSON.stringify([9, signature, item.whole, item.surface, item.targets && [...item.targets].sort()])).digest('base64url').slice(0, 8),
@@ -312,6 +317,119 @@ export function createPresetCompiler() {
         const manifest = Object.fromEntries([...programs].sort(([a], [b]) => compare(a, b)).map(([key, values]) =>
             [key, values.sort((a, b) => b.rest.length - a.rest.length || compare(a.id, b.id))]));
         const rawAtoms: CompiledAtoms = Object.fromEntries(Object.entries(atoms).sort(([a], [b]) => compare(a, b)));
+        const broadcastMap = Object.fromEntries([...broadcast].sort(compare).map(key => [key, true as const]));
+        // Upper-bound selector occurrences directly from the emission plan.
+        // No second CSS emission or scan of a megabyte-sized stylesheet.
+        const occurrences = new Map<string, number>();
+        const hit = (id: string, target: Target, count = 1) => {
+            const name = compiledPresetClass(id, target);
+            occurrences.set(name, (occurrences.get(name) ?? 0) + count);
+        };
+        if (deliverySources.length) {
+            for (const [key, groups] of blocks) {
+                const target: Target = key.startsWith('field:') ? 'field' : 'root';
+                for (const block of groups.values()) for (const id of block.ids)
+                    hit(id, target, target === 'field' ? 2 : 1);
+            }
+            for (const values of declarations.values()) for (const ids of values.values())
+                for (const id of ids) for (const target of ['root', 'field'] as const) hit(id, target);
+            for (const token of fieldTokens.values()) for (const id of token.programs) hit(id, 'field');
+        }
+        // Every selected canonical fallback marker is emitted exactly once.
+        const memberOccurrences = (name: string, target: Target) =>
+            occurrences.get(name) ?? (ownsPresetMarker(name, target) ? 1 : 0);
+        const groups = new Map<string, { target: Target; members: string[]; owners: Set<string> }>();
+        // Unknowns are never serialized as CSS. A probe predicts only the
+        // old executor's token set; actual runtime must match that exact set.
+        const samples = new Map<string, unknown>();
+        const sample = (name: string): unknown => {
+            if (samples.has(name)) return samples.get(name);
+            const utility = resolveUtility(name === 'alignItems' ? 'align' : name === 'justifyContent' ? 'justify' : name);
+            const probes = ['var(--du-shape-probe)', 173.271829, ...(utility?.domain ?? []),
+                ...((name === 'variant' || name === 'font' || name === 'text') ? Object.keys(TYPOGRAPHY_FIELDS) : [])];
+            for (const value of probes) {
+                try {
+                    if (presetTierSlots('explicit', { [name]: value }).length) {
+                        samples.set(name, value);
+                        return value;
+                    }
+                }
+                catch { /* Invalid probe shape is not a candidate. */ }
+            }
+            samples.set(name, undefined);
+            return undefined;
+        };
+        const materialize = (props: Record<string, unknown>, omitted: readonly string[]): Record<string, unknown> => {
+            const result: Record<string, unknown> = {};
+            for (const [name, value] of Object.entries(visualProps(props))) {
+                if (omitted.includes(name)) continue;
+                if (presetValueKey(name, value) !== undefined) result[name] = value;
+                else {
+                    const replacement = sample(name);
+                    if (replacement === undefined) continue;
+                    const substitute = (entry: unknown): unknown => Array.isArray(entry) ? entry.map(substitute) :
+                        typeof entry === 'symbol' || isObject(entry) ? replacement : entry;
+                    result[name] = substitute(value);
+                }
+            }
+            if (isObject(props.states)) result.states = Object.fromEntries(Object.entries(props.states)
+                .filter(([name, value]) => (PRESET_STATES as readonly string[]).includes(name) && isObject(value))
+                .map(([name, value]) => [name, materialize(value as Record<string, unknown>, omitted)]));
+            return result;
+        };
+        for (const candidate of deliverySources) {
+            const surface = candidate.surface!;
+            const omitted = surface.nativeOnly;
+            const target = surface.target;
+            try {
+                const preset = materialize(surface.preset, omitted);
+                const instance = materialize(candidate.props, omitted);
+                const lower = isObject(preset.states) ? preset.states : {};
+                const upper = isObject(instance.states) ? instance.states : {};
+                const states: Record<string, Record<string, unknown>> = {};
+                for (const name of PRESET_STATES) if (isObject(lower[name])) states[name] = {
+                    ...lower[name] as Record<string, unknown>, ...(isObject(upper[name]) ? definedProps(upper[name] as Record<string, unknown>) : {}),
+                };
+                const slots = presetSlots({ ...visualProps(preset), ...definedProps(instance) }, definedProps(instance), states, upper, omitted, rawAtoms);
+                const selected = selectPresetPrograms(slots, manifest, { Version_probe: 'probe' }, target, 'probe');
+                const members = [...new Set([...selected.classes, ...selected.remaining.flatMap(slot => presetFallbackMarkers(slot, target, broadcastMap, true))])].sort(compare);
+                if (members.length < 2 || members.some(name => memberOccurrences(name, target) === 0)) continue;
+                const key = presetBundleKey(members, target);
+                const group = groups.get(key) ?? { target, members, owners: new Set<string>() };
+                group.owners.add(surface.owner);
+                groups.set(key, group);
+            } catch { /* An unknown source shape never weakens runtime admission. */ }
+        }
+        const bundles: Record<string, CompiledBundle> = Object.create(null);
+        const aliases = new Map<string, string[]>();
+        const bundleIds = new Set(entryIndex.keys());
+        // This is an optional DOM optimization, not a coverage budget. Keep
+        // added CSS+manifest within a conservative fixed source budget, and
+        // prefer source-repeated shapes with the highest saving per byte.
+        const limit = 16 * 1024;
+        let bundleCost = 0;
+        const ranked = [...groups].map(([key, group]) => {
+            const cost = group.members.reduce((sum, member) => sum + memberOccurrences(member, group.target) * 30, 0) +
+                Buffer.byteLength(key) * 2 + 160;
+            const saving = group.members.join(' ').length - 12;
+            return { key, group, cost, saving, score: saving * group.owners.size / cost };
+        }).sort((a, b) => b.score - a.score || compare(a.key, b.key));
+        for (const { key, group, cost } of ranked) {
+            if (bundleCost + cost > limit) continue;
+            const id = createHash('sha256').update(JSON.stringify(['delivery', 10, key])).digest('base64url').slice(0, 8);
+            if (bundleIds.has(id)) throw new Error('Preset delivery ID collision');
+            bundleIds.add(id);
+            const bundle: CompiledBundle = { id, target: group.target, members: group.members };
+            bundles[key] = bundle;
+            bundleCost += cost;
+            const alias = compiledPresetClass(id, group.target);
+            for (const member of group.members) {
+                const names = aliases.get(member) ?? [];
+                names.push(alias);
+                aliases.set(member, names);
+            }
+        }
+        const version = createHash('sha256').update(JSON.stringify({ ...versionInput, bundles })).digest('hex').slice(0, 12);
         const descriptors: CompiledSurface[] = [];
         const descriptorSignatures = new Set<string>();
         for (const source of surfaces) {
@@ -414,9 +532,15 @@ export function createPresetCompiler() {
                 ',presetStates:' + internStates(value.presetStates) + ',instanceStates:' + internStates(value.instanceStates) +
                 ',target:' + JSON.stringify(value.target) + ',nativeOnly:' + JSON.stringify(value.nativeOnly) + '});\n')).join('');
         const ts = '// AUTO-GENERATED: tools/utilities. Do not edit.\n' +
-            'import type { CompiledPrograms, CompiledAtoms, CompiledProgramEntry, CompiledSurface } from "./PresetPrograms";\n' +
+            'import type { CompiledPrograms, CompiledAtoms, CompiledProgramEntry, CompiledSurface, CompiledBundle, CompiledBundles } from "./PresetPrograms";\n' +
             'export const compiledPresetVersion = ' + JSON.stringify(version) + ';\n' +
-            'export const compiledPresetBroadcast: Readonly<Record<string, true | undefined>> = ' + JSON.stringify(Object.fromEntries([...broadcast].sort(compare).map(key => [key, true]))) + ';\n' +
+            'export const compiledPresetBroadcast: Readonly<Record<string, true | undefined>> = ' + JSON.stringify(broadcastMap) + ';\n' +
+            'const b: Record<string, CompiledBundle> = Object.create(null);\n' +
+            chunks(Object.entries(bundles).map(([key, value]) => JSON.stringify(key) + ':' + JSON.stringify(value)), part => 'Object.assign(b,{' + part + '});\n') +
+            'const bById: Record<string, CompiledBundle> = Object.create(null);\n' +
+            'for (const bundle of Object.values(b)) bById[bundle.id] = bundle;\n' +
+            'export const compiledPresetBundles: CompiledBundles = b;\n' +
+            'export const compiledPresetBundleEntries: CompiledBundles = bById;\n' +
             'const s: readonly string[] = ' + JSON.stringify(slotKeys) + ';\n' +
             'const k: readonly string[] = ' + JSON.stringify(rawKeys) + ';\n' +
             'const a: NonNullable<CompiledAtoms[string]>[] = [];\n' +
@@ -438,8 +562,9 @@ export function createPresetCompiler() {
             chunks(stateSources, part => 'q.push(' + part + ');\n') +
             'const f: Record<string, CompiledSurface[]> = Object.create(null);\n' + surfaceSource +
             'export const compiledPresetSurfaces: Readonly<Record<string, readonly CompiledSurface[] | undefined>> = f;\n';
-        const css = emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens });
-        return { ts, css, broadcast: Object.fromEntries([...broadcast].sort(compare).map(key => [key, true])), broadcastCount: broadcast.size,
+        const css = emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens, aliases });
+        return { ts, css, broadcast: broadcastMap, broadcastCount: broadcast.size,
+            bundles: bundles as CompiledBundles, bundleCost, bundleBudget: limit,
             broadcastOwners: [...broadcastOwners].sort(compare), count: entries.length, slots: slotCount, manifest, atoms: rawAtoms, version, entries, surfaces: indexed,
             surfaceInventory: [...surfaceOrigins].map(([owner, signatures]) => ({ owner, programs: signatures.size })) };
     };

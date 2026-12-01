@@ -31,3 +31,8 @@ export function PresetHeadingFixture({ color }: { color?: string }) {
         </Text>
     );
 }
+
+/** Mixed source shape: one known spacing token and two actual runtime values. */
+export function PresetMixedFixture({ color, width }: { color: string; width: string }) {
+    return <Flex data-preset-probe-node="delivery-mixed" gap={8} w={width} bg={color}>Mixed delivery</Flex>;
+}

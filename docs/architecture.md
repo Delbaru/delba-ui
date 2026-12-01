@@ -42,7 +42,12 @@ CSS-классы и ограниченный manifest. Значения груп
 цикл оставляет исходные правила. Program classes используют 48-bit base64url
 ID и короткий namespace. Manifest хранит компактные lane keys, общие карты
 props/states и точные остаточные программы для наблюдаемых overrides
-типографики. Никаких предположений о произвольных runtime values.
+типографики. Runtime после admission может заменить точный набор delivery
+classes одной равноспецифичной альтернативой из того же generated CSS/manifest.
+Aliases ограничены бюджетом; неизвестный набор сохраняет исходные tokens,
+значения runtime не сериализуются в CSS. Dynamic marker namespace сокращена,
+выбирается по фактическому CSS Module export; lane identity сохранена.
+Никаких предположений о произвольных runtime values.
 Это факторизация, не исключение canonical lanes: Next может развернуть
 nesting, а delivered CSS и стоимость CSSOM требуют измерения.
 Приёмка итогового CSS и альтернативы описаны в

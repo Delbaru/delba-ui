@@ -1,5 +1,5 @@
 import { PRESET_BANDS, PRESET_FIELD_PROPERTIES, PRESET_PROPERTIES, PRESET_TIERS } from '../../src/core/Preset/Preset.config';
-import { compiledPresetClass, presetMarkerName } from '../../src/core/Preset/PresetPrograms';
+import { compiledPresetClass, presetMarkerName, PRESET_FALLBACK_SCHEMA } from '../../src/core/Preset/PresetPrograms';
 import { responsiveMedia, type ResponsiveDefinition } from '../../src/core/base/responsive-definition';
 
 type Target = 'root' | 'field';
@@ -20,6 +20,7 @@ type Emission = {
     blocks: Map<string, Map<string, Block>>;
     declarations: Map<string, Map<string, string[]>>;
     fieldTokens: Map<string, FieldToken>;
+    aliases?: ReadonlyMap<string, readonly string[]>;
 };
 
 // The selector contract formerly lived in the nested Sass loops. Keep
@@ -42,10 +43,13 @@ const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const fieldProperties = new Set<string>(PRESET_FIELD_PROPERTIES);
 const root = (target: Target, anchor: string) => target === 'field' ? anchor + ':global(.ui_Field)' : anchor;
 const globalClass = (name: string) => ':global(.' + name + ')';
-const program = (ids: readonly string[], target: Target, anchor = '&') => {
-    const classes = [...ids].sort(compare).map(id => globalClass(compiledPresetClass(id, target)));
-    return root(target, anchor) + (classes.length === 1 ? classes[0] : ':is(' + classes.join(',') + ')');
-};
+/** Alias alternatives have exactly one class of specificity, just as their
+ * original token. The matching rule and its declarations do not move. */
+function deliverySelector(names: readonly string[], aliases: ReadonlyMap<string, readonly string[]> | undefined): string {
+    if (names.length === 1 && !aliases?.has(names[0]!)) return globalClass(names[0]!);
+    const classes = [...new Set(names.flatMap(name => [name, ...(aliases?.get(name) ?? [])]))].sort(compare).map(globalClass);
+    return classes.length === 1 ? classes[0]! : ':is(' + classes.join(',') + ')';
+}
 const stateSelector = (tier: string) => states[tier.replace(/^explicit_/, '')] ?? '';
 const withState = (selector: string, state: string) => state ? selector + ':where(' + state + ')' : selector;
 // The compiler admits only safe CSS literals; direct CSS preserves their tokens.
@@ -149,7 +153,9 @@ export function emitOrderedDeclarations(rows: readonly OrderedDeclaration[]): st
  * every leaf. The parent is a single compound with zero-specificity state
  * test, so & has exactly the former root specificity (no :is-list inflation).
  * Keep real local CSS Module anchors and global marker/program IDs. */
-export function emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens }: Emission): string {
+export function emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens, aliases }: Emission): string {
+    const program = (ids: readonly string[], target: Target, anchor = '&') =>
+        root(target, anchor) + deliverySelector(ids.map(id => compiledPresetClass(id, target)), aliases);
     const output = [
         '/* AUTO-GENERATED: tools/utilities. Do not edit. */\n',
         '@layer ui.utilities {\n',
@@ -209,7 +215,7 @@ export function emitPresetStyles({ version, media, broadcast, blocks, declaratio
                 if (band !== 'a' || broadcast.has(tier + '\u001f' + property)) {
                     for (const target of ['root', 'field'] as const) {
                         const marker = presetMarkerName(band, tier, property, target);
-                        const selector = root(target, '&') + globalClass(marker) +
+                        const selector = root(target, '&') + deliverySelector([marker], aliases) +
                             (target === 'field' && fieldProperties.has(property) ? fieldChild : '');
                         rows.push({ selector, property, value: 'var(--' + marker + ')' });
                     }
@@ -219,6 +225,7 @@ export function emitPresetStyles({ version, media, broadcast, blocks, declaratio
         }
         output.push('}\n');
     }
-    output.push('}\n', '.Version_' + version + '{--ui-preset-version:1;}\n');
+    output.push('}\n', '.' + PRESET_FALLBACK_SCHEMA + '{--ui-preset-fallback-schema:3;}\n',
+        '.Version_' + version + '{--ui-preset-version:1;}\n');
     return output.join('');
 }

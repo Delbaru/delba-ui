@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePresetProps } from '../../../src/core/Preset';
-import { compiledPresetPrograms, compiledPresetSurfaces } from '../../../src/core/Preset/Preset.generated';
-import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, programSlots, presetMarkerName, presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
+import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries } from '../../../src/core/Preset/Preset.generated';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, expandPresetClass, ownsPresetMarker, programSlots, presetMarkerName, presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
 
 test('alignSelf presets project onto the root including state and explicit override tiers', () => {
@@ -27,7 +27,8 @@ test('alignSelf presets project onto the root including state and explicit overr
  * integration fixture separately checks that the emitted rules own these
  * exact variables and selectors. Do not assume every slot is inline. */
 function variables(props: { style?: unknown; className?: string }): Record<string, unknown> {
-    const names = new Set(props.className?.split(' ') ?? []);
+    const names = new Set((props.className?.split(' ') ?? []).flatMap(name =>
+        (['root', 'field'] as const).flatMap(target => expandPresetClass(name, target, compiledPresetBundleEntries))));
     const values: Record<string, unknown> = {};
     for (const [anchor, fragments] of Object.entries(compiledPresetPrograms)) {
         for (const fragment of fragments ?? []) for (const target of ['root', 'field'] as const) {
@@ -234,7 +235,7 @@ test('unknown responsive broadcasts use one variable and compose skipped bands',
     const value = 301.271829;
     const first = resolvePresetProps({ w: [value, value, value] });
     assert.equal(Object.keys(first.style).length, 1);
-    assert.equal(first.className.split(' ').filter(name => name.startsWith('ui_pm2_')).length, 1);
+    assert.equal(first.className.split(' ').filter(name => ownsPresetMarker(name, 'root')).length, 1);
     for (const band of PRESET_BANDS) assert.equal(variables(first)[`--preset-${band}-explicit-width`], `calc(var(--rpx) * ${value})`);
     const next = resolvePresetProps({ ...first, w: [12, null, 17] });
     assert.equal(variables(next)['--preset-m-explicit-width'], `calc(var(--rpx) * ${value})`);
@@ -326,4 +327,28 @@ test('known body typography survives a mixed surface and an explicit weight over
     const programs = result.className.split(' ').filter(name => compiledPresetId(name, 'root'));
     assert.ok(programs.length <= 2 && programs.length > 0, 'residual role and explicit weight use at most two programs');
     assert.ok(programs.every(name => name.length === 12));
+});
+
+test('empty root plan preserves consumer classes and inline style without adding a preset anchor', () => {
+    const input = { className: 'external', style: { color: 'red', '--duvRCustomColor': 'blue' }, id: 'plain' };
+    const result = resolvePresetProps(input);
+    assert.equal(result.className, input.className);
+    assert.deepEqual(result.style, input.style);
+    assert.equal(result.id, input.id);
+});
+
+test('a delivered alias recovers the same slots as its member classes on recomposition', () => {
+    // All generated aliases are optional, depending on the project inventory.
+    // Compiler fixture tests independently require actual mixed aliases.
+    for (const bundle of Object.values(compiledPresetBundleEntries)) {
+        if (!bundle) continue;
+        const target = bundle.target;
+        const base = target === 'field' ? PRESET_FIELD_CLASS + ' ' + PRESET_ROOT_CLASS : PRESET_ROOT_CLASS;
+        const style = Object.fromEntries(bundle.members.filter(name => ownsPresetMarker(name, target))
+            .map(name => ['--' + name, 'var(--delba-composition-value)']));
+        const alias = resolvePresetProps({ className: base + ' ' + compiledPresetClass(bundle.id, target), style }, { target });
+        const expanded = resolvePresetProps({ className: base + ' ' + bundle.members.join(' '), style }, { target });
+        assert.deepEqual(variables(alias), variables(expanded));
+        assert.deepEqual(alias.style, expanded.style);
+    }
 });

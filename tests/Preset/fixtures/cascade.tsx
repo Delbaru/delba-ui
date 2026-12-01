@@ -3,7 +3,7 @@
 import type { ButtonHTMLAttributes, CSSProperties } from 'react';
 import { resolvePresetProps } from '../../../src/core/Preset';
 import { PRESET_STATES } from '../../../src/core/Preset/Preset.config';
-import { PreparedSurfaceFixture } from './prepared';
+import { PreparedSurfaceFixture, PresetMixedFixture } from './prepared';
 import { Text } from '../../../src/components/Text/Text';
 import { TYPOGRAPHY_FIELDS, type TextVariantName } from '../../../src/core/base/typography';
 
@@ -82,7 +82,7 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
     const composed = resolvePresetProps({ ...old, w: [131.567, null, 132.678], state: 'open' });
     const invalid = resolvePresetProps({ preset: { states: { hover: { opacity: 0.25 } } }, opacity: missing, state: 'hover' });
     const wide = resolvePresetProps({ color: 'inherit', opacity: 'inherit', overflow: 'initial', cursor: 'revert-layer' });
-    const localStyle = { [runtimeVariable]: 'rgb(25,50,75)', '--rpx': '1px', color: 'rgb(10,20,30)' } as CSSProperties;
+    const localStyle = { [runtimeVariable]: 'rgb(25,50,75)', '--rpx': '1px', '--du-runtime-width': '180px', color: 'rgb(10,20,30)' } as CSSProperties;
 
     return (
         <section data-preset-probe="" style={localStyle}>
@@ -98,6 +98,7 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
             >
                 Heading with an explicit weight
             </Text>
+            <PresetMixedFixture color={value} width="var(--du-runtime-width)" />
             {explicitCases.map(flags => (
                 <button
                     key={flags}

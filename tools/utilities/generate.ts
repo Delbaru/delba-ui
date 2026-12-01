@@ -306,6 +306,8 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     console.log('[ui:surface-inventory]', JSON.stringify({ sources: compiled.surfaceInventory.length,
       variants: compiled.surfaceInventory.reduce((sum, source) => sum + source.programs, 0),
       largest: [...compiled.surfaceInventory].sort((a, b) => b.programs - a.programs).slice(0, 10) }));
+    console.log('[ui:delivery-inventory]', JSON.stringify({ aliases: Object.keys(compiled.bundles).length,
+      estimatedBytes: compiled.bundleCost, budgetBytes: compiled.bundleBudget }));
     console.log('[ui:broadcast-inventory]', JSON.stringify({ pairs: compiled.broadcastCount,
       opaqueSpreads: compiled.broadcastOwners.length, firstOpaqueSpreads: compiled.broadcastOwners.slice(0, 8) }));
     return true;

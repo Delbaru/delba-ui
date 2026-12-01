@@ -6,6 +6,9 @@ export type CompiledProgram = Readonly<{ id: string; rest: readonly string[]; wh
 export type CompiledPrograms = Readonly<Record<string, readonly CompiledProgram[] | undefined>>;
 export type CompiledAtoms = Readonly<Record<string, readonly Omit<PresetSlot, 'tier'>[] | undefined>>;
 export type CompiledProgramEntry = CompiledProgram & Readonly<{ anchor: string }>;
+export type CompiledBundle = Readonly<{ id: string; target: 'root' | 'field'; members: readonly string[] }>;
+export type CompiledBundles = Readonly<Record<string, CompiledBundle | undefined>>;
+export type PresetBroadcast = Readonly<Record<string, true | undefined>>;
 export type CompiledSurface = Readonly<{ id: string; preset: Readonly<Record<string, string>>; instance: Readonly<Record<string, string>>;
     presetStates: Readonly<Record<string, Readonly<Record<string, string>>>>;
     instanceStates: Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -14,32 +17,57 @@ const propertyPositions = new Map<string, number>(PRESET_PROPERTIES.map((name, i
 const tierPositions = new Map<string, number>(PRESET_TIERS.map((name, index) => [name, index]));
 export const PRESET_ROOT_CLASS = 'ui_Preset';
 export const PRESET_FIELD_CLASS = 'ui_Field';
+/** Exported by the actual CSS module, not inferred from the TS manifest. */
+export const PRESET_FALLBACK_SCHEMA = 'Fallback_3';
 
 /** The same stable lane index owns canonical fallback markers and the packed
- * manifest key. Keep fallback names unchanged across compiler generations. */
+ * manifest key. Preserve the lane index across fallback schema migrations. */
 function laneKey(band: PresetSlot['band'], tier: string, property: string): string {
     const index = ((band === 'a' ? PRESET_BANDS.length : PRESET_BANDS.indexOf(band)) * PRESET_TIERS.length +
         tierPositions.get(tier)!) * PRESET_PROPERTIES.length + propertyPositions.get(property)!;
     return index.toString(36);
 }
 
-function decodeLane(raw: string, value: string): PresetSlot | undefined {
+function decodeLaneIndex(raw: string): number | undefined {
     if (!/^[0-9a-z]+$/.test(raw)) return undefined;
     const index = parseInt(raw, 36);
-    if (index.toString(36) !== raw || index >= (PRESET_BANDS.length + 1) * PRESET_TIERS.length * PRESET_PROPERTIES.length) return undefined;
+    return index.toString(36) === raw && index < (PRESET_BANDS.length + 1) * PRESET_TIERS.length * PRESET_PROPERTIES.length
+        ? index : undefined;
+}
+
+function decodeLane(raw: string, value: string): PresetSlot | undefined {
+    const index = decodeLaneIndex(raw);
+    if (index === undefined) return undefined;
     const property = PRESET_PROPERTIES[index % PRESET_PROPERTIES.length]!;
     const tier = PRESET_TIERS[Math.floor(index / PRESET_PROPERTIES.length) % PRESET_TIERS.length]!;
-    const band = [...PRESET_BANDS, 'a' as const][Math.floor(index / (PRESET_PROPERTIES.length * PRESET_TIERS.length))]!;
+    const band = PRESET_BANDS[Math.floor(index / (PRESET_PROPERTIES.length * PRESET_TIERS.length))] ?? 'a';
     return { band, tier, property, value };
 }
 
-export function presetMarkerName(band: PresetSlot['band'], tier: string, property: string, target: 'root' | 'field'): string {
-    return 'ui_pm2_' + (target === 'field' ? 'f' : 'r') + laneKey(band, tier, property);
+const markerPrefix = (target: 'root' | 'field', compact: boolean) =>
+    compact ? (target === 'field' ? 'duvF' : 'duvR') : (target === 'field' ? 'ui_pm2_f' : 'ui_pm2_r');
+
+export function presetMarkerName(band: PresetSlot['band'], tier: string, property: string,
+    target: 'root' | 'field', compact = true): string {
+    return markerPrefix(target, compact) + laneKey(band, tier, property);
+}
+
+export function ownsPresetMarker(name: string, target: 'root' | 'field'): boolean {
+    const compact = markerPrefix(target, true);
+    if (name.startsWith(compact)) return decodeLaneIndex(name.slice(compact.length)) !== undefined;
+    const legacy = markerPrefix(target, false);
+    return name.startsWith(legacy) && decodeLaneIndex(name.slice(legacy.length)) !== undefined;
+}
+
+export function ownsPresetVariable(name: string, target: 'root' | 'field'): boolean {
+    return name.startsWith('--') && ownsPresetMarker(name.slice(2), target);
 }
 
 export function presetVariableSlot(name: string, value: string, target: 'root' | 'field'): PresetSlot | undefined {
-    const prefix = target === 'field' ? '--ui_pm2_f' : '--ui_pm2_r';
-    return name.startsWith(prefix) ? decodeLane(name.slice(prefix.length), value) : undefined;
+    const compact = '--' + markerPrefix(target, true);
+    if (name.startsWith(compact)) return decodeLane(name.slice(compact.length), value);
+    const legacy = '--' + markerPrefix(target, false);
+    return name.startsWith(legacy) ? decodeLane(name.slice(legacy.length), value) : undefined;
 }
 
 function literal(entry: unknown): boolean {
@@ -96,6 +124,37 @@ export function programSlots(anchor: string, program: CompiledProgram): PresetSl
         if (!slot) throw new Error('Invalid compiled Preset slot key');
         return slot;
     });
+}
+
+/** Exact delivery tokens, not a hash of the input props. Compiler and executor
+ * use the same fallback expansion including the old CSS-wide keyword policy. */
+export function presetFallbackMarkers(slot: PresetSlot, target: 'root' | 'field',
+    broadcast: PresetBroadcast, currentVersion: boolean, compact = true): string[] {
+    const common = slot.band === 'a' && currentVersion &&
+        broadcast[slot.tier + '\u001f' + slot.property] &&
+        !/^(inherit|initial|unset|revert|revert-layer)$/.test(slot.value);
+    const bands = slot.band === 'a' && !common ? PRESET_BANDS : [slot.band];
+    return bands.map(band => presetMarkerName(band, slot.tier, slot.property, target, compact));
+}
+
+export function presetBundleKey(members: readonly string[], target: 'root' | 'field'): string {
+    return target + ':' + [...members].sort().join(' ');
+}
+
+/** Replace an exact set of already-selected delivery tokens with a single
+ * selector alias. No admission changes, no runtime stylesheet/registry. */
+export function compactPresetClasses(members: readonly string[], bundles: CompiledBundles,
+    target: 'root' | 'field', currentVersion: boolean): readonly string[] {
+    if (!currentVersion || members.length < 2) return members;
+    const bundle = bundles[presetBundleKey(members, target)];
+    return bundle?.target === target ? [compiledPresetClass(bundle.id, target)] : members;
+}
+
+/** Expand only compiler-owned aliases for composition and diagnostic tooling. */
+export function expandPresetClass(name: string, target: 'root' | 'field', entries: CompiledBundles): readonly string[] {
+    const id = compiledPresetId(name, target);
+    const bundle = id === undefined ? undefined : entries[id];
+    return bundle?.target === target ? bundle.members : [name];
 }
 
 /** Ready CSS groups cover disjoint surviving declarations. Missing stylesheet

@@ -11,10 +11,13 @@ Native CSS nesting shares one state predicate per tier. An explicit dependency
 graph gives three property phases for the current schema; independent properties
 share media wrappers and identical selectors can share declaration blocks only
 if each property's order is retained. The complete-role/surface ordering,
-root/field destination, canonical marker names, field tokens, planner and
-public JSX remain unchanged. Version schema 9 uses 48-bit base64url program
-IDs, packed slot keys, interned raw keys/props/state maps and exact residual
-typography vectors. A full owner restart is required when migrating the
+root/field destination, canonical lane indices, field tokens, planner and
+public JSX remain unchanged. Version schema 10 uses 48-bit base64url program
+IDs, packed slot keys, interned raw keys/props/state maps, exact residual
+typography vectors, and optional exact delivery aliases. Compact dynamic marker
+names are selected from the actual CSS Module Fallback_3 export; stale Version
+never admits aliases. Aliases share existing selectors, not a second registry,
+and are limited by an estimated 16 KiB CSS+TS source budget. A full owner restart is required when migrating the
 generated module path/schema; within the new schema version fencing continues.
 Generated outputs and obsolete generated paths are not implementation/restart
 inputs. The sole generated CSS Module is imported by Preset.ts.

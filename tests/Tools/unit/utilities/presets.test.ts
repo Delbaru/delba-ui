@@ -9,7 +9,7 @@ import { extractUtilityRules } from '../../../../tools/utilities/extract';
 import { createPresetCompiler } from '../../../../tools/utilities/presets';
 import { emitOrderedDeclarations, presetPropertyPhases, PRESET_CASCADE_EDGES } from '../../../../tools/utilities/preset-css';
 import { presetTierSlots, presetSlots } from '../../../../src/core/Preset/PresetPlan';
-import { compiledPresetClass, compiledPresetId, selectPresetPrograms, presetValueKey, presetMarkerName, presetSlotKey, programSlots, presetVariableSlot } from '../../../../src/core/Preset/PresetPrograms';
+import { compiledPresetClass, compiledPresetId, PRESET_FALLBACK_SCHEMA, compactPresetClasses, expandPresetClass, presetBundleKey, presetFallbackMarkers, selectPresetPrograms, presetValueKey, presetMarkerName, presetSlotKey, programSlots, presetVariableSlot } from '../../../../src/core/Preset/PresetPrograms';
 import { resolveUtility } from '../../../../src/core/utilities/registry';
 
 const fixture = [{ file: '/fixture/Button.tsx', text: `
@@ -252,7 +252,8 @@ test('only field token values preserve root computation with stylesheet-local tr
     const css = compiledCss(output);
     assert.match(css, /\.ui_Preset:global\(\.ui_Field\)[^{}]*\{--ui-field-token-[\w]+:\s*var\(--text\)/);
     assert.match(css, /:where\(\[data-ui-preset-field\]\)\{[^{}]*color:\s*var\(--ui-field-token-/);
-    assert.ok(css.includes('.ui_Preset:global(.' + presetMarkerName('d', 'explicit', 'width', 'root') + '){'));
+    assert.ok(flatRules(output.css).some(rule => rule.selector.includes(':global(.' +
+        presetMarkerName('d', 'explicit', 'width', 'root') + ')') && rule.body.includes('width:var(')));
     assert.ok(css.includes('width:var(--' + presetMarkerName('d', 'explicit', 'width', 'root') + ')'));
     assert.doesNotMatch(css, /--preset-field-d-hover-background:/);
 });
@@ -280,7 +281,7 @@ test('emitted program, field-token and fallback selectors have a real local CSS 
     // removing global markers, including comma-separated and :is alternatives.
     for (const match of css.matchAll(/([^{}]+)\{/g)) {
         const selector = match[1]!.trim();
-        if (selector.startsWith('@') || selector.startsWith('.Version_')) continue;
+        if (selector.startsWith('@') || selector.startsWith('.Version_') || selector.startsWith('.' + PRESET_FALLBACK_SCHEMA)) continue;
         assert.ok(selector.startsWith('.ui_Preset'), selector);
     }
     assert.doesNotMatch(output.css, /@each|@for|\$whole-programs:|\$declarations:/);
@@ -302,7 +303,7 @@ test('all canonical lanes survive factoring and preserve every conflicting prope
     const query = { d: media.desktop, m: media.mobile, t: media.tablet };
     const rules = flatRules(output.css);
     const dynamic = rules.flatMap(rule => {
-        const marker = /:var\(--(ui_pm2_[rf][0-9a-z]+)\);$/.exec(rule.body)?.[1];
+        const marker = /:var\(--(duv[RF][0-9a-z]+)\);$/.exec(rule.body)?.[1];
         return marker ? [{ marker, ...rule }] : [];
     });
     assert.equal(dynamic.length, PRESET_TIERS.length * PRESET_PROPERTIES.length * PRESET_BANDS.length * 2 + output.broadcastCount * 2);
@@ -386,7 +387,8 @@ test('packed manifest keys round-trip every lane and retain CSS value bytes', ()
         keys.add(key);
         assert.deepEqual(programSlots(key, { id: 'AAAAAAAA', rest: [] }), [slot]);
         for (const target of ['root', 'field'] as const)
-            assert.deepEqual(presetVariableSlot('--' + presetMarkerName(band, tier, property, target), value, target), slot);
+            for (const compact of [false, true])
+                assert.deepEqual(presetVariableSlot('--' + presetMarkerName(band, tier, property, target, compact), value, target), slot);
     }
     assert.equal(keys.size, 4 * PRESET_PROPERTIES.length * PRESET_TIERS.length);
     assert.throws(() => programSlots('not-a-lane', { id: 'AAAAAAAA', rest: [] }), /Invalid compiled/);
@@ -436,9 +438,61 @@ test('the packed generated module reconstructs the exact admission tables', asyn
     assert.deepEqual(plain(generated.compiledPresetAtoms), plain(output.atoms));
     assert.deepEqual(plain(generated.compiledPresetSurfaces), plain(output.surfaces));
     assert.deepEqual(plain(generated.compiledPresetBroadcast), plain(output.broadcast));
+    assert.deepEqual(plain(generated.compiledPresetBundles), plain(output.bundles));
     assert.equal(generated.compiledPresetVersion, output.version);
     const surfaces = (Object.values(generated.compiledPresetSurfaces) as NonNullable<typeof output.surfaces[string]>[]).flat();
     assert.ok(surfaces.length >= 3);
     assert.equal(surfaces[0]!.preset, surfaces[1]!.preset);
     assert.equal(surfaces[0]!.presetStates, surfaces[1]!.presetStates);
+});
+
+test('fallback namespace is selected by the loaded CSS schema and version mismatch still expands all bands', () => {
+    const slot = { band: 'a', tier: 'explicit', property: 'width', value: '173px' } as const;
+    const broadcast = { ['explicit\u001fwidth']: true as const };
+    assert.deepEqual(presetFallbackMarkers(slot, 'root', broadcast, true), [presetMarkerName('a', 'explicit', 'width', 'root')]);
+    assert.deepEqual(presetFallbackMarkers(slot, 'root', broadcast, false, false),
+        PRESET_BANDS.map(band => presetMarkerName(band, 'explicit', 'width', 'root', false)));
+    for (const keyword of ['inherit', 'initial', 'unset', 'revert', 'revert-layer'])
+        assert.deepEqual(presetFallbackMarkers({ ...slot, value: keyword }, 'field', broadcast, true),
+            PRESET_BANDS.map(band => presetMarkerName(band, 'explicit', 'width', 'field')));
+    assert.ok(compileFixture().css.includes('.' + PRESET_FALLBACK_SCHEMA + '{'));
+});
+
+test('mixed source surfaces can deliver one alias without adding declarations or guessing runtime values', async () => {
+    const compiler = createPresetCompiler();
+    compiler.collect({ tiers: ['explicit'], props: { gap: 8 } });
+    for (const target of ['root', 'field'] as const) {
+        for (const owner of ['A', 'B']) compiler.collect({
+            tiers: ['explicit'], props: { gap: 8, w: Symbol('unknown'), bg: Symbol('unknown') },
+            surface: { preset: {}, target, nativeOnly: [], owner: '/fixture/' + owner + '.tsx' },
+        });
+    }
+    const output = compiler.render(starterFrontend.responsive);
+    const rules = flatRules(output.css);
+    const props = { gap: 8, w: 'var(--runtime-w)', bg: 'var(--runtime-bg)' };
+    const slots = presetSlots({}, props, {}, {}, [], output.atoms);
+    for (const target of ['root', 'field'] as const) {
+        const chosen = selectPresetPrograms(slots, output.manifest, classes(output), target, output.version);
+        const members = [...chosen.classes, ...chosen.remaining.flatMap(slot => presetFallbackMarkers(slot, target, output.broadcast, true))];
+        assert.ok(members.length >= 2);
+        const bundle = output.bundles[presetBundleKey(members, target)];
+        assert.ok(bundle, 'source candidate must generate the exact mixed delivery alias');
+        const alias = compiledPresetClass(bundle.id, target);
+        assert.deepEqual(compactPresetClasses([...members].reverse(), output.bundles, target, true), [alias]);
+        assert.deepEqual(compactPresetClasses(members, output.bundles, target, false), members);
+        assert.deepEqual(compactPresetClasses(members.slice(1), output.bundles, target, true), members.slice(1));
+        assert.deepEqual(compactPresetClasses(members, output.bundles, target === 'root' ? 'field' : 'root', true), members);
+        assert.deepEqual(expandPresetClass(alias, target, { [bundle.id]: bundle }), bundle.members);
+        const matches = (name: string, selector: string) => selector.includes(':global(.' + name + ')');
+        assert.deepEqual(rules.filter(rule => matches(alias, rule.selector)),
+            rules.filter(rule => members.some(member => matches(member, rule.selector))),
+            'alias matches precisely the same declarations, in the same tier and order');
+    }
+    assert.ok(output.bundleCost <= output.bundleBudget);
+    assert.doesNotMatch(output.css, /--du-shape-probe/);
+    const js = ts.transpileModule(output.ts, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const generated = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+    assert.deepEqual(JSON.parse(JSON.stringify(generated.compiledPresetBundles)), JSON.parse(JSON.stringify(output.bundles)));
+    for (const bundle of Object.values(generated.compiledPresetBundles) as NonNullable<typeof output.bundles[string]>[])
+        assert.equal(generated.compiledPresetBundleEntries[bundle.id], bundle);
 });
