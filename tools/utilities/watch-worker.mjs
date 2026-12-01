@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 /** Generated outputs cannot trigger compiler restarts (including recovery).
  * The obsolete Sass projection is excluded while generation removes it. */
 export function isGeneratedUtilityProjection(file) {
-    return /(?:^|[\\/])(?:Preset\.generated\.module\.css|Preset\.generated\.ts|_preset-generated\.scss|_utilities\.scss|_field-sizes\.scss)$/.test(String(file));
+    return /(?:^|[\\/])(?:du\.g\.module\.css|Preset\.generated\.module\.css|Preset\.generated\.ts|_preset-generated\.scss|_utilities\.scss|_field-sizes\.scss)$/.test(String(file));
 }
 
 /** One utilities owner, with a fresh module graph after compiler edits. */

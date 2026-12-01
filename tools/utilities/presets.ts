@@ -41,6 +41,20 @@ export function createPresetCompiler() {
     const surfaceOrigins = new Map<string, Set<string>>();
     const broadcast = new Set<string>();
     const broadcastOwners = new Set<string>();
+    const typographyOverrides = new Set<string>();
+    const typographyVectors: PresetSlot[][] = [];
+    const metricProperties: Readonly<Record<string, string>> = {
+        fontSize: 'font-size', fontWeight: 'font-weight', lineHeight: 'line-height',
+        fontFamily: 'font-family', textTransform: 'text-transform', letterSpacing: 'letter-spacing',
+    };
+    const rememberTypographyOverrides = (props: Record<string, unknown>) => {
+        for (const name of Object.keys(props)) {
+            const property = metricProperties[name];
+            if (Object.hasOwn(metricProperties, name) && property) typographyOverrides.add(property);
+        }
+        if (isObject(props.states)) for (const state of Object.values(props.states))
+            if (isObject(state)) rememberTypographyOverrides(state);
+    };
     // Authored keys own scalar lanes even when their value remains dynamic.
     const demand = (tier: string, props: Record<string, unknown>, omitted: readonly string[] = []) => {
         for (const [name, value] of Object.entries(visualProps(props))) {
@@ -127,6 +141,8 @@ export function createPresetCompiler() {
         return result;
     };
     const collect = (candidate: PresetCandidate) => {
+        rememberTypographyOverrides(candidate.props);
+        if (candidate.surface) rememberTypographyOverrides(candidate.surface.preset);
         if (candidate.broadcastAll) {
             if (candidate.broadcastOwner) broadcastOwners.add(candidate.broadcastOwner);
             for (const tier of candidate.tiers) for (const property of PRESET_PROPERTIES)
@@ -198,6 +214,26 @@ export function createPresetCompiler() {
     };
     const render = (responsive: ResponsiveDefinition) => {
         const media = presetMedia(responsive);
+        // A finite theme role can supply exact residuals independently of
+        // its whole-tier program: fontWeight must not force five known
+        // neighbouring fields into inline style.
+        // Generate only O(roles × observed metric properties) complements.
+        // Single-property vectors remain available for arbitrary combinations.
+        for (const slots of typographyVectors) for (const property of typographyOverrides) {
+            const members = slots.filter(slot => slot.property === property);
+            if (!members.length) continue;
+            const residual = slots.filter(slot => slot.property !== property);
+            // Do not promote mixed-band whole/surface programs to generic
+            // emission merely to save a class: their all-band declarations
+            // historically expand with the complete block at fractional gaps.
+            if (residual.every(slot => slot.band === 'a') || residual.every(slot => slot.band !== 'a')) add(residual);
+            // A partial responsive override can turn a broadcast metric into
+            // one or two surviving bands. Keep exact source-known values static.
+            for (const member of members) {
+                for (const band of member.band === 'a' ? PRESET_BANDS : [member.band])
+                    add([{ ...member, band }]);
+            }
+        }
         const programs = new Map<string, CompiledProgram[]>();
         const declarations = new Map<string, Map<string, string[]>>();
         type Values = Map<string, string>;
@@ -205,11 +241,11 @@ export function createPresetCompiler() {
         const blocks = new Map<string, Map<string, Block>>();
         const fieldTokens = new Map<string, { id: string; programs: Set<string> }>();
         const ordered = [...candidates].sort(([a], [b]) => compare(a, b));
-        const version = createHash('sha256').update(JSON.stringify({ schema: 8, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
+        const version = createHash('sha256').update(JSON.stringify({ schema: 9, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
             programs: ordered.map(([signature, item]) => [signature, item.whole, item.surface, item.targets && [...item.targets].sort()]) })).digest('hex').slice(0, 12);
         const entries = ordered.map(([signature, item]) => ({
             anchor: item.keys[0]!,
-            id: createHash('sha256').update(JSON.stringify([7, signature, item.whole, item.surface, item.targets && [...item.targets].sort()])).digest('hex').slice(0, 12),
+            id: createHash('sha256').update(JSON.stringify([9, signature, item.whole, item.surface, item.targets && [...item.targets].sort()])).digest('base64url').slice(0, 8),
             rest: item.keys.slice(1),
             ...(item.whole ? { whole: item.whole } : {}),
             ...(item.surface ? { surface: true as const } : {}),
@@ -311,6 +347,14 @@ export function createPresetCompiler() {
         }
         const slotKeys = [...new Set(ordered.flatMap(([, item]) => item.keys))].sort(compare);
         const slotIndex = new Map(slotKeys.map((key, index) => [key, index]));
+        // Intern the raw keys once across atoms and prepared-surface maps.
+        const rawKeys = Object.keys(rawAtoms);
+        const rawKeyIndex = new Map(rawKeys.map((key, index) => [key, index]));
+        const rawRef = (key: string) => {
+            const index = rawKeyIndex.get(key);
+            if (index === undefined) throw new Error('Missing prepared Preset atom');
+            return 'k[' + index + ']!';
+        };
         const atomValues: NonNullable<CompiledAtoms[string]>[] = [];
         const atomIndex = new Map<string, number>();
         const atomSource = Object.entries(rawAtoms).map(([key, values]) => {
@@ -321,7 +365,7 @@ export function createPresetCompiler() {
                 atomIndex.set(signature, index);
                 atomValues.push(values!);
             }
-            return JSON.stringify(key) + ':a[' + index + ']!';
+            return '[' + rawRef(key) + ']:a[' + index + ']!';
         });
         const entrySource = entries.map(program => '{anchor:s[' + slotIndex.get(program.anchor) + ']!,id:' + JSON.stringify(program.id) +
             ',rest:[' + program.rest.map(member => 's[' + slotIndex.get(member) + ']!').join(',') + ']' +
@@ -337,13 +381,44 @@ export function createPresetCompiler() {
             for (let i = 0; i < values.length; i += 32) code += emit(values.slice(i, i + 32).join(','));
             return code;
         };
+        // Surface descriptors frequently repeat the same authored preset,
+        // instance and state maps. Share immutable maps rather than generating
+        // duplicate escaped raw keys and duplicate objects at module startup.
+        const propsSources: string[] = [], stateSources: string[] = [];
+        const propsIndex = new Map<string, number>(), stateIndex = new Map<string, number>();
+        const internProps = (props: CompiledSurface['preset']) => {
+            const entries = Object.entries(props).sort(([a], [b]) => compare(a, b));
+            const signature = JSON.stringify(entries);
+            let index = propsIndex.get(signature);
+            if (index === undefined) {
+                index = propsSources.length;
+                propsIndex.set(signature, index);
+                propsSources.push('{' + entries.map(([name, key]) => JSON.stringify(name) + ':' + rawRef(key)).join(',') + '}');
+            }
+            return 'r[' + index + ']!';
+        };
+        const internStates = (states: CompiledSurface['presetStates']) => {
+            const entries = Object.entries(states).sort(([a], [b]) => compare(a, b)).map(([name, props]) => [name, internProps(props)] as const);
+            const signature = JSON.stringify(entries);
+            let index = stateIndex.get(signature);
+            if (index === undefined) {
+                index = stateSources.length;
+                stateIndex.set(signature, index);
+                stateSources.push('{' + entries.map(([name, props]) => JSON.stringify(name) + ':' + props).join(',') + '}');
+            }
+            return 'q[' + index + ']!';
+        };
         const surfaceSource = Object.entries(indexed).flatMap(([key, values]) =>
-            values.map(value => '(f[' + JSON.stringify(key) + '] ??= []).push(' + JSON.stringify(value) + ');\n')).join('');
+            values.map(value => '(f[' + rawRef(key) + '] ??= []).push({id:' + JSON.stringify(value.id) +
+                ',preset:' + internProps(value.preset) + ',instance:' + internProps(value.instance) +
+                ',presetStates:' + internStates(value.presetStates) + ',instanceStates:' + internStates(value.instanceStates) +
+                ',target:' + JSON.stringify(value.target) + ',nativeOnly:' + JSON.stringify(value.nativeOnly) + '});\n')).join('');
         const ts = '// AUTO-GENERATED: tools/utilities. Do not edit.\n' +
             'import type { CompiledPrograms, CompiledAtoms, CompiledProgramEntry, CompiledSurface } from "./PresetPrograms";\n' +
             'export const compiledPresetVersion = ' + JSON.stringify(version) + ';\n' +
             'export const compiledPresetBroadcast: Readonly<Record<string, true | undefined>> = ' + JSON.stringify(Object.fromEntries([...broadcast].sort(compare).map(key => [key, true]))) + ';\n' +
             'const s: readonly string[] = ' + JSON.stringify(slotKeys) + ';\n' +
+            'const k: readonly string[] = ' + JSON.stringify(rawKeys) + ';\n' +
             'const a: NonNullable<CompiledAtoms[string]>[] = [];\n' +
             chunks(atomValues.map(value => JSON.stringify(value)), part => 'a.push(' + part + ');\n') +
             'const e: CompiledProgramEntry[] = [];\n' +
@@ -357,6 +432,10 @@ export function createPresetCompiler() {
             'const atoms: Record<string, NonNullable<CompiledAtoms[string]>> = Object.create(null);\n' +
             chunks(atomSource, part => 'Object.assign(atoms,{' + part + '});\n') +
             'export const compiledPresetAtoms: CompiledAtoms = atoms;\n' +
+            'const r: CompiledSurface["preset"][] = [];\n' +
+            chunks(propsSources, part => 'r.push(' + part + ');\n') +
+            'const q: CompiledSurface["presetStates"][] = [];\n' +
+            chunks(stateSources, part => 'q.push(' + part + ');\n') +
             'const f: Record<string, CompiledSurface[]> = Object.create(null);\n' + surfaceSource +
             'export const compiledPresetSurfaces: Readonly<Record<string, readonly CompiledSurface[] | undefined>> = f;\n';
         const css = emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens });
@@ -364,7 +443,24 @@ export function createPresetCompiler() {
             broadcastOwners: [...broadcastOwners].sort(compare), count: entries.length, slots: slotCount, manifest, atoms: rawAtoms, version, entries, surfaces: indexed,
             surfaceInventory: [...surfaceOrigins].map(([owner, signatures]) => ({ owner, programs: signatures.size })) };
     };
-    for (const role of Object.keys(TYPOGRAPHY_FIELDS)) for (const name of ['variant', 'font', 'text'])
-        collect({ tiers: ['base', 'explicit'], props: { [name]: role }, complete: true });
+    for (const role of Object.keys(TYPOGRAPHY_FIELDS)) {
+        // Keep the historical whole-role emission for mixed broadcast and
+        // band-specific fields (including its behaviour in fractional gaps).
+        // Exact per-property vectors and residuals cover partial admission.
+        for (const name of ['variant', 'font', 'text'])
+            collect({ tiers: ['base', 'explicit'], props: { [name]: role }, complete: true });
+        for (const tier of ['base', 'explicit']) {
+            const slots = presetTierSlots(tier, { variant: role });
+            const members = new Map<string, PresetSlot[]>();
+            for (const slot of slots) {
+                const values = members.get(slot.property) ?? [];
+                values.push(slot);
+                members.set(slot.property, values);
+            }
+            for (const values of members.values()) add(values);
+            if (slots.every(slot => slot.band === 'a') || slots.every(slot => slot.band !== 'a')) add(slots);
+            typographyVectors.push(slots);
+        }
+    }
     return { collect, render };
 }

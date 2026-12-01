@@ -31,14 +31,20 @@ attributes и handlers передаёт вызов. Общий preset runtime п
 CSS-классы и ограниченный manifest. Значения групп в stylesheet общие для
 всех экземпляров; совпадение допускается только по полному содержимому слотов,
 не по hash, имени preset или mutable object identity. CSS Module сохраняет
-прежний порядок свойств, уровней, native states и field destination.
-Единственный compiler выпускает `Preset.generated.module.css` напрямую из
-общего `responsiveMedia(settings.responsive)`. Один native CSS nesting parent
-на tier выносит общий state predicate из leaf-селекторов; parent — один
-compound с локальным корнем и нулевой specificity состояния, не список
-селекторов. Несовпадающие media bands группируются только между
-unconditional barriers. Это факторизация представления, не исключение lanes:
-CSSStyleRule count может не уменьшиться, а Next может развернуть nesting.
+порядок конфликтующих деклараций, уровней, native states и field destination.
+Единственный compiler выпускает `du.g.module.css` напрямую из общего
+`responsiveMedia(settings.responsive)`. Один native CSS nesting parent на tier
+выносит общий state predicate из leaf-селекторов. Parent — один compound
+с локальным корнем и нулевой specificity состояния, не список селекторов.
+Три явно проверенные фазы cascade dependencies группируют независимые
+свойства по band. Неизвестная schema возвращает исходный property order.
+Одинаковые selectors объединяются при сохранении порядка каждого свойства;
+цикл оставляет исходные правила. Program classes используют 48-bit base64url
+ID и короткий namespace. Manifest хранит компактные lane keys, общие карты
+props/states и точные остаточные программы для наблюдаемых overrides
+типографики. Никаких предположений о произвольных runtime values.
+Это факторизация, не исключение canonical lanes: Next может развернуть
+nesting, а delivered CSS и стоимость CSSOM требуют измерения.
 Приёмка итогового CSS и альтернативы описаны в
 [Preset CSS: архитектурное решение и приёмка](preset-css-acceptance.md).
 Неизвестные, некомпилируемые и действительно динамические значения используют

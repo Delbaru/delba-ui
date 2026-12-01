@@ -28,9 +28,12 @@ export const LIB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 const OUT_CSS = path.join(LIB, 'src', 'core', '_utilities.scss');
 const OUT_FIELDS = path.join(LIB, 'src', 'core', '_field-sizes.scss');
 const OUT_PRESET_TS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.ts');
-const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.module.css');
-// Only cleanup/exclusion for old checkouts, never an input or active output.
-const LEGACY_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', '_preset-generated.scss');
+// A short generated basename also shortens Turbopack's development-scoped
+// root name. ui_Preset and Version_<hash> exports remain unchanged.
+const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'du.g.module.css');
+// Cleanup/exclusion for old checkouts, never inputs or active outputs.
+const LEGACY_PRESET_CSS = ['_preset-generated.scss', 'Preset.generated.module.css']
+  .map(name => path.join(LIB, 'src', 'core', 'Preset', name));
 const OUTPUTS = [OUT_CSS, OUT_FIELDS, OUT_PRESET_TS, OUT_PRESET_CSS] as const;
 const RECEIPT = path.join(LIB, '.verification', 'utilities-receipt.json');
 /** Код самого генератора: его правка подхватывается только новым процессом. */
@@ -179,7 +182,7 @@ function implementationInputs(directory: string, out: string[] = []): string[] {
     if (entry.isSymbolicLink() || /^(?:node_modules|\.git|\.next.*|dist|\.verification)$/.test(entry.name)) continue;
     if (entry.isDirectory()) implementationInputs(file, out);
     else if (/\.(?:[cm]?ts|tsx|[cm]?js|json|scss|css)$/.test(entry.name) &&
-      !(OUTPUTS as readonly string[]).includes(file) && file !== LEGACY_PRESET_CSS) out.push(file);
+      !(OUTPUTS as readonly string[]).includes(file) && !LEGACY_PRESET_CSS.includes(file)) out.push(file);
   }
   return out;
 }
@@ -257,7 +260,7 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     }
     const sources = readSources();
     const input = fingerprint(sources);
-    fs.rmSync(LEGACY_PRESET_CSS, { force: true });
+    for (const file of LEGACY_PRESET_CSS) fs.rmSync(file, { force: true });
     if (readGenerationReceipt(RECEIPT, input, OUTPUTS)) {
       console.log(`[ui:utilities] cached generation (${Math.round(performance.now() - started)} ms)`);
       return true;

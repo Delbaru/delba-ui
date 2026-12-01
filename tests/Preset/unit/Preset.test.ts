@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePresetProps } from '../../../src/core/Preset';
 import { compiledPresetPrograms, compiledPresetSurfaces } from '../../../src/core/Preset/Preset.generated';
-import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, presetMarkerName, presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, programSlots, presetMarkerName, presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
 
 test('alignSelf presets project onto the root including state and explicit override tiers', () => {
@@ -32,8 +32,7 @@ function variables(props: { style?: unknown; className?: string }): Record<strin
     for (const [anchor, fragments] of Object.entries(compiledPresetPrograms)) {
         for (const fragment of fragments ?? []) for (const target of ['root', 'field'] as const) {
             if (!names.has(compiledPresetClass(fragment.id, target))) continue;
-            for (const key of [anchor, ...fragment.rest]) {
-                const [band, tier, property, value] = key.split('\u001f');
+            for (const { band, tier, property, value } of programSlots(anchor, fragment)) {
                 for (const item of band === 'a' ? PRESET_BANDS : [band])
                     values[`--preset-${target === 'field' ? 'field-' : ''}${item}-${tier}-${property}`] = value;
             }
@@ -302,8 +301,29 @@ test('prepared final surfaces avoid planner sorting', () => {
     assert.equal(Object.keys(result!.style).length, 0);
 });
 test('stale program namespaces are removed and never reconstructed into a new plan', () => {
-    const stale = 'ui_preset_R_000000000000_0';
-    const result = resolvePresetProps({ className: stale, gap: 8 });
-    assert.equal(result.className.includes(stale), false);
+    const stale = ['ui_preset_R_000000000000_0', 'duR_________'];
+    const result = resolvePresetProps({ className: stale.join(' '), gap: 8 });
+    for (const name of stale) assert.equal(result.className.includes(name), false);
     assert.equal(variables(result)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 8)');
+});
+
+
+test('known body typography survives a mixed surface and an explicit weight override', () => {
+    const unknown = 'var(--delba-unseen-heading-test)';
+    const result = resolvePresetProps({ preset: { variant: 'body' }, fontWeight: 600, cursor: unknown }, { nativeOnly: ['rows'] });
+    const dynamic = Object.entries(result.style).flatMap(([name, value]) => {
+        const slot = typeof value === 'string' ? presetVariableSlot(name, value, 'root') : undefined;
+        return slot ? [slot] : [];
+    });
+    assert.ok(dynamic.some(slot => slot.property === 'cursor' && slot.value === unknown));
+    assert.ok(!dynamic.some(slot => /^(font-|line-height|letter-spacing|text-transform)/.test(slot.property)),
+        'known typography is not a runtime value just because cursor is unknown');
+    const slots = variables(result);
+    for (const band of PRESET_BANDS) {
+        assert.equal(slots[`--preset-${band}-base-font-family`], 'var(--type-body-font-family)');
+        assert.equal(slots[`--preset-${band}-explicit-font-weight`], '600');
+    }
+    const programs = result.className.split(' ').filter(name => compiledPresetId(name, 'root'));
+    assert.ok(programs.length <= 2 && programs.length > 0, 'residual role and explicit weight use at most two programs');
+    assert.ok(programs.every(name => name.length === 12));
 });

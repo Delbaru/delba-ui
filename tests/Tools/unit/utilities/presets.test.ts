@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { starterFrontend } from '../../../../tools/visual/starter';
+import ts from 'typescript';
+import { TYPOGRAPHY_FIELDS } from '../../../../src/core/base/typography';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_TIERS } from '../../../../src/core/Preset/Preset.config';
 import { responsiveMedia } from '../../../../src/core/base/responsive-definition';
 import { extractUtilityRules } from '../../../../tools/utilities/extract';
 import { createPresetCompiler } from '../../../../tools/utilities/presets';
+import { emitOrderedDeclarations, presetPropertyPhases, PRESET_CASCADE_EDGES } from '../../../../tools/utilities/preset-css';
 import { presetTierSlots, presetSlots } from '../../../../src/core/Preset/PresetPlan';
-import { compiledPresetClass, selectPresetPrograms, presetValueKey, presetMarkerName } from '../../../../src/core/Preset/PresetPrograms';
+import { compiledPresetClass, compiledPresetId, selectPresetPrograms, presetValueKey, presetMarkerName, presetSlotKey, programSlots, presetVariableSlot } from '../../../../src/core/Preset/PresetPrograms';
 import { resolveUtility } from '../../../../src/core/utilities/registry';
 
 const fixture = [{ file: '/fixture/Button.tsx', text: `
@@ -293,7 +296,7 @@ test('generated type tables use bounded contextual literals', () => {
 });
 
 
-test('all canonical lanes survive factoring and keep exact tier/property order in every viewport', () => {
+test('all canonical lanes survive factoring and preserve every conflicting property order', () => {
     const output = compileFixture();
     const media = responsiveMedia(starterFrontend.responsive);
     const query = { d: media.desktop, m: media.mobile, t: media.tablet };
@@ -304,12 +307,35 @@ test('all canonical lanes survive factoring and keep exact tier/property order i
     });
     assert.equal(dynamic.length, PRESET_TIERS.length * PRESET_PROPERTIES.length * PRESET_BANDS.length * 2 + output.broadcastCount * 2);
     assert.equal(new Set(dynamic.map(rule => rule.marker)).size, dynamic.length);
+    const phases = presetPropertyPhases();
+    assert.equal(phases.length, 3);
+    assert.deepEqual([...phases.flat()].sort(), [...PRESET_PROPERTIES].sort());
+    assert.ok((output.css.match(/@media /g) ?? []).length <= PRESET_TIERS.length * PRESET_BANDS.length * (phases.length + 1));
     for (const band of PRESET_BANDS) {
         const expected = PRESET_TIERS.flatMap(tier => PRESET_PROPERTIES.flatMap(property =>
             (['a', band] as const).flatMap(lane =>
                 lane === 'a' && !output.broadcast[tier + '\u001f' + property] ? [] :
                     (['root', 'field'] as const).map(target => presetMarkerName(lane, tier, property, target)))));
-        assert.deepEqual(dynamic.filter(rule => !rule.media || rule.media === query[band]).map(rule => rule.marker), expected);
+        const actual = dynamic.filter(rule => !rule.media || rule.media === query[band]).map(rule => rule.marker);
+        assert.deepEqual([...actual].sort(), [...expected].sort(), 'exact lane set in each viewport');
+        const index = new Map(actual.map((marker, position) => [marker, position]));
+        const positions = (tier: string, property: string) => (['a', band] as const).flatMap(lane =>
+            (['root', 'field'] as const).flatMap(target => {
+                const position = index.get(presetMarkerName(lane, tier, property, target));
+                return position === undefined ? [] : [position];
+            }));
+        let previousTierEnd = -1;
+        for (const tier of PRESET_TIERS) {
+            const tierPositions = PRESET_PROPERTIES.flatMap(property => positions(tier, property));
+            assert.ok(Math.min(...tierPositions) > previousTierEnd, 'tiers are not interleaved');
+            previousTierEnd = Math.max(...tierPositions);
+            for (const property of PRESET_PROPERTIES) {
+                const order = positions(tier, property);
+                assert.deepEqual(order, [...order].sort((a, b) => a - b), 'broadcast before band, root before field');
+            }
+            for (const [before, after] of PRESET_CASCADE_EDGES)
+                assert.ok(Math.max(...positions(tier, before)) < Math.min(...positions(tier, after)), before + ' before ' + after);
+        }
     }
     const unconditional = dynamic.filter(rule => !rule.media).map(rule => rule.marker);
     assert.equal(unconditional.length, output.broadcastCount * 2);
@@ -336,4 +362,83 @@ test('responsive queries are supplied by the host and fence the same programs ac
     assert.ok(!next.css.includes('.Version_' + first.version + '{'));
     const slots = presetTierSlots('explicit', { gap: 12 });
     assert.deepEqual(selectPresetPrograms(slots, next.manifest, classes(first), 'root', next.version).remaining, slots);
+});
+
+
+test('selector factoring preserves per-property order and refuses conflicting merge order', () => {
+    const rows = [
+        { selector: '&.a', property: 'width', value: '1px' },
+        { selector: '&.b', property: 'width', value: '2px' },
+        { selector: '&.a', property: 'color', value: 'red' },
+        { selector: '&.b', property: 'color', value: 'blue' },
+    ] as const;
+    assert.equal(emitOrderedDeclarations(rows), '&.a{width:1px;color:red;}\n&.b{width:2px;color:blue;}\n');
+    const cycle = [rows[0], rows[1], rows[3], rows[2]];
+    assert.equal(emitOrderedDeclarations(cycle), '&.a{width:1px;}\n&.b{width:2px;}\n&.b{color:blue;}\n&.a{color:red;}\n');
+});
+
+test('packed manifest keys round-trip every lane and retain CSS value bytes', () => {
+    const value = 'var(--test, url("https://example.invalid/a:b"))';
+    const keys = new Set<string>();
+    for (const tier of PRESET_TIERS) for (const property of PRESET_PROPERTIES) for (const band of ['a', ...PRESET_BANDS] as const) {
+        const slot = { band, tier, property, value };
+        const key = presetSlotKey(slot);
+        keys.add(key);
+        assert.deepEqual(programSlots(key, { id: 'AAAAAAAA', rest: [] }), [slot]);
+        for (const target of ['root', 'field'] as const)
+            assert.deepEqual(presetVariableSlot('--' + presetMarkerName(band, tier, property, target), value, target), slot);
+    }
+    assert.equal(keys.size, 4 * PRESET_PROPERTIES.length * PRESET_TIERS.length);
+    assert.throws(() => programSlots('not-a-lane', { id: 'AAAAAAAA', rest: [] }), /Invalid compiled/);
+    const output = compileFixture();
+    for (const entry of output.entries) for (const target of ['root', 'field'] as const) {
+        const name = compiledPresetClass(entry.id, target);
+        assert.equal(name.length, 12);
+        assert.equal(compiledPresetId(name, target), entry.id);
+        assert.equal(compiledPresetId(name, target === 'field' ? 'root' : 'field'), undefined);
+    }
+});
+
+test('the configured role remains static when a known metric is explicitly overridden', () => {
+    const compiler = createPresetCompiler();
+    const role = Object.keys(TYPOGRAPHY_FIELDS).find(name =>
+        presetTierSlots('base', { variant: name }).some(slot => slot.property === 'font-weight' && slot.band === 'a'))!;
+    assert.ok(role);
+    compiler.collect({ tiers: ['explicit'], props: { fontWeight: 600 } });
+    const output = compiler.render(starterFrontend.responsive);
+    const instance = { fontWeight: 600, cursor: 'var(--unknown-heading-cursor)' };
+    const slots = presetSlots({ variant: role, ...instance }, instance, {}, {}, [], output.atoms);
+    for (const target of ['root', 'field'] as const) {
+        const result = selectPresetPrograms(slots, output.manifest, classes(output), target, output.version);
+        assert.deepEqual(result.remaining, slots.filter(slot => slot.property === 'cursor'));
+        assert.equal(result.classes.length, 2, 'one residual role and one explicit weight');
+    }
+    const partial = { fontWeight: [600, null, 600] };
+    const partialSlots = presetSlots({ variant: role, ...partial }, partial, {}, {}, [], output.atoms);
+    const partialResult = selectPresetPrograms(partialSlots, output.manifest, classes(output), 'root', output.version);
+    assert.ok(!partialResult.remaining.some(slot => slot.tier === 'base' && slot.property === 'font-weight'),
+        'surviving mobile role field has a static band program');
+});
+
+test('the packed generated module reconstructs the exact admission tables', async () => {
+    const compiler = createPresetCompiler();
+    for (const gap of [8, 12, 16]) compiler.collect({
+        tiers: ['explicit'], props: { gap }, surface: {
+            preset: { h: 32, states: { hover: { bg: 'var(--secondary-hover)' } } },
+            target: 'root', nativeOnly: [], owner: '/fixture/Shared.tsx',
+        },
+    });
+    const output = compiler.render(starterFrontend.responsive);
+    const js = ts.transpileModule(output.ts, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const generated = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
+    const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
+    assert.deepEqual(plain(generated.compiledPresetPrograms), plain(output.manifest));
+    assert.deepEqual(plain(generated.compiledPresetAtoms), plain(output.atoms));
+    assert.deepEqual(plain(generated.compiledPresetSurfaces), plain(output.surfaces));
+    assert.deepEqual(plain(generated.compiledPresetBroadcast), plain(output.broadcast));
+    assert.equal(generated.compiledPresetVersion, output.version);
+    const surfaces = (Object.values(generated.compiledPresetSurfaces) as NonNullable<typeof output.surfaces[string]>[]).flat();
+    assert.ok(surfaces.length >= 3);
+    assert.equal(surfaces[0]!.preset, surfaces[1]!.preset);
+    assert.equal(surfaces[0]!.presetStates, surfaces[1]!.presetStates);
 });

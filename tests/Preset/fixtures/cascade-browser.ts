@@ -1,6 +1,11 @@
 import { PRESET_PROPERTIES } from '../../../src/core/Preset/Preset.config';
+import { presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
 
 export type PresetSnapshot = Record<string, Record<string, string>>;
+
+// The identical browser fixture runs on the old and compact namespace.
+const programClass = /^(?:ui_preset_[RF]_[a-f0-9]{12}|du[RF]_[A-Za-z0-9_-]{8})$/;
+const rootProgramClass = /^(?:ui_preset_R_[a-f0-9]{12}|duR_[A-Za-z0-9_-]{8})$/;
 
 /** Capture actual computed styles after CSS Modules, layout and the selected
  * browser interaction. This probe must run in a real browser, not jsdom. */
@@ -10,7 +15,7 @@ export function capturePresetStyles(root: ParentNode = document): PresetSnapshot
     const nodes = [...root.querySelectorAll<HTMLElement>('[data-preset-probe-node]')];
     const compiled = root.querySelector<HTMLElement>('[data-preset-probe-compiled] > *');
     if (!nodes.length || !compiled) throw new Error('PresetCascadeFixture is not mounted');
-    if (![...compiled.classList].some(name => name.startsWith('ui_preset_R_')))
+    if (![...compiled.classList].some(name => rootProgramClass.test(name)))
         throw new Error('Prepared program not admitted; check the actual CSS Module Version export');
     const dynamic = nodes.find(node => node.dataset.presetProbeNode === 'state-none');
     if (!dynamic || ![...dynamic.classList].some(name => name.startsWith('ui_pm2_r')))
@@ -131,7 +136,7 @@ export function capturePresetPayload(rootClass: string, root: ParentNode = docum
         classBytes += encoder.encode(node.getAttribute('class') ?? '').length;
         styleBytes += encoder.encode(node.getAttribute('style') ?? '').length;
         for (const name of node.classList) {
-            if (name.startsWith('ui_preset_R_') || name.startsWith('ui_preset_F_')) {
+            if (programClass.test(name)) {
                 programOccurrences++;
                 program.add(name);
             }
@@ -143,4 +148,37 @@ export function capturePresetPayload(rootClass: string, root: ParentNode = docum
     }
     return { domNodes: elements.length, presetNodes: preset.length, classBytes, styleBytes,
         programOccurrences, fallbackOccurrences, uniquePrograms: program.size, uniqueFallback: fallback.size };
+}
+
+/** The candidate must eliminate typography fallback from the real heading
+ * while retaining its unknown runtime color. Never apply this assertion to
+ * the baseline, which intentionally still has the old admission behaviour. */
+export function captureHeadingBudget(root: ParentNode = document) {
+    const heading = root.querySelector<HTMLElement>('[data-preset-probe-node="typography-partial"]');
+    if (!heading) throw new Error('Heading fixture is not mounted');
+    const classes = [...heading.classList];
+    const compactPrograms = classes.filter(name => /^duR_[A-Za-z0-9_-]{8}$/.test(name));
+    const variables = Array.from({ length: heading.style.length }, (_, index) => heading.style.item(index));
+    const fallbackSlots = variables.flatMap(name => {
+        const slot = presetVariableSlot(name, heading.style.getPropertyValue(name), 'root');
+        return slot ? [slot] : [];
+    });
+    return {
+        classCount: classes.length,
+        programCount: classes.filter(name => programClass.test(name)).length,
+        compactProgramCount: compactPrograms.length,
+        fallbackCount: classes.filter(name => name.startsWith('ui_pm2_')).length,
+        styleDeclarations: variables.length,
+        typographyFallback: fallbackSlots.filter(slot => /^(font-|line-height|letter-spacing|text-transform)/.test(slot.property)).length,
+        dynamicColor: fallbackSlots.some(slot => slot.property === 'color'),
+        classBytes: new TextEncoder().encode(heading.getAttribute('class') ?? '').length,
+        styleBytes: new TextEncoder().encode(heading.getAttribute('style') ?? '').length,
+    };
+}
+
+export function assertHeadingBudget(root: ParentNode = document) {
+    const budget = captureHeadingBudget(root);
+    if (budget.typographyFallback !== 0 || !budget.dynamicColor || budget.compactProgramCount === 0)
+        throw new Error('Heading budget failed: ' + JSON.stringify(budget));
+    return budget;
 }

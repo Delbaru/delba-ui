@@ -15,16 +15,15 @@ const tierPositions = new Map<string, number>(PRESET_TIERS.map((name, index) => 
 export const PRESET_ROOT_CLASS = 'ui_Preset';
 export const PRESET_FIELD_CLASS = 'ui_Field';
 
-/** Compact canonical fallback markers; schema order is shared with Sass. */
-export function presetMarkerName(band: PresetSlot['band'], tier: string, property: string, target: 'root' | 'field'): string {
-    const index = ((band === 'a' ? PRESET_BANDS.length : PRESET_BANDS.indexOf(band)) * PRESET_TIERS.length + tierPositions.get(tier)!) * PRESET_PROPERTIES.length + propertyPositions.get(property)!;
-    return 'ui_pm2_' + (target === 'field' ? 'f' : 'r') + index.toString(36);
+/** The same stable lane index owns canonical fallback markers and the packed
+ * manifest key. Keep fallback names unchanged across compiler generations. */
+function laneKey(band: PresetSlot['band'], tier: string, property: string): string {
+    const index = ((band === 'a' ? PRESET_BANDS.length : PRESET_BANDS.indexOf(band)) * PRESET_TIERS.length +
+        tierPositions.get(tier)!) * PRESET_PROPERTIES.length + propertyPositions.get(property)!;
+    return index.toString(36);
 }
 
-export function presetVariableSlot(name: string, value: string, target: 'root' | 'field'): PresetSlot | undefined {
-    const prefix = target === 'field' ? '--ui_pm2_f' : '--ui_pm2_r';
-    if (!name.startsWith(prefix)) return undefined;
-    const raw = name.slice(prefix.length);
+function decodeLane(raw: string, value: string): PresetSlot | undefined {
     if (!/^[0-9a-z]+$/.test(raw)) return undefined;
     const index = parseInt(raw, 36);
     if (index.toString(36) !== raw || index >= (PRESET_BANDS.length + 1) * PRESET_TIERS.length * PRESET_PROPERTIES.length) return undefined;
@@ -32,6 +31,15 @@ export function presetVariableSlot(name: string, value: string, target: 'root' |
     const tier = PRESET_TIERS[Math.floor(index / PRESET_PROPERTIES.length) % PRESET_TIERS.length]!;
     const band = [...PRESET_BANDS, 'a' as const][Math.floor(index / (PRESET_PROPERTIES.length * PRESET_TIERS.length))]!;
     return { band, tier, property, value };
+}
+
+export function presetMarkerName(band: PresetSlot['band'], tier: string, property: string, target: 'root' | 'field'): string {
+    return 'ui_pm2_' + (target === 'field' ? 'f' : 'r') + laneKey(band, tier, property);
+}
+
+export function presetVariableSlot(name: string, value: string, target: 'root' | 'field'): PresetSlot | undefined {
+    const prefix = target === 'field' ? '--ui_pm2_f' : '--ui_pm2_r';
+    return name.startsWith(prefix) ? decodeLane(name.slice(prefix.length), value) : undefined;
 }
 
 function literal(entry: unknown): boolean {
@@ -54,18 +62,39 @@ export function presetValueKey(name: string, value: unknown): string | undefined
     return JSON.stringify([name, raw]);
 }
 
-/** Content equality, rather than object identity or a hash, proves admission. */
+/** Exact content equality; a compact lane replaces repeated band, tier and
+ * property strings. Split only the first colon: CSS values retain every byte. */
 export const presetSlotKey = (slot: PresetSlot): string =>
-    `${slot.band}\u001f${slot.tier}\u001f${slot.property}\u001f${slot.value}`;
+    laneKey(slot.band, slot.tier, slot.property) + ':' + slot.value;
+
+const programPrefix = (target: 'root' | 'field') => target === 'field' ? 'duF_' : 'duR_';
 
 export function compiledPresetClass(id: string, target: 'root' | 'field'): string {
-    return (target === 'field' ? 'ui_preset_F_' : 'ui_preset_R_') + id;
+    return programPrefix(target) + id;
+}
+
+/** Eight base64url digits encode the original 48-bit identity budget. */
+export function compiledPresetId(name: string, target: 'root' | 'field'): string | undefined {
+    const prefix = programPrefix(target);
+    if (!name.startsWith(prefix)) return undefined;
+    const id = name.slice(prefix.length);
+    return /^[A-Za-z0-9_-]{8}$/.test(id) ? id : undefined;
+}
+
+/** Previous schema classes are only stripped on recomposition, never
+ * reconstructed or emitted by the current compiler. */
+export function ownsCompiledPresetClass(name: string, target: 'root' | 'field'): boolean {
+    const retired = target === 'field' ? 'ui_preset_F_' : 'ui_preset_R_';
+    return compiledPresetId(name, target) !== undefined ||
+        (name.startsWith(retired) && /^[a-f0-9]{12}(?:_[0-9a-z]+)?$/.test(name.slice(retired.length)));
 }
 
 export function programSlots(anchor: string, program: CompiledProgram): PresetSlot[] {
     return [anchor, ...program.rest].map(key => {
-        const [band, tier, property, value] = key.split('\u001f') as [PresetSlot['band'], string, string, string];
-        return { band: band as PresetSlot['band'], tier, property, value };
+        const separator = key.indexOf(':');
+        const slot = separator < 0 ? undefined : decodeLane(key.slice(0, separator), key.slice(separator + 1));
+        if (!slot) throw new Error('Invalid compiled Preset slot key');
+        return slot;
     });
 }
 

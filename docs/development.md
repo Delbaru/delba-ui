@@ -3,16 +3,21 @@
 ## Preset CSS source checkpoint — 01.12.2026
 
 The same utilities compiler emits `Preset.generated.ts` and
-`Preset.generated.module.css`. The latter replaces the active Preset Sass
-module and its generated partial, not ordinary utility Sass. Host media queries
-come directly from the shared responsive definition; the receipt and CSS/TS
-version include these inputs. Native CSS nesting shares one state predicate
-per tier; within each run of mutually exclusive media rules the emitter
-preserves the per-viewport order and flushes before any unconditional rule.
-Root/field destination, marker names, field tokens, program identity, planner,
-public JSX and executor are unchanged. Generated outputs, including the obsolete
-Sass partial removed during migration, are not implementation/restart inputs.
-The only generated CSS Module is imported by Preset.ts.
+`du.g.module.css` (short generated basename). The latter replaces both the
+former generated CSS Module and the earlier active Preset Sass module/partial,
+not ordinary utility Sass. Host media queries come directly from the shared
+responsive definition; receipt and CSS/TS version include these inputs.
+Native CSS nesting shares one state predicate per tier. An explicit dependency
+graph gives three property phases for the current schema; independent properties
+share media wrappers and identical selectors can share declaration blocks only
+if each property's order is retained. The complete-role/surface ordering,
+root/field destination, canonical marker names, field tokens, planner and
+public JSX remain unchanged. Version schema 9 uses 48-bit base64url program
+IDs, packed slot keys, interned raw keys/props/state maps and exact residual
+typography vectors. A full owner restart is required when migrating the
+generated module path/schema; within the new schema version fencing continues.
+Generated outputs and obsolete generated paths are not implementation/restart
+inputs. The sole generated CSS Module is imported by Preset.ts.
 
 See [Preset CSS: architecture and acceptance](preset-css-acceptance.md) for the
 source proof, fixture, byte and CSSOM counters, browser comparison, and
@@ -382,7 +387,8 @@ Icon, сохранение style.color и compiled color редактора. Img
 ## CSS-first Preset compiler — договор от 30.11.2026
 
 Существующий `tools/utilities` выпускает `Preset.generated.ts` и
-`Preset.generated.module.css` (с 01.12 вместо `_preset-generated.scss`):
+`du.g.module.css` (01.12: сначала `Preset.generated.module.css`, затем
+короткое имя; оба заменили `_preset-generated.scss`):
 прямые CSS-декларации, конечные literal-планы и готовые программы ролей. Отдельного генератора, ручной регистрации и runtime cache нет.
 Источник определяет tier: preset/defaults и их spreads — base/native states,
 props экземпляра — explicit/explicit states; общий объект может иметь оба назначения.

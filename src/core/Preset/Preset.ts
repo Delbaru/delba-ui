@@ -3,9 +3,9 @@ import { normalizeComponentState, type ComponentStateValue } from '../component-
 import { PRESET_BANDS, PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
 import type { PresetOptions } from './Preset.types';
 import { definedProps, isObject, isPresetVisualProperty, visualProps, presetSlots, mergePresetSlots, type PresetSlot, type VisualProps as Props } from './PresetPlan';
-import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, presetMarkerName, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, ownsCompiledPresetClass, presetMarkerName, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
 import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast } from './Preset.generated';
-import styles from './Preset.generated.module.css';
+import styles from './du.g.module.css';
 
 const styleOnly = new Set<string>(PRESET_STYLE_ONLY);
 const nativeStates = new Set<string>(PRESET_STATES);
@@ -14,11 +14,8 @@ const nativeStates = new Set<string>(PRESET_STATES);
 // Detect this destination's old markers; retain its earlier program on composition.
 function incomingProgram(name: string, target: 'root' | 'field') {
     if (!styles['Version_' + compiledPresetVersion]) return undefined;
-    const prefix = compiledPresetClass('', target);
-    if (!name.startsWith(prefix)) return undefined;
-    const id = name.slice(prefix.length);
-    if (!/^[a-f0-9]{12}$/.test(id)) return undefined;
-    return compiledPresetEntries[id];
+    const id = compiledPresetId(name, target);
+    return id === undefined ? undefined : compiledPresetEntries[id];
 }
 
 function previousSlots(incoming: readonly string[], style: unknown, target: 'root' | 'field'): PresetSlot[] {
@@ -150,10 +147,9 @@ export function resolvePresetProps<P extends object>(
     const target = options.target ?? 'root';
     const incoming = typeof instance.className === 'string'
         ? instance.className.split(/\s+/).filter(Boolean) : [];
-    const programPrefix = target === 'field' ? 'ui_preset_F_' : 'ui_preset_R_';
     const markerPrefix = target === 'field' ? 'ui_pm2_f' : 'ui_pm2_r';
     const ownedMarker = (name: string) => (name.startsWith(markerPrefix) && /^[0-9a-z]+$/.test(name.slice(markerPrefix.length))) ||
-        (name.startsWith(programPrefix) && /^[a-f0-9]{12}(?:_[0-9a-z]+)?$/.test(name.slice(programPrefix.length)));
+        ownsCompiledPresetClass(name, target);
     const reResolved = incoming.some(ownedMarker);
     const classNames = [styles[PRESET_ROOT_CLASS], target === 'field' ? PRESET_FIELD_CLASS : undefined, ...incoming.filter(name => !ownedMarker(name))];
     const variables: Record<string, string> = {};

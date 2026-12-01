@@ -4,6 +4,8 @@ import type { ButtonHTMLAttributes, CSSProperties } from 'react';
 import { resolvePresetProps } from '../../../src/core/Preset';
 import { PRESET_STATES } from '../../../src/core/Preset/Preset.config';
 import { PreparedSurfaceFixture } from './prepared';
+import { Text } from '../../../src/components/Text/Text';
+import { TYPOGRAPHY_FIELDS, type TextVariantName } from '../../../src/core/base/typography';
 
 function dom(result: { className: string; style: CSSProperties; state?: unknown }) {
     return {
@@ -37,6 +39,7 @@ const explicitCases = [
 export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: string }) {
     if (!/^--[a-z][a-z0-9-]*$/.test(runtimeVariable)) throw new Error('Expected runtime-only CSS variable name');
     const value = 'var(' + runtimeVariable + ')';
+    const role = (Object.hasOwn(TYPOGRAPHY_FIELDS, 'p1') ? 'p1' : 'body') as TextVariantName;
     const missing = 'var(' + runtimeVariable + '-missing)';
     const lower = Object.fromEntries(PRESET_STATES.map((name, index) => [name, {
         p: [index + 2, null, index + 4],
@@ -86,6 +89,15 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
             <div data-preset-probe-compiled="">
                 <PreparedSurfaceFixture />
             </div>
+            <Text
+                data-preset-probe-node="typography-partial"
+                preset={{ variant: role }}
+                fontWeight={600}
+                rows={2}
+                color={value}
+            >
+                Heading with an explicit weight
+            </Text>
             {explicitCases.map(flags => (
                 <button
                     key={flags}
