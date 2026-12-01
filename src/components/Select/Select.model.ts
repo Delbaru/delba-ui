@@ -242,6 +242,10 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
                 offset: -1,
                 matchTriggerWidth: true,
                 ...panel,
+                // Dropdown's surface defaults to block. Own the list's flex
+                // constraint through props so utility styles cannot defeat it.
+                display: 'flex' as const,
+                dir: 'column' as const,
                 anchorRef: geometryRef,
                 inheritVariables: selectPanelVariables,
                 className: cx(styles.Dropdown, search && styles.SearchDropdown),

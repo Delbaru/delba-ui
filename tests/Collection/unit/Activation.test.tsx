@@ -10,7 +10,9 @@ const definition = defineCollection<{ id: string }>('explicit');
 test('explicit activation preserves plain clicks, modifiers, range and nested controls', () => {
     const dom = new JSDOM('<div id="root"></div>', { pretendToBeVisual: true });
     const win = dom.window;
-    Object.assign(globalThis, { React, window: win, document: win.document, IS_REACT_ACT_ENVIRONMENT: true });
+    const globals = { React, window: win, document: win.document, IS_REACT_ACT_ENVIRONMENT: true };
+    const previous = Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+    Object.assign(globalThis, globals);
     const host = win.document.getElementById('root')!;
     const root = createRoot(host);
     let selected: readonly string[] = [];
@@ -28,16 +30,32 @@ test('explicit activation preserves plain clicks, modifiers, range and nested co
         const node = host.querySelector(`[data-row="${id}"]${nested ? ' button' : ''}`)!;
         act(() => node.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, ...init })));
     };
+    const key = (name: string, init: KeyboardEventInit = {}) => {
+        const event = new win.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
+        act(() => host.querySelector('[data-row="a"]')!.dispatchEvent(event));
+        return event.defaultPrevented;
+    };
     try {
         act(() => root.render(<Fixture />));
+        assert.equal(key(' '), false);
+        assert.equal(key('a', { ctrlKey: true }), false);
+        assert.deepEqual(selected, []);
         click('a'); assert.deepEqual(selected, []);
         click('a', { ctrlKey: true }); assert.deepEqual(selected, ['a']);
         click('c', {}, true); assert.deepEqual(selected, ['a']);
         click('c', { shiftKey: true }); assert.deepEqual([...selected].sort(), ['a','b','c']);
         click('b'); assert.deepEqual([...selected].sort(), ['a','c']);
         click('a'); click('c'); assert.deepEqual(selected, []);
-        const a = host.querySelector('[data-row="a"]')!;
-        act(() => a.dispatchEvent(new win.KeyboardEvent('keydown', { key: ' ', ctrlKey: true, bubbles: true, cancelable: true })));
+        assert.equal(key(' ', { ctrlKey: true }), true);
         assert.deepEqual(selected, ['a']);
-    } finally { act(() => root.unmount()); win.close(); }
+        assert.equal(key('a', { ctrlKey: true }), true);
+        assert.deepEqual(selected, ['a', 'b', 'c']);
+    } finally {
+        act(() => root.unmount());
+        for (const [key, descriptor] of previous) {
+            if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+            else Reflect.deleteProperty(globalThis, key);
+        }
+        win.close();
+    }
 });

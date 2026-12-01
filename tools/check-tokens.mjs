@@ -102,7 +102,9 @@ export function readContract() {
   const attributes = new Map();
   const internal = new Set();
   // The motion generator now owns the starter scale, semantic defaults and easing roles.
-  const internalPrefixes = new Set(['--t-d-', '--t-m-', '--t-t-f-']);
+  // Preset's canonical fallback variables are assigned by its runtime executor;
+  // their finite indexed names are not inputs that a consumer theme must declare.
+  const internalPrefixes = new Set(['--t-d-', '--t-m-', '--t-t-f-', '--ui_pm2_f', '--ui_pm2_r']);
 
   for (const file of walk(ROOT, /\.(ts|tsx|scss)$/)) {
     const code = stripComments(fs.readFileSync(file, 'utf8'));

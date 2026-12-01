@@ -73,7 +73,13 @@ export function renderAsyncContent<T>(
         const Loading = options.fillLoading ? 'div' : 'span';
         return {
             children: (
-                <Loading className={styles.loading} data-fill={options.fillLoading || undefined} data-async-loading="true" data-phase={state.phase} aria-busy="true">
+                <Loading
+                    className={styles.loading}
+                    data-fill={options.fillLoading || undefined}
+                    data-async-loading="true"
+                    data-phase={state.phase}
+                    aria-busy="true"
+                >
                     {options.loading ?? <span role="status">Загрузка…</span>}
                 </Loading>
             ),
@@ -92,7 +98,11 @@ export function renderAsyncContent<T>(
     // starts with current data already rendered; it cannot delay interaction.
     if (options.fillLoading && state.ready) {
         return {
-            children: <div className={styles.content} data-reveal={state.phase === 'leaving' && !state.hasError || undefined}>{failure}{content}</div>,
+            children: (
+                <div className={styles.content} data-reveal={state.phase === 'leaving' && !state.hasError || undefined}>
+                    {failure}{content}
+                </div>
+            ),
             busy: state.refreshing,
         };
     }

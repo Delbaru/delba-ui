@@ -15,6 +15,7 @@ test('generated motion scale and easing roles are kit-owned, while colors remain
   assert.equal(contract.tokens.has('--t-d-slow'), false);
   assert.equal(contract.tokens.has('--t-t-f-back'), false);
   assert.ok(contract.tokens.has('--primary'));
+  assert.equal([...contract.tokens.keys()].some(name => /^--ui_pm2_[fr]/.test(name)), false);
   // Scrollbar config may refer to a consumer-only color, just like generated skins.
   assert.equal(contract.tokens.has('--scrollbar-thumb'), false);
   assert.equal([...contract.attributes.keys()].some((name) => name.startsWith('data-hide-')), false);

@@ -72,3 +72,45 @@ test('an explicit zero delay shows loading on the first commit without delaying 
         dom.window.close();
     }
 });
+
+test('the ready layout frame preserves an edited input and focus when its reveal completes', async context => {
+    const dom = new JSDOM('<div id="root"></div>');
+    const globals = { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true };
+    const previous = Object.keys(globals).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+    for (const [key, value] of Object.entries(globals)) {
+        Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+    }
+    const host = dom.window.document.getElementById('root')!;
+    const root = createRoot(host);
+    function Consumer({ pending }: { pending: boolean }) {
+        const state = useAsync({ resource: pending ? { loading: true } : { data: 'ready' } }, { delay: 0, hide: 140 });
+        return renderAsyncContent(state, { loading: 'skeleton', fillLoading: true }, [
+            createElement('input', { key: 'input', defaultValue: 'draft' }),
+            createElement('button', { key: 'button', type: 'button' }, 'Save'),
+        ]).children;
+    }
+    try {
+        context.mock.timers.enable({ apis: ['setTimeout'] });
+        await act(async () => root.render(createElement(Consumer, { pending: true })));
+        await act(async () => root.render(createElement(Consumer, { pending: false })));
+        const input = host.querySelector('input')!;
+        assert.ok(input, 'ready content is interactive before the exit timer finishes');
+        assert.ok(input.parentElement?.hasAttribute('data-reveal'));
+        input.value = 'edited draft';
+        const save = host.querySelector('button')!;
+        save.focus();
+        await act(async () => context.mock.timers.tick(140));
+        assert.equal(host.querySelector('input'), input);
+        assert.equal(input.value, 'edited draft');
+        assert.equal(dom.window.document.activeElement, save);
+        assert.equal(input.parentElement?.hasAttribute('data-reveal'), false);
+    } finally {
+        await act(async () => root.unmount());
+        context.mock.timers.reset();
+        for (const [key, descriptor] of previous) {
+            if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+            else Reflect.deleteProperty(globalThis, key);
+        }
+        dom.window.close();
+    }
+});
