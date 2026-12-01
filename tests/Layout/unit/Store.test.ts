@@ -208,6 +208,45 @@ test('unavailable or full storage does not reject layout changes', () => {
     assert.equal(store.getSnapshot().area('task').width, 600);
 });
 
+test('ref setup before StrictMode resume restores observation and later container resizes', () => {
+    const callbacks = new Set<() => void>();
+    const listeners = new Set<() => void>();
+    let width = 1364;
+    const view = {
+        ResizeObserver: class {
+            constructor(private callback: () => void) {}
+            observe() { callbacks.add(this.callback); }
+            disconnect() { callbacks.delete(this.callback); }
+        },
+        addEventListener: (_name: string, callback: () => void) => listeners.add(callback),
+        removeEventListener: (_name: string, callback: () => void) => listeners.delete(callback),
+        getComputedStyle: () => ({ getPropertyValue: () => '1px' }),
+    };
+    const host = { get clientWidth() { return width; }, isConnected: true, ownerDocument: { defaultView: view } } as unknown as HTMLElement;
+    const store = new LayoutStore('chat', 'main', 'viewer', options);
+    store.attach(host);
+    store.dispose();
+    // React replays callback refs before its effect setup resumes the store.
+    store.attach(null);
+    store.attach(host);
+    assert.equal(callbacks.size, 0);
+    store.resume();
+    assert.equal(callbacks.size, 1);
+    assert.equal(listeners.size, 1);
+    width = 948;
+    for (const callback of callbacks) callback();
+    assert.equal(store.getSnapshot().width, 948);
+    width = 760;
+    for (const callback of listeners) callback();
+    assert.equal(store.getSnapshot().width, 760);
+    store.attach(null);
+    assert.equal(callbacks.size, 0);
+    assert.equal(listeners.size, 0);
+    store.dispose();
+    store.resume();
+    assert.equal(callbacks.size, 0, 'An explicitly detached ref is not resurrected');
+});
+
 test('disposed bindings cannot mutate, persist or complete focus for a new session', async () => {
     let finish!: () => void;
     let focused = 0;

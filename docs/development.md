@@ -197,6 +197,28 @@ delba-verify задаёт общий порядок. Исправляй прич
 
 ## Подтверждённые ошибки
 
+Callback ref может повторно установиться в React StrictMode раньше effect,
+который вызывает `resume()`. Disposed LayoutStore раньше записывал host в активный
+`element` без observer; последующий `resume()` пропускал reattach того же узла.
+Теперь disposed `attach()` сохраняет только `resumeElement`; активный host,
+ResizeObserver и resize listener устанавливаются вместе при `resume()`.
+Проверять dispose → ref null → ref host → resume → ResizeObserver/window resize
+→ detach, включая отсутствие восстановления явно отсоединённого узла.
+Регрессия: `tests/Layout/unit/Store.test.ts`; связанные Layout/Navigation — 45/45.
+OS consumer дополнительно проверяет React.StrictMode hidden/reveal и реальный resize.
+
+Standalone library tests не могут рассчитывать на visual inventory приложения:
+без исходного JSX с native `h={56}` генератор не выпускает локальный
+`height_56`, а без preset со states нет prepared surface для проверки fast path.
+Это давало отказы `native-ownership.test.ts` и `Preset.test.ts` при штатном
+`starterFrontend`, хотя consumer inventory мог скрывать пробел. Сценарии теперь
+объявлены в `tests/Styles/fixtures/native-ownership.tsx` и
+`tests/Preset/fixtures/prepared.tsx`; существующий scanner читает fixture-файлы,
+а assertions сохраняют прежние геометрию, state tiers и запрет planner sorting.
+Проверка: `node tools/check/test.mjs` после штатной подготовки standalone config;
+для адресного повтора — Node test runner с `tsx`, `unit-runtime.mjs` и обоими
+указанными test-файлами. Generated projections вручную не дополнять.
+
 Next 16.4 Custom Server устанавливает `__NEXT_DEV_SERVER` перед загрузкой конфига,
 но native `loadEnvConfig` восстанавливает ранее сохранённый `@next/env.initialEnv`.
 Наш предварительный ENV adapter создавал этот снимок без dev-маркера: после сброса

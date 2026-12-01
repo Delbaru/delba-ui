@@ -117,10 +117,16 @@ export class LayoutStore {
 
     /** An actual host owns the ref. Ref replacement releases the previous observer and gesture. */
     attach = (element: HTMLElement | null): void => {
+        // React may replay ref setup before the effect that resumes this store.
+        // Retain the pending host without claiming an active observer binding.
+        if (this.disposed) {
+            this.resumeElement = element;
+            return;
+        }
         if (element === this.element) return;
         this.releaseElement();
         this.element = element;
-        if (!element || this.disposed) return;
+        if (!element) return;
         const view = element.ownerDocument.defaultView;
         const measure = () => {
             if (this.element === element && !this.disposed) this.setContainerWidth(element.clientWidth, this.readUnitScale(element));
