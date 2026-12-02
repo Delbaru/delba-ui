@@ -154,6 +154,9 @@ export interface FrontendMotion extends UiMotion {
 
 /** One complete visual contract per application. Paths belong to its explicit host root. */
 export interface FrontendConfig {
+    /** Default canonical delivery preserves the native helper's stylesheet contract.
+     * Surface delivery additionally requires the Next resource owner and a certified CSS inventory. */
+    readonly presetDelivery?: 'canonical' | 'surface';
     /** Registered workspace navigation definitions; runtime instances belong to their hosts. */
     readonly navigation?: readonly import('../src/core/Navigation/Definition').NavigationRegistration[];
     readonly responsive: FrontendResponsive;

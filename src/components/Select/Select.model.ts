@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import {
     cx,
@@ -25,7 +25,7 @@ import styles from './Select.module.scss';
 const classes = createLayoutClasses(styles, { local: { h: 'height' } });
 
 export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, HTMLDivElement>) {
-    const props = resolvePresetProps(input, { target: 'field', nativeOnly: ['variant', 'size'] });
+    const props = usePresetProps(input, { target: 'field', nativeOnly: ['variant', 'size'] });
     const geometryRef = useRef<HTMLDivElement>(null);
     const { box, rest: fieldProps } = splitBoxLayout(props);
     const {

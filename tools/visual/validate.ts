@@ -49,7 +49,9 @@ function tuple(value: unknown, path: string, validate: (entry: unknown, path: st
 export function validateFrontend(value: unknown): asserts value is FrontendConfig {
     const sections = ['responsive', 'fonts', 'colors', 'gradients', 'typography', 'geometry', 'motion', 'variables', 'scrollbar'];
     required(value, sections, '');
-    for (const section of Object.keys(value)) if (![...sections, 'images', 'messages', 'navigation'].includes(section)) fail(section, 'is unsupported');
+    for (const section of Object.keys(value)) if (![...sections, 'images', 'messages', 'navigation', 'presetDelivery'].includes(section)) fail(section, 'is unsupported');
+    if (value.presetDelivery !== undefined && value.presetDelivery !== 'canonical' && value.presetDelivery !== 'surface')
+        fail('presetDelivery', 'must be canonical or surface');
     if (value.navigation !== undefined) validateNavigationRegistrations(value.navigation);
 
     required(value.responsive, ['mobile', 'tablet', 'desktop'], 'responsive');

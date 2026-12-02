@@ -108,16 +108,17 @@ export function receiveDraft<T extends object>(draft: DraftSnapshot<T>, initial:
 
 /** Acknowledge the submitted version, not a later edit (including change-away-and-back). */
 export function acknowledgeDraft<T extends object>(
-  current: DraftSnapshot<T>, submitted: DraftSnapshot<T>, saved: T,
+  current: DraftSnapshot<T>, submitted: DraftSnapshot<T>, saved: Partial<T>,
   consume: readonly FieldName<T>[] = [],
 ): DraftSnapshot<T> {
   let next = current;
   const baseline = snapshotValue(current.baseline);
   for (const name of Object.keys(current.values) as FieldName<T>[]) {
     if (!Object.hasOwn(saved, name)) continue;
-    baseline[name] = snapshotValue(saved[name]);
+    const savedValue = saved[name] as T[typeof name];
+    baseline[name] = snapshotValue(savedValue);
     if ((current.revisions[name] ?? 0) === (submitted.revisions[name] ?? 0)) {
-      next = setField(next, name, saved[name]);
+      next = setField(next, name, savedValue);
     } else if (consume.includes(name)) {
       const now = current.values[name];
       const sent = submitted.values[name];

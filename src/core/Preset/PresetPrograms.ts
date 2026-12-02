@@ -2,7 +2,10 @@ import type { PresetSlot } from './PresetPlan';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_TIERS } from './Preset.config';
 
 export type CompiledProgram = Readonly<{ id: string; rest: readonly string[]; whole?: Readonly<Record<string, number>>;
-    surface?: true; targets?: readonly ('root' | 'field')[] }>;
+    surface?: true; targets?: readonly ('root' | 'field')[];
+    /** Flattened [emitted lane, first global block-group ordinal] pairs.
+     * Only complete programs have block groups; property programs keep their own ordering. */
+    order?: readonly number[] }>;
 export type CompiledPrograms = Readonly<Record<string, readonly CompiledProgram[] | undefined>>;
 export type CompiledAtoms = Readonly<Record<string, readonly Omit<PresetSlot, 'tier'>[] | undefined>>;
 export type CompiledProgramEntry = CompiledProgram & Readonly<{ anchor: string }>;
@@ -15,8 +18,37 @@ export type CompiledSurface = Readonly<{ id: string; preset: Readonly<Record<str
     target: 'root' | 'field'; nativeOnly: readonly string[] }>;
 const propertyPositions = new Map<string, number>(PRESET_PROPERTIES.map((name, index) => [name, index]));
 const tierPositions = new Map<string, number>(PRESET_TIERS.map((name, index) => [name, index]));
+
+/** Complete blocks are grouped after whole-tier band compression. Root and
+ * field can have different first representatives in the compiler inventory. */
+export function presetProgramBlockLane(target: 'root' | 'field', tier: string, band: PresetSlot['band']): number {
+    const tierIndex = tierPositions.get(tier);
+    if (tierIndex === undefined) throw new Error('Invalid Preset block tier');
+    const bandIndex = band === 'a' ? 0 : PRESET_BANDS.indexOf(band) + 1;
+    return (tierIndex * 4 + bandIndex) * 2 + (target === 'field' ? 1 : 0);
+}
+
+export function presetProgramBlockOrder(program: CompiledProgram, target: 'root' | 'field',
+    tier: string, band: PresetSlot['band']): number | undefined {
+    const lane = presetProgramBlockLane(target, tier, band);
+    for (let index = 0; index < (program.order?.length ?? 0); index += 2)
+        if (program.order![index] === lane) return program.order![index + 1];
+    return undefined;
+}
 export const PRESET_ROOT_CLASS = 'ui_Preset';
 export const PRESET_FIELD_CLASS = 'ui_Field';
+/** CSS module hashes are delivery details. These disjoint roots keep both public paths composable. */
+export const presetRootClass = (version: string, mode: 'canonical' | 'surface'): string =>
+    (mode === 'surface' ? 'duPS_' : 'duPC_') + version;
+export const ownsPresetRootClass = (name: string): boolean => /^duP[CS]_[0-9a-f]{12}$/.test(name);
+
+/** Stale HMR CSS still owns its fallback selectors. Program admission remains separately version-fenced. */
+export function presetStylesRootClass(styles: Readonly<Record<string, string>>, version: string,
+    mode: 'canonical' | 'surface'): string {
+    const actual = styles['Version_' + version] ? version :
+        Object.keys(styles).find(name => /^Version_[0-9a-f]{12}$/.test(name))?.slice('Version_'.length) ?? version;
+    return presetRootClass(actual, mode);
+}
 /** Exported by the actual CSS module, not inferred from the TS manifest. */
 export const PRESET_FALLBACK_SCHEMA = 'Fallback_3';
 
@@ -80,8 +112,38 @@ function literal(entry: unknown): boolean {
     return true;
 }
 
-/** The source generator admits only finite primitive data, never arbitrary objects. */
+/** Native inline data does not contribute Preset declarations. Its proof must
+ * exclude indirect custom-property dependencies as well as private transport:
+ * an external var() can itself resolve to a private Preset variable. */
+function nativeStyleData(value: object): boolean {
+    try {
+        const prototype = Object.getPrototypeOf(value);
+        if (prototype !== null && prototype !== Object.prototype) return false;
+        for (const name of Reflect.ownKeys(value)) {
+            if (typeof name !== 'string' || !/^(?:--)?[a-zA-Z][a-zA-Z0-9_-]*$/.test(name) ||
+                /^--(?:duv|ui_pm2|ui-preset|ui-field-token-|preset-)/i.test(name)) return false;
+            const descriptor = Object.getOwnPropertyDescriptor(value, name);
+            if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) return false;
+            const entry: unknown = descriptor.value;
+            if (entry === null || entry === undefined || typeof entry === 'boolean') continue;
+            if (typeof entry === 'number') {
+                if (!Number.isFinite(entry)) return false;
+                continue;
+            }
+            if (typeof entry !== 'string' || /\\|\/\*|\*\/|var\s*\(|--(?:duv|ui_pm2|ui-preset|ui-field-token-|preset-)/i.test(entry)) return false;
+        }
+        return true;
+    } catch {
+        // Exotic objects which cannot be inspected keep the ordinary planner.
+        return false;
+    }
+}
+
+/** The source generator admits finite literal data. Proven native style is a
+ * zero-slot transport atom: its values never enter the program identity. */
 export function presetValueKey(name: string, value: unknown): string | undefined {
+    if (name === 'style' && value !== null && typeof value === 'object' && !Array.isArray(value))
+        return nativeStyleData(value) ? '["style",{}]' : undefined;
     if (!literal(value)) return undefined;
     // Responsive broadcast syntax and a scalar have identical semantics.
     // Nested shorthand tuples retain their authored structure.

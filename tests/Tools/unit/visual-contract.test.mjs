@@ -10,6 +10,20 @@ const { responsiveScaleCss } = await import('../../../src/core/base/responsive-d
 
 const fixture = () => structuredClone(starterFrontend);
 
+test('preset delivery defaults to canonical and surface delivery is an explicit validated choice', async () => {
+    const { frontendUtilityOptions } = await import('../../../tools/configuration.mjs');
+    const config = fixture();
+    validateFrontend(config);
+    assert.equal(frontendUtilityOptions('/project', config).presetDelivery, 'canonical');
+    for (const mode of ['canonical', 'surface']) {
+        config.presetDelivery = mode;
+        validateFrontend(config);
+        assert.equal(frontendUtilityOptions('/project', config).presetDelivery, mode);
+    }
+    config.presetDelivery = 'automatic';
+    assert.throws(() => validateFrontend(config), /presetDelivery.*canonical or surface/);
+});
+
 test('named motion distances may be empty without adding an unused author token', () => {
     const config = fixture();
     config.motion.distance = {};

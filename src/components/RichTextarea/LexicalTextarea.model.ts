@@ -1,4 +1,4 @@
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import {
     cx,
     createLayoutClasses,
@@ -57,7 +57,7 @@ export function useLexicalTextareaSurface(
         ui,
         'data-point-events': dataPointEvents,
         ...props
-    } = resolvePresetProps(input, {
+    } = usePresetProps(input, {
         target: 'field',
         nativeOnly: ['variant'],
         defaults: { position: 'relative' },

@@ -9,6 +9,8 @@ export function useEdit(options: EditOptions): EditController {
     const state = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
     const element = useRef<EditElement | null>(null);
     const frame = useRef<number | null>(null);
+    const creation = options.resetOnCommit && options.continueOnEnter;
+    const focusPending = creation ? false : state.pending;
 
     useLayoutEffect(() => {
         session.sync(options);
@@ -22,12 +24,12 @@ export function useEdit(options: EditOptions): EditController {
     );
 
     useLayoutEffect(() => {
-        if (!state.editing || state.pending) return;
+        if (!state.editing || focusPending) return;
         const node = element.current;
         node?.focus();
         const caret = node?.value.length ?? 0;
         node?.setSelectionRange(caret, caret);
-    }, [state.editing, state.pending, options.scope]);
+    }, [state.editing, focusPending, options.scope]);
 
     useLayoutEffect(() => {
         const node = element.current;
@@ -38,7 +40,7 @@ export function useEdit(options: EditOptions): EditController {
 
     const activityCallback = useRef(options.onActivityChange);
     activityCallback.current = options.onActivityChange;
-    const active = state.editing || state.pending || state.dirty;
+    const active = state.pending || state.dirty || Boolean(state.submissions?.length) || (state.editing && !creation);
     useEffect(() => {
         activityCallback.current?.(active);
     }, [active, options.scope]);
@@ -55,12 +57,16 @@ export function useEdit(options: EditOptions): EditController {
         cancel: session.cancel,
         commit: session.commit,
         change: session.change,
+        restoreSubmission: (id) => {
+            session.restoreSubmission(id);
+            element.current?.focus();
+        },
         inputProps: {
             ref: (node) => {
                 element.current = node;
             },
             value: state.value,
-            readOnly: state.pending || options.canEdit === false,
+            readOnly: (state.pending && !creation) || options.canEdit === false,
             'aria-busy': state.pending,
             'aria-invalid': state.hasError,
             onChange: (event) => session.change(event.target.value),
@@ -75,7 +81,7 @@ export function useEdit(options: EditOptions): EditController {
                     session.cancel();
                 } else if (event.key === 'Enter' && !options.multiline) {
                     event.preventDefault();
-                    void session.commit();
+                    void session.commit('enter');
                 } else if (
                     event.key === 'Enter' &&
                     !event.shiftKey &&

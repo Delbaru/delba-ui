@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePresetProps } from '../../../src/core/Preset';
-import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries } from '../../../src/core/Preset/Preset.generated';
-import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, expandPresetClass, ownsPresetMarker, programSlots, presetMarkerName, presetVariableSlot } from '../../../src/core/Preset/PresetPrograms';
+import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries, compiledPresetVersion } from '../../../src/core/Preset/Preset.generated';
+import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, expandPresetClass, ownsPresetMarker, programSlots, presetMarkerName, presetVariableSlot, presetRootClass } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
 
 test('alignSelf presets project onto the root including state and explicit override tiers', () => {
@@ -191,7 +191,7 @@ test('uncompiled values retain the isolated native fallback without duplicate ba
     const value = 'var(--delba-preset-unknown-unit-fixture)';
     const result = resolvePresetProps({ bg: [value, value, value] });
     assert.ok(result.className.split(' ').includes(presetMarkerName('a', 'explicit', 'background', 'root')));
-    assert.ok(result.className.split(' ').includes(PRESET_ROOT_CLASS));
+    assert.ok(result.className.split(' ').includes(presetRootClass(compiledPresetVersion, 'canonical')));
     assert.equal(variables(result)['--preset-d-base-background'], undefined);
     assert.equal((result.style as Record<string, unknown>)['--' + presetMarkerName('a', 'explicit', 'background', 'root')], value);
 });

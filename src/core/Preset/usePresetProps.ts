@@ -1,0 +1,29 @@
+'use client';
+
+import { useContext, useInsertionEffect, useMemo } from 'react';
+import type { PresetOptions } from './Preset.types';
+import { presetStylesRootClass } from './PresetPrograms';
+import { compiledPresetVersion } from './Preset.generated';
+import { resolveCanonicalPresetProps, resolveComponentPresetProps } from './PresetResolver';
+import { PresetStyleContext } from './PresetStyleContext';
+import styles, { componentPresetDelivery } from './ComponentStyles.generated';
+
+/** Components and the public pure facade share the same planner/executor. */
+export function usePresetProps<P extends object>(input: P, options: PresetOptions = {}) {
+    const owner = useContext(PresetStyleContext);
+    const resolution = componentPresetDelivery === 'surface'
+        ? resolveComponentPresetProps(input, options, styles)
+        : { props: resolveCanonicalPresetProps(input, options, styles), resource: undefined };
+    if (componentPresetDelivery === 'surface' && !owner) {
+        throw new Error('Surface Preset delivery requires PresetStyles from @delba/frontend/next-styles at the application root');
+    }
+    const resource = resolution.resource;
+    const rootClass = presetStylesRootClass(styles, compiledPresetVersion, componentPresetDelivery);
+    const identity = resource?.surfaces.map(plan => plan.identity).join('\u001f') ?? '';
+    const prepared = useMemo(() => owner?.prepare(resource, rootClass) ?? [], [owner, rootClass, identity]);
+    useInsertionEffect(() => {
+        if (!owner || !prepared.length) return;
+        return owner.acquire(prepared, document);
+    }, [owner, prepared]);
+    return resolution.props;
+}

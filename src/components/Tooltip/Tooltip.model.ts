@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import {
     cx,
     createLayoutClasses,
@@ -30,7 +30,7 @@ export function useTooltipSurface(input: WithRef<TooltipProps, HTMLElement>) {
         children,
         state,
         ...props
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { box } = splitBoxLayout(props);
     const element = useElement({ ref, style });
 

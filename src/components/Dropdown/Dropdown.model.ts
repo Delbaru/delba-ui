@@ -76,7 +76,7 @@ export function useDropdown({
     keepMounted = true,
     inheritVariables = NO_VARIABLES,
     collapse: panelCollapse,
-    animate: panelAnimate,
+    animate: panelAnimate = DROPDOWN_DEFAULTS.panel,
     anchorRef: geometryAnchorRef,
     viewportPadding = DROPDOWN_DEFAULTS.viewportPadding,
     strategy = 'document',
@@ -281,11 +281,13 @@ export function useDropdown({
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (closeOn?.blur === false) return;
-    focusOnOpen.current = null;
     const next = event.relatedTarget;
     const owner = event.currentTarget.ownerDocument.defaultView;
     if (!owner) return;
-    if (!(next instanceof owner.Node) && !external) return;
+    if (!(next instanceof owner.Node) && !external) {
+      focusOnOpen.current = null;
+      return;
+    }
     if (
       next instanceof owner.Element &&
       next
@@ -295,6 +297,9 @@ export function useDropdown({
         .includes(id)
     )
       return;
+    // Focusing the owned positioning host is the first step of initialFocus.
+    // Only leaving this popup cancels the pending move into its controls.
+    focusOnOpen.current = null;
     floating.events.onBlur(event);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

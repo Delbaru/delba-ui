@@ -20,6 +20,7 @@ type CheckCaptureProps = Pick<DOMAttributes<HTMLElement>,
 
 export interface CollectionCheckController<T> {
   busy: boolean;
+  isBusy(id: string): boolean;
   change(item: T, event: ChangeEvent<HTMLInputElement>): Promise<void>;
   checkAll(): Promise<void>;
   captureProps: CheckCaptureProps;
@@ -45,14 +46,19 @@ export function useCollectionCheck<T extends { id: string }>(
   const token = useMemo(() => Symbol(options.scope), [options.scope]);
   const committed = useRef<Scope<T> | null>(null);
   // A scope change resets the gesture while an accepted write finishes.
-  const inFlight = useRef(false);
+  const pendingIds = useRef(new Set<string>());
   const [busy, setBusy] = useState(false);
+  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
 
   useLayoutEffect(() => {
     if (committed.current?.token === token) {
       committed.current.options = options;
     } else {
       committed.current = { token, options, anchor: null, shiftInput: null };
+      // Changing the gesture scope does not cancel an accepted write. Keep its
+      // row locked until settlement, including when that ID is still visible.
+      setBusyIds(new Set(pendingIds.current));
+      setBusy(pendingIds.current.size > 0);
     }
   });
   useLayoutEffect(() => () => {
@@ -61,14 +67,20 @@ export function useCollectionCheck<T extends { id: string }>(
 
   const currentScope = () => committed.current?.token === token ? committed.current : null;
   const submit = async (current: Scope<T>, items: readonly T[], checked: boolean) => {
-    if (inFlight.current || !items.length) return;
-    inFlight.current = true;
+    const active = pendingIds.current;
+    const available = items.filter(item => !active.has(item.id));
+    if (!available.length) return;
+    for (const item of available) active.add(item.id);
+    setBusyIds(new Set(active));
     setBusy(true);
     try {
-      await current.options.onChange(items, checked);
+      await current.options.onChange(available, checked);
     } finally {
-      inFlight.current = false;
-      if (committed.current) setBusy(false);
+      for (const item of available) active.delete(item.id);
+      if (committed.current) {
+        setBusyIds(new Set(active));
+        setBusy(active.size > 0);
+      }
     }
   };
 
@@ -80,8 +92,6 @@ export function useCollectionCheck<T extends { id: string }>(
     const shift = current.shiftInput === input ||
       ('shiftKey' in event.nativeEvent && Boolean(event.nativeEvent.shiftKey));
     current.shiftInput = null;
-    if (inFlight.current) return;
-
     const { items, isChecked, canChange } = current.options;
     const target = items.find(row => row.id === item.id);
     if (!target || !canChange(target)) return;
@@ -92,7 +102,7 @@ export function useCollectionCheck<T extends { id: string }>(
 
   const checkAll = async () => {
     const current = currentScope();
-    if (!current || inFlight.current) return;
+    if (!current) return;
     current.shiftInput = null;
     const { items, isChecked, canChange } = current.options;
     await submit(current, items.filter(item => canChange(item) && !isChecked(item)), true);
@@ -101,7 +111,7 @@ export function useCollectionCheck<T extends { id: string }>(
   const capture = (event: SyntheticEvent, shift: boolean) => {
     const current = currentScope();
     if (!current) return;
-    current.shiftInput = shift && !inFlight.current ? checkboxTarget(event) : null;
+    current.shiftInput = shift ? checkboxTarget(event) : null;
   };
   const clearCapture = (event: SyntheticEvent) => {
     const current = currentScope();
@@ -110,6 +120,7 @@ export function useCollectionCheck<T extends { id: string }>(
 
   return {
     busy,
+    isBusy: id => busyIds.has(id),
     change,
     checkAll,
     captureProps: {

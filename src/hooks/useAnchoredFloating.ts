@@ -8,6 +8,7 @@ export type FloatingAlign = 'start' | 'center' | 'end';
 /** Viewport coordinates; anchorRef remains the real document and focus context. */
 export type FloatingAnchorPoint = { x: number; y: number };
 type FloatingRect = Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right' | 'width' | 'height'>;
+type FloatingBounds = Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'>;
 
 export function floatingAnchorRect(rect: FloatingRect, point?: FloatingAnchorPoint): FloatingRect {
   if (!point) return rect;
@@ -70,14 +71,12 @@ function resolvePlacement(
   floatingRect: FloatingRect,
   gap: number,
   viewportPadding: number,
-  view: Window,
+  bounds: FloatingBounds,
 ): FloatingPlacement {
-  const viewportWidth = view.innerWidth;
-  const viewportHeight = view.innerHeight;
-  const spaceTop = anchorRect.top - viewportPadding;
-  const spaceRight = viewportWidth - anchorRect.right - viewportPadding;
-  const spaceBottom = viewportHeight - anchorRect.bottom - viewportPadding;
-  const spaceLeft = anchorRect.left - viewportPadding;
+  const spaceTop = anchorRect.top - bounds.top - viewportPadding;
+  const spaceRight = bounds.right - anchorRect.right - viewportPadding;
+  const spaceBottom = bounds.bottom - anchorRect.bottom - viewportPadding;
+  const spaceLeft = anchorRect.left - bounds.left - viewportPadding;
 
   if (preferredPlacement === 'bottom') {
     return spaceBottom < floatingRect.height + gap && spaceTop > spaceBottom ? 'top' : 'bottom';
@@ -190,20 +189,18 @@ function resolveAvailableHeight(
   anchorRect: FloatingRect,
   gap: number,
   viewportPadding: number,
-  view: Window,
+  bounds: FloatingBounds,
 ): number {
-  const viewportHeight = view.innerHeight;
-
   if (placement === 'top') {
-    return Math.max(0, anchorRect.top - gap - viewportPadding);
+    return Math.max(0, anchorRect.top - bounds.top - gap - viewportPadding);
   }
 
   if (placement === 'bottom') {
-    return Math.max(0, viewportHeight - anchorRect.bottom - gap - viewportPadding);
+    return Math.max(0, bounds.bottom - anchorRect.bottom - gap - viewportPadding);
   }
 
   // Сбоку от якоря высота панели ограничена только экраном: она стоит вровень с якорем, а не под ним.
-  return Math.max(0, viewportHeight - 2 * viewportPadding);
+  return Math.max(0, bounds.bottom - bounds.top - 2 * viewportPadding);
 }
 
 function areSnapshotsEqual(left: FloatingSnapshot, right: FloatingSnapshot) {
@@ -259,20 +256,35 @@ export function useAnchoredFloating({
     // (SharedPopover matchAnchorWidth). Отдай её после getBoundingClientRect — первый кадр
     // посчитается по контентной ширине панели, и кламп у края экрана уедет.
     floatingNode.style.setProperty('--floating-anchor-width', `${Math.round(anchorRect.width)}px`);
-    const floatingRect = floatingNode.getBoundingClientRect();
     const nextStrategy: FloatingStrategy = strategy === 'document' && !anchorPoint && !hasPinnedAncestor(anchorNode) ? 'document' : 'fixed';
+    floatingNode.style.position = nextStrategy === 'document' ? 'absolute' : 'fixed';
+    const containingBlock = nextStrategy === 'fixed' ? fixedContainingBlock(floatingNode) : null;
+    const blockRect = containingBlock?.getBoundingClientRect();
+    const boundaryRect = boundaryRef?.current?.getBoundingClientRect() ?? blockRect;
+    const bounds: FloatingBounds = {
+      top: Math.max(0, boundaryRect?.top ?? 0),
+      bottom: Math.min(view.innerHeight, boundaryRect?.bottom ?? view.innerHeight),
+      left: Math.max(0, boundaryRect?.left ?? 0),
+      right: Math.min(view.innerWidth, boundaryRect?.right ?? view.innerWidth),
+    };
+    const viewportAvailable = Math.max(0, bounds.bottom - bounds.top - 2 * viewportPadding);
+    // Measure against the whole owner first. A previous/inherited cap below the
+    // anchor must not make a tall menu look short and prevent flipping above it.
+    floatingNode.style.setProperty('--floating-available', `${Math.round(viewportAvailable)}px`);
+    const naturalRect = floatingNode.getBoundingClientRect();
     strategyRef.current = nextStrategy;
     // В координатах документа сторона не переворачивается: до панели у низа экрана докручивают
     // страницу, а перевёрнутая вверх уходила под липкую шапку и была недоступна.
     const nextPlacement = anchorPoint || nextStrategy === 'document'
       ? preferredPlacement
-      : resolvePlacement(preferredPlacement, anchorRect, floatingRect, gap, viewportPadding, view);
+      : resolvePlacement(preferredPlacement, anchorRect, naturalRect, gap, viewportPadding, bounds);
+    const available = anchorPoint || nextStrategy === 'document'
+      ? viewportAvailable
+      : resolveAvailableHeight(nextPlacement, anchorRect, gap, viewportPadding, bounds);
+    floatingNode.style.setProperty('--floating-available', `${Math.round(available)}px`);
+    const floatingRect = floatingNode.getBoundingClientRect();
     const viewportPosition = resolveAlignedPosition(nextPlacement, align, anchorRect, floatingRect, gap, viewportPadding, view, nextStrategy === 'fixed');
     // Координаты документа — от offsetParent панели; position ставим до замера: от неё зависит offsetParent.
-    floatingNode.style.position = nextStrategy === 'document' ? 'absolute' : 'fixed';
-    const containingBlock = nextStrategy === 'fixed' ? fixedContainingBlock(floatingNode) : null;
-    const blockRect = containingBlock?.getBoundingClientRect();
-    const boundaryRect = boundaryRef?.current?.getBoundingClientRect() ?? blockRect;
     if (boundaryRect) {
       viewportPosition.left = clamp(viewportPosition.left, boundaryRect.left + viewportPadding,
         Math.max(boundaryRect.left + viewportPadding, boundaryRect.right - floatingRect.width - viewportPadding));
@@ -295,14 +307,6 @@ export function useAnchoredFloating({
 
     floatingNode.style.setProperty('--floating-left', `${Math.round(nextSnapshot.left)}px`);
     floatingNode.style.setProperty('--floating-top', `${Math.round(nextSnapshot.top)}px`);
-    floatingNode.style.setProperty(
-      '--floating-available',
-      // В документе высота не ужимается до остатка экрана под якорем — только до высоты окна.
-      `${Math.round(nextStrategy === 'document'
-        ? Math.max(0, view.innerHeight - 2 * viewportPadding)
-        : resolveAvailableHeight(nextPlacement, anchorRect, gap, viewportPadding, view))}px`
-
-    );
     hasEverPositionedRef.current = true;
 
     setSnapshot((currentSnapshot) => (

@@ -30,12 +30,23 @@ attributes и handlers передаёт вызов. Общий preset runtime п
 Статически найденные визуальные группы проецируются в детерминированные
 CSS-классы и ограниченный manifest. Значения групп в stylesheet общие для
 всех экземпляров; совпадение допускается только по полному содержимому слотов,
-не по hash, имени preset или mutable object identity. CSS Module сохраняет
+не по hash, имени preset или mutable object identity. Общий emitter сохраняет
 порядок конфликтующих деклараций, уровней, native states и field destination.
-Единственный compiler выпускает `du.g.module.css` напрямую из общего
-`responsiveMedia(settings.responsive)`. Один native CSS nesting parent на tier
+Единственный compiler выпускает три global CSS из общего
+`responsiveMedia(settings.responsive)`. Общий `du.g.css` владеет семью
+field typography properties и их transport tokens для обоих корней PC/PS;
+`dpu.g.css` содержит оставшуюся canonical matrix, `dpc.g.css` — оставшиеся
+статические component programs. Один native CSS nesting parent на tier
 выносит общий state predicate из leaf-селекторов. Parent — один compound
-с локальным корнем и нулевой specificity состояния, не список селекторов.
+с собственным versioned корнем и нулевой specificity состояния, не список селекторов.
+Малые `du.g.module.css`/`dpc.g.module.css` сначала импортируют общий `du.g.css`,
+затем соответствующий remainder и дают настоящие локальные Version/Fallback proofs.
+Единственный typography owner сохраняет порядок равных по специфичности
+публичных RichText rules и при смешанном импорте pure helper с компонентами.
+Фильтрация готовых whole blocks выполняется после полной band compression,
+без повторной группировки или изменения исходного порядка. Canonical и component
+корни различаются; resolver нормализует оба назначения при повторной композиции,
+чтобы два stylesheet не активировались одновременно на одной поверхности.
 Три явно проверенные фазы cascade dependencies группируют независимые
 свойства по band. Неизвестная schema возвращает исходный property order.
 Одинаковые selectors объединяются при сохранении порядка каждого свойства;
@@ -48,14 +59,23 @@ Aliases ограничены бюджетом; неизвестный набор
 значения runtime не сериализуются в CSS. Dynamic marker namespace сокращена,
 выбирается по фактическому CSS Module export; lane identity сохранена.
 Никаких предположений о произвольных runtime values.
-Это факторизация, не исключение canonical lanes: Next может развернуть
-nesting, а delivered CSS и стоимость CSSOM требуют измерения.
+В canonical-доставке сохраняются все fallback lanes. В отдельно включаемой
+component-доставке универсальная матрица заменяется CSS полного выбранного
+плана. Field typography остаётся у общего исходного CSS owner из-за равной
+специфичности публичных RichText preview rules; остальная независимая группа
+сохраняет полный порядок compiled и fallback declarations в ресурсе.
+Next разворачивает nesting согласно browser contract; delivered CSS и
+стоимость CSSOM требуют измерения для обоих путей.
 Приёмка итогового CSS и альтернативы описаны в
 [Preset CSS: архитектурное решение и приёмка](preset-css-acceptance.md).
 Неизвестные, некомпилируемые и действительно динамические значения используют
-прежний локальный variable-backed fallback; составные повторно разрешённые
-поверхности сохраняют прежние слоты. Нет runtime CSS-in-JS, DOM-обёрток,
-нового генератора или обязательного изменения consumer API.
+прежние переменные; составные повторно разрешённые поверхности сохраняют слоты.
+В component-режиме Next-адаптер `PresetStyles` владеет request-scoped SSR
+коллекцией и временем жизни CSS в браузере. Произвольные runtime values в
+правила не сериализуются. Новый генератор и layout-обёртки не добавлены;
+публичный pure helper сохраняет прежний вызов и собственный полный CSS.
+Условия включения — [configuration](configuration.md); исполняемая приёмка
+новой архитектуры пока открыта.
 `Text.rows` принадлежит clamp, а не Grid; одинаковые clamp 1–8 имеют класс.
 Статические props по возможности не порождают inline-style. Динамические
 измерения, пользовательские размеры, позиционирование и motion остаются
@@ -104,7 +124,7 @@ DButton описаны в архитектуре приложения и не д
 | --- | --- |
 | Popup | `ui.popup.use` собирает tooltip/menu/context для поддерживающих их компонентов. Dropdown владеет позиционированием и площадкой. ContextPopup принимает точку и opener. Клавиатура, dismiss и возврат фокуса действуют и через порталы. Ссылки и submit сохраняют штатное действие. |
 | Form | `ui.form.use` создаёт controller, `ui.form.field.use` читает состояние поля в этой форме. Refresh сохраняет dirty, submit фиксирует отправленный snapshot. Ошибка сохраняет правки для повтора. `draftKeys` перечисляет живые entries владельца; `discardDraft(key)` адресно удаляет draft отозванного ресурса, включая File references, и блокирует его поздние callbacks, сохраняя другие entries. Очистка работает при disabled; доступ определяет продукт. Нативная форма сохраняет `name`, FormData, reset и единый submit. |
-| Edit | `ui.edit.use` ведёт черновик, фокус, клавиатуру и асинхронный commit. Ошибка оставляет ввод для повтора. `ui.edit.activity.use(scope)` собирает активность редакторов для guard владельца. |
+| Edit | `ui.edit.use` ведёт черновик, фокус, клавиатуру и асинхронный commit. Ошибка оставляет ввод для повтора. `continueOnEnter` вместе с `resetOnCommit` сразу очищает поле после Enter для следующего ввода; immutable `submissions` выполняются последовательно, failed snapshot можно вернуть через `restoreSubmission(id)` в пустой draft без автоматического retry. Это локальные неподтверждённые операции, не предметные DTO. Повторный Enter пустого поля не пишет; blur/явный commit сохраняют обычную семантику. Пустое продолжаемое создание не держит guard; pending/failed snapshots держат. `ui.edit.activity.use(scope)` собирает активность редакторов для guard владельца. |
 | Action | `ui.action.use` управляет вызовом и pending. ActionInvocationProvider задаёт обработку ошибок и отмены. Нативный submit и прикладное действие исполняют команду один раз на намерение. |
 | Async | `ui.async.use` адаптирует источник данных. Модель различает loading, empty и error. Проверяется наличие ошибки, включая falsy payload. Запрос и его отмена принадлежат потребителю. |
 | Collection | `ui.collection.define` задаёт имя и стабильные ключи. `ui.collection.use` принимает управляемый `value` или начальный `defaultValue` и сообщает изменения через `onValueChange`. `ui.collection.item.use` читает состояние в области коллекции. |

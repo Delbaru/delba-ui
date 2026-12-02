@@ -22,6 +22,7 @@
       "types": "./tools/next.d.mts",
       "default": "./tools/next.mjs"
     },
+    "./next-styles": "./src/next-styles.tsx",
     "./prettier": "./tools/check/prettier-plugin.mjs",
     "./verify": {
       "types": "./tools/check/verify.d.mts",

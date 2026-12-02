@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useRef, useState } from 'react';
 import {
     boxLayout,
@@ -21,7 +21,7 @@ import styles from './Img.module.scss';
 const classes = createLayoutClasses();
 
 export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
-    const props = resolvePresetProps(input);
+    const props = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const {
         ref,

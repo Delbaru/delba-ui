@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../../core/Preset';
+import { usePresetProps } from '../../../core/Preset/usePresetProps';
 import {
     useCallback,
     useEffect,
@@ -259,7 +259,7 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
         'data-point-events': dataPointEvents,
         linkState,
         ...panelBox
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { open, active, closing, suspended, dismiss: onClose, exitAfter } = useModalRuntime();
     const closeOnEscape = closeOn?.escape ?? true;
     // Коробка делится на две: отступы root* и grow — у слоя-подложки, остальное — у панели диалога.

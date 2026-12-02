@@ -160,6 +160,7 @@ Modal/Backdrop продолжают использовать существую�
 | ScrollbarActivity | Добавляет наблюдение активности на имеющейся scroll-поверхности без DOM-обёртки. |
 | LayoutScope | Владеет адаптивными областями одного workspace. Доступен через `@delba/frontend/layout`. |
 | SurfaceScope | Передаёт вложенным компонентам и порталам состояние активности поверхности. |
+| PresetStyles | Подключает request-scoped SSR и время жизни CSS ресурсов компонентов при `presetDelivery: 'surface'`. Вход `@delba/frontend/next-styles`; один раз в корневом Next layout, без DOM-обёртки, необязательный `nonce`. |
 
 `alignSelf={['start', 'center', null]}` задаёт положение самой коробки в flex/grid
 родителе. Поддержаны `auto`, `stretch`, `center`, `start`, `end`, `baseline`,
@@ -254,6 +255,7 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | Calendar | Оформленный выбор локальной даты `YYYY-MM-DD`. `minValue` и `maxValue` включены в диапазон. Calendar и поле даты Input используют общее ядро. |
 | Input | Нативное однострочное поле, date и маски, validation, error/feedback и действия. Обновление значения и встроенные действия используют его полевой controller. |
 | DurationPicker | Выбор длительности в часах и минутах. |
+| ColorPicker | Компактный swatch opener и dialog-popover на existing Dropdown. Controlled `value: string \| null` — `#RRGGBB` или default; `onChange` вызывается только после выбора палитры, Apply валидного HEX или сброса. `allowClear={false}` убирает reset/default action и не допускает nullable commit; по умолчанию true. `ariaLabel`, `disabled`, optional `palette`, localized `labels` (включая `empty` для незаданного цвета), visual `button`/`swatch`/`input`/`action` и `panel`. Escape/Cancel/outside dismiss отменяют черновик; невалидный HEX не изменяет value. |
 | Textarea | Нативное многострочное поле с layout и состояниями ввода. |
 | LexicalTextarea | Редактор документа со списками, ссылками и переменными. `onChange` получает snapshot документа, а ref — документный handle. |
 | Select | `options` и группы, одиночное `value` или массив при `multiple`. `search` передаёт запрос потребителю, выбранная подпись сохраняется при временном отсутствии options. |
@@ -436,15 +438,15 @@ export function OrderStatus({ status }: { status: string }) {
 | Компонент | Применение и основной API |
 | --- | --- |
 | Accordion | Группа разделов `Accordion.Item` с `value` либо `defaultValue`, `onValueChange`, `multiple`, `collapsible`, общими `headingAs` и `indicator`. |
-| Dropdown | Панель возле триггера. Позиционирование, dismiss, overlay и nested portal принадлежат поверхности. |
-| ContextPopup | Контекстная панель в переданной `point` с opener и возвратом фокуса. |
+| Dropdown | Панель возле триггера. Позиционирование, dismiss, overlay и nested portal принадлежат поверхности. По умолчанию быстрый `panel.animate.appearance` при open/close; явный `panel.animate` заменяет эффект. |
+| ContextPopup | Контекстная панель в переданной `point` с opener и возвратом фокуса. `point: null` закрывает панель с сохранением DOM до завершения исчезновения. `ui.popup` context поддерживает `includeControls: true` для вложенных ссылок/кнопок; текстовые поля сохраняют native menu. |
 | MediaDropDown | Выбор медиа через URL или загрузку файла. |
 | Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `suspended` временно скрывает уже открытый диалог, сохраняя portal и state детей; активные focus/Escape/scroll lock отключаются. Вложенные диалоги наследуют suspension, настоящее закрытие уничтожает скрытое содержимое. `inheritSuspension` по умолчанию `true`; независимое решение может отключить наследование, но собственный `suspended` всегда имеет приоритет. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. |
 | ModalProvider | Стек модальных окон и программное открытие через `useModal`. |
 | Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. Активация триггера убирает подсказку до нового hover/focus; смена подписи не возвращает уже закрытую focus-подсказку. |
 | TooltipScope | Подключает подсказки со scoped-настройкой к области интерфейса. |
 | ActionInvocationProvider | Область обработки pending, ошибок и отмены прикладного действия. |
-| ToastProvider | Очередь уведомлений через `useToast` или `toast`. |
+| ToastProvider | Очередь уведомлений через `useToast` или `toast`. `ToastOptions.content?: ReactNode` передаёт прикладное содержимое в `renderToast`; обязательный `title` остаётся читаемым fallback стандартной карточки. Очередь, dismiss и таймеры остаются у Provider. |
 | TabTrack | `value` и `thumb` для индикатора у активного дочернего элемента. |
 | InteractionScope | Контекст активности без дополнительной DOM-обёртки. |
 

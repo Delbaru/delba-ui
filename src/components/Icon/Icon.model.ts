@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import type { CSSProperties } from 'react';
 import {
     boxLayout,
@@ -25,7 +25,7 @@ const classes = createLayoutClasses();
 type IconVisualNode = HTMLElement | SVGSVGElement;
 
 export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
-    const props = resolvePresetProps(input);
+    const props = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const {
         ref,

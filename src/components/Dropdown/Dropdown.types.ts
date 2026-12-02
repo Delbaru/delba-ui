@@ -19,7 +19,7 @@ type DropdownSurfaceProps = Omit<FlexProps, 'as' | 'href' | 'target' | 'rel' | '
 export interface DropdownPanelOptions extends DropdownSurfaceProps {
   /** Owning surface for the portal and fixed placement bounds; defaults to modal/document context. */
   boundaryRef?: RefObject<HTMLElement | null>;
-  /** Set appearance.when to open for enter/exit. Other effects use the collapse panel. */
+  /** Defaults to a fast open/close appearance. Explicit effects replace it; non-open effects use collapse. */
   animate?: FlexProps['animate'];
   /** Geometry anchor; keyboard focus and trigger semantics remain attached to trigger. */
   anchorRef?: RefObject<HTMLElement | null>;

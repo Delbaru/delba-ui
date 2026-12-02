@@ -6,7 +6,7 @@
   // One scrollbar policy, including nested native scroll surfaces.
   :where(*) {
     scrollbar-width: thin;
-    scrollbar-color: var(--text-muted) transparent;
+    scrollbar-color: var(--ui-scrollbar-color, currentColor) var(--ui-scrollbar-track, transparent);
   }
 
   // Chromium ignores webkit scrollbar parts when standard styling is active.
@@ -20,12 +20,12 @@
       width: var(--ui-scrollbar-width, calc(4 * var(--rpx)));
       height: var(--ui-scrollbar-width, calc(4 * var(--rpx)));
     }
-    :where(*)::-webkit-scrollbar-track { background: transparent; }
+    :where(*)::-webkit-scrollbar-track { background: var(--ui-scrollbar-track, transparent); }
     :where(*)::-webkit-scrollbar-thumb {
-      background: var(--text-muted);
+      background: var(--ui-scrollbar-color, currentColor);
       border-radius: 999px;
     }
-    :where(*)::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+    :where(*)::-webkit-scrollbar-thumb:hover { background: var(--ui-scrollbar-color, currentColor); }
     :where(*)::-webkit-scrollbar-button {
       display: none !important;
       width: 0 !important;

@@ -1,4 +1,4 @@
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import type { MouseEventHandler } from 'react';
 import {
     visibilityClasses,
@@ -47,7 +47,7 @@ export function useButton(input: WithRef<ButtonProps, HTMLElement>) {
         actionName,
         'aria-busy': ariaBusy,
         ...props
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const tooltipScope = useTooltipScope();
     const scopedTitleHidden =

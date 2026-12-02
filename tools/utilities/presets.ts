@@ -1,11 +1,11 @@
 ﻿import { createHash } from 'node:crypto';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_FIELD_PROPERTIES, PRESET_STATES, PRESET_TIERS } from '../../src/core/Preset/Preset.config';
 import { definedProps, isObject, visualProps, presetSlots, presetTierSlots, type PresetSlot } from '../../src/core/Preset/PresetPlan';
-import { presetSlotKey, presetValueKey, presetBundleKey, presetFallbackMarkers, ownsPresetMarker, selectPresetPrograms, compiledPresetClass, type CompiledBundle, type CompiledBundles, type CompiledProgram, type CompiledAtoms, type CompiledSurface } from '../../src/core/Preset/PresetPrograms';
+import { presetSlotKey, presetValueKey, presetBundleKey, presetFallbackMarkers, ownsPresetMarker, selectPresetPrograms, compiledPresetClass, presetProgramBlockLane, type CompiledBundle, type CompiledBundles, type CompiledProgram, type CompiledAtoms, type CompiledSurface } from '../../src/core/Preset/PresetPrograms';
 import type { PresetCandidate } from './extract';
 import { TYPOGRAPHY_FIELDS } from '../../src/core/base/typography';
 import { resolveUtility } from '../../src/core/utilities/registry';
-import { emitPresetStyles, presetMedia } from './preset-css';
+import { emitPresetStyles, emitPresetStylesProof, presetMedia } from './preset-css';
 import type { ResponsiveDefinition } from '../../src/core/base/responsive-definition';
 
 /** Only generated safe CSS literals enter static programs; unknown values retain canonical support. */
@@ -242,11 +242,12 @@ export function createPresetCompiler() {
         const programs = new Map<string, CompiledProgram[]>();
         const declarations = new Map<string, Map<string, string[]>>();
         type Values = Map<string, string>;
-        type Block = { ids: string[]; values: Values };
+        type Block = { ids: string[]; values: Values; order: number };
         const blocks = new Map<string, Map<string, Block>>();
+        let blockOrdinal = 0;
         const fieldTokens = new Map<string, { id: string; programs: Set<string> }>();
         const ordered = [...candidates].sort(([a], [b]) => compare(a, b));
-        const versionInput = { schema: 10, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
+        const versionInput = { schema: 12, media, broadcast: [...broadcast].sort(compare), tiers: PRESET_TIERS, properties: PRESET_PROPERTIES,
             programs: ordered.map(([signature, item]) => [signature, item.whole, item.surface, item.targets && [...item.targets].sort()]) };
         const entries = ordered.map(([signature, item]) => ({
             anchor: item.keys[0]!,
@@ -255,6 +256,7 @@ export function createPresetCompiler() {
             ...(item.whole ? { whole: item.whole } : {}),
             ...(item.surface ? { surface: true as const } : {}),
             ...(item.targets ? { targets: [...item.targets].sort() } : {}),
+            ...(item.whole || item.surface ? { order: [] as number[] } : {}),
         }));
         const ids = new Map(ordered.map(([signature], index) => [signature, entries[index]!.id]));
         const entryIndex = new Map(entries.map((entry, index) => [entry.id, index]));
@@ -270,9 +272,9 @@ export function createPresetCompiler() {
             if (item.whole || item.surface) {
                 // Expand broadcast within each complete tier before grouping: a
                 // mobile shorthand cannot override a later all-band longhand.
-                const tiers = new Map<string, Map<string, Values>>();
+                const tiers = new Map<string, Map<PresetSlot['band'], Values>>();
                 for (const slot of item.slots) {
-                    const bands = tiers.get(slot.tier) ?? new Map<string, Values>();
+                    const bands = tiers.get(slot.tier) ?? new Map<PresetSlot['band'], Values>();
                     for (const band of slot.band === 'a' ? PRESET_BANDS : [slot.band]) {
                         const values = bands.get(band) ?? new Map<string, string>();
                         values.set(slot.property, slot.value);
@@ -289,8 +291,9 @@ export function createPresetCompiler() {
                         const key = `${target}:${tier}:${band}`;
                         const groups = blocks.get(key) ?? new Map<string, Block>();
                         const signature = canonical(values);
-                        const block = groups.get(signature) ?? { ids: [], values };
+                        const block = groups.get(signature) ?? { ids: [], values, order: blockOrdinal++ };
                         block.ids.push(program.id);
+                        program.order!.push(presetProgramBlockLane(target, tier, band), block.order);
                         groups.set(signature, block);
                         blocks.set(key, groups);
                     }
@@ -429,7 +432,8 @@ export function createPresetCompiler() {
                 aliases.set(member, names);
             }
         }
-        const version = createHash('sha256').update(JSON.stringify({ ...versionInput, bundles })).digest('hex').slice(0, 12);
+        const blockOrder = entries.filter(program => program.order).map(program => [program.id, program.order]);
+        const version = createHash('sha256').update(JSON.stringify({ ...versionInput, blockOrder, bundles })).digest('hex').slice(0, 12);
         const descriptors: CompiledSurface[] = [];
         const descriptorSignatures = new Set<string>();
         for (const source of surfaces) {
@@ -489,7 +493,8 @@ export function createPresetCompiler() {
             ',rest:[' + program.rest.map(member => 's[' + slotIndex.get(member) + ']!').join(',') + ']' +
             (program.whole ? ',whole:' + JSON.stringify(program.whole) : '') +
             (program.surface ? ',surface:true' : '') +
-            (program.targets ? ',targets:' + JSON.stringify(program.targets) : '') + '}');
+            (program.targets ? ',targets:' + JSON.stringify(program.targets) : '') +
+            (program.order ? ',order:' + JSON.stringify(program.order) : '') + '}');
         const programSource = Object.entries(manifest).map(([key, values]) => '[s[' + slotIndex.get(key) + ']!]:[' +
             values.map(program => 'e[' + entryIndex.get(program.id) + ']!').join(',') + ']');
         // Bound each contextual literal: TypeScript must not construct a giant
@@ -562,8 +567,13 @@ export function createPresetCompiler() {
             chunks(stateSources, part => 'q.push(' + part + ');\n') +
             'const f: Record<string, CompiledSurface[]> = Object.create(null);\n' + surfaceSource +
             'export const compiledPresetSurfaces: Readonly<Record<string, readonly CompiledSurface[] | undefined>> = f;\n';
-        const css = emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens, aliases });
-        return { ts, css, broadcast: broadcastMap, broadcastCount: broadcast.size,
+        const emission = { version, media, broadcast, blocks, declarations, fieldTokens, aliases };
+        const css = emitPresetStyles({ ...emission, partition: 'field-typography' });
+        const canonicalCss = emitPresetStyles({ ...emission, partition: 'remaining' });
+        const componentCss = emitPresetStyles({ ...emission, partition: 'remaining', mode: 'surface', fallback: false });
+        const cssModule = emitPresetStylesProof({ version, stylesheet: 'dpu.g.css' });
+        const componentCssModule = emitPresetStylesProof({ version, stylesheet: 'dpc.g.css' });
+        return { ts, css, canonicalCss, componentCss, cssModule, componentCssModule, broadcast: broadcastMap, broadcastCount: broadcast.size,
             bundles: bundles as CompiledBundles, bundleCost, bundleBudget: limit,
             broadcastOwners: [...broadcastOwners].sort(compare), count: entries.length, slots: slotCount, manifest, atoms: rawAtoms, version, entries, surfaces: indexed,
             surfaceInventory: [...surfaceOrigins].map(([owner, signatures]) => ({ owner, programs: signatures.size })) };

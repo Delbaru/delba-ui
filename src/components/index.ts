@@ -12,4 +12,6 @@ export { Grid } from './Grid';
 export type { GridProps } from './Grid';
 export { GridItem } from './Grid';
 export { Section } from './Section';
+export { ColorPicker } from './ColorPicker';
+export type { ColorPickerProps } from './ColorPicker';
 export { ScrollArea } from './ScrollArea';

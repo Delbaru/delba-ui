@@ -8,8 +8,9 @@ import { responsiveMedia } from '../../../../src/core/base/responsive-definition
 import { extractUtilityRules } from '../../../../tools/utilities/extract';
 import { createPresetCompiler } from '../../../../tools/utilities/presets';
 import { emitOrderedDeclarations, presetPropertyPhases, PRESET_CASCADE_EDGES } from '../../../../tools/utilities/preset-css';
+import { PRESET_LAYER_ORDER, retainsPresetFieldTypography } from '../../../../src/core/Preset/PresetCss';
 import { presetTierSlots, presetSlots } from '../../../../src/core/Preset/PresetPlan';
-import { compiledPresetClass, compiledPresetId, PRESET_FALLBACK_SCHEMA, compactPresetClasses, expandPresetClass, presetBundleKey, presetFallbackMarkers, selectPresetPrograms, presetValueKey, presetMarkerName, presetSlotKey, programSlots, presetVariableSlot } from '../../../../src/core/Preset/PresetPrograms';
+import { compiledPresetClass, compiledPresetId, PRESET_FALLBACK_SCHEMA, compactPresetClasses, expandPresetClass, presetBundleKey, presetFallbackMarkers, presetRootClass, selectPresetPrograms, presetValueKey, presetMarkerName, presetSlotKey, programSlots, presetVariableSlot } from '../../../../src/core/Preset/PresetPrograms';
 import { resolveUtility } from '../../../../src/core/utilities/registry';
 
 const fixture = [{ file: '/fixture/Button.tsx', text: `
@@ -146,7 +147,7 @@ function flatRules(css: string) {
     const result: { selector: string; body: string; media?: string }[] = [];
     for (const raw of css.split('\n')) {
         const line = raw.trim();
-        if (!line || line.startsWith('/*')) continue;
+        if (!line || line.startsWith('/*') || line === PRESET_LAYER_ORDER.trim()) continue;
         if (line === '}') {
             assert.ok(frames.pop(), 'unbalanced close');
             continue;
@@ -168,8 +169,9 @@ function flatRules(css: string) {
     assert.equal(frames.length, 0, 'unbalanced open');
     return result;
 }
+const canonicalCss = (output: Output) => output.css + output.canonicalCss;
 function compiledCss(output: Output) {
-    return flatRules(output.css).map(({ selector, body }) => selector + '{' + body + '}').join('\n');
+    return flatRules(canonicalCss(output)).map(({ selector, body }) => selector + '{' + body + '}').join('\n');
 }
 
 test('a named preset and its native states share one ready direct CSS program', () => {
@@ -182,7 +184,7 @@ test('a named preset and its native states share one ready direct CSS program', 
     assert.equal(output.ts, compileFixture().ts);
     assert.equal(output.css, compileFixture().css);
     const css = compiledCss(output);
-    assert.match(css, new RegExp('\\.Version_' + output.version + '\\{--ui-preset-version:\\s*1;?\\}'));
+    assert.match(output.cssModule, new RegExp('\\.Version_' + output.version + '\\{--ui-preset-version:\\s*1;?\\}'));
     assert.doesNotMatch(css, /:export/);
     assert.match(css, /height:\s*calc\(var\(--rpx\)\s*\*\s*28\)/);
     assert.match(css, /background:\s*var\(--secondary-hover\)/);
@@ -250,10 +252,10 @@ test('a changed generated stylesheet never admits stale CSS, while unchanged pro
 test('only field token values preserve root computation with stylesheet-local transport', () => {
     const output = compileFixture();
     const css = compiledCss(output);
-    assert.match(css, /\.ui_Preset:global\(\.ui_Field\)[^{}]*\{--ui-field-token-[\w]+:\s*var\(--text\)/);
+    assert.match(css, new RegExp('\\.' + presetRootClass(output.version, 'canonical') + '\\.ui_Field[^{}]*\\{--ui-field-token-[\\w]+:\\s*var\\(--text\\)'));
     assert.match(css, /:where\(\[data-ui-preset-field\]\)\{[^{}]*color:\s*var\(--ui-field-token-/);
-    assert.ok(flatRules(output.css).some(rule => rule.selector.includes(':global(.' +
-        presetMarkerName('d', 'explicit', 'width', 'root') + ')') && rule.body.includes('width:var(')));
+    assert.ok(flatRules(output.canonicalCss).some(rule => rule.selector.includes('.' +
+        presetMarkerName('d', 'explicit', 'width', 'root')) && rule.body.includes('width:var(')));
     assert.ok(css.includes('width:var(--' + presetMarkerName('d', 'explicit', 'width', 'root') + ')'));
     assert.doesNotMatch(css, /--preset-field-d-hover-background:/);
 });
@@ -269,22 +271,27 @@ test('source coverage is not truncated by popularity, slot budgets, or buckets',
         const slots = presetSlots({ h }, { h }, {}, {}, [], output.atoms);
         assert.equal(selectPresetPrograms(slots, output.manifest, classes(output), 'root', output.version).remaining.length, 0);
     }
-    assert.doesNotMatch(output.css, /body \{|calc\(1px["']/);
+    assert.doesNotMatch(canonicalCss(output), /body \{|calc\(1px["']/);
 });
 
-test('emitted program, field-token and fallback selectors have a real local CSS Module root', () => {
+test('global program, field-token and fallback rules depend on the importing local proof module', () => {
     const output = compileFixture();
     const css = compiledCss(output);
-    assert.doesNotMatch(css, /:global\(\.ui_Preset\)/);
-    assert.match(css, /\.ui_Preset:global\(\.ui_Field\)/);
-    // All generated style rule selectors must retain the local root after
-    // removing global markers, including comma-separated and :is alternatives.
+    assert.doesNotMatch(css, /:global\(|\.ui_Preset/);
+    const root = '.' + presetRootClass(output.version, 'canonical');
+    assert.ok(css.includes(root + '.ui_Field'));
+    assert.ok(output.cssModule.startsWith("@import './du.g.css';\n"));
+    assert.ok(output.cssModule.includes('.ui_Preset{--ui-preset-anchor-proof:1;}'));
+    assert.ok(output.cssModule.includes('.' + PRESET_FALLBACK_SCHEMA + '{'));
+    const shared = ':is(' + root + ',.' + presetRootClass(output.version, 'surface') + ')';
+    // Both delivery roots share the typography owner; the other declarations
+    // retain their canonical root, including alias alternatives.
     for (const match of css.matchAll(/([^{}]+)\{/g)) {
         const selector = match[1]!.trim();
-        if (selector.startsWith('@') || selector.startsWith('.Version_') || selector.startsWith('.' + PRESET_FALLBACK_SCHEMA)) continue;
-        assert.ok(selector.startsWith('.ui_Preset'), selector);
+        if (selector.startsWith('@')) continue;
+        assert.ok(selector.startsWith(root) || selector.startsWith(shared), selector);
     }
-    assert.doesNotMatch(output.css, /@each|@for|\$whole-programs:|\$declarations:/);
+    assert.doesNotMatch(canonicalCss(output), /@each|@for|\$whole-programs:|\$declarations:/);
 });
 
 test('generated type tables use bounded contextual literals', () => {
@@ -301,7 +308,7 @@ test('all canonical lanes survive factoring and preserve every conflicting prope
     const output = compileFixture();
     const media = responsiveMedia(starterFrontend.responsive);
     const query = { d: media.desktop, m: media.mobile, t: media.tablet };
-    const rules = flatRules(output.css);
+    const rules = flatRules(canonicalCss(output));
     const dynamic = rules.flatMap(rule => {
         const marker = /:var\(--(duv[RF][0-9a-z]+)\);$/.exec(rule.body)?.[1];
         return marker ? [{ marker, ...rule }] : [];
@@ -311,7 +318,8 @@ test('all canonical lanes survive factoring and preserve every conflicting prope
     const phases = presetPropertyPhases();
     assert.equal(phases.length, 3);
     assert.deepEqual([...phases.flat()].sort(), [...PRESET_PROPERTIES].sort());
-    assert.ok((output.css.match(/@media /g) ?? []).length <= PRESET_TIERS.length * PRESET_BANDS.length * (phases.length + 1));
+    for (const css of [output.css, output.canonicalCss])
+        assert.ok((css.match(/@media /g) ?? []).length <= PRESET_TIERS.length * PRESET_BANDS.length * (phases.length + 1));
     for (const band of PRESET_BANDS) {
         const expected = PRESET_TIERS.flatMap(tier => PRESET_PROPERTIES.flatMap(property =>
             (['a', band] as const).flatMap(lane =>
@@ -320,29 +328,31 @@ test('all canonical lanes survive factoring and preserve every conflicting prope
         const actual = dynamic.filter(rule => !rule.media || rule.media === query[band]).map(rule => rule.marker);
         assert.deepEqual([...actual].sort(), [...expected].sort(), 'exact lane set in each viewport');
         const index = new Map(actual.map((marker, position) => [marker, position]));
-        const positions = (tier: string, property: string) => (['a', band] as const).flatMap(lane =>
-            (['root', 'field'] as const).flatMap(target => {
+        const positions = (tier: string, property: string, target: 'root' | 'field') => (['a', band] as const).flatMap(lane => {
                 const position = index.get(presetMarkerName(lane, tier, property, target));
                 return position === undefined ? [] : [position];
-            }));
-        let previousTierEnd = -1;
-        for (const tier of PRESET_TIERS) {
-            const tierPositions = PRESET_PROPERTIES.flatMap(property => positions(tier, property));
-            assert.ok(Math.min(...tierPositions) > previousTierEnd, 'tiers are not interleaved');
-            previousTierEnd = Math.max(...tierPositions);
-            for (const property of PRESET_PROPERTIES) {
-                const order = positions(tier, property);
-                assert.deepEqual(order, [...order].sort((a, b) => a - b), 'broadcast before band, root before field');
+            });
+        for (const target of ['root', 'field'] as const) for (const retained of target === 'field' ? [true, false] : [false]) {
+            const properties = PRESET_PROPERTIES.filter(property => retainsPresetFieldTypography(target, property) === retained);
+            let previousTierEnd = -1;
+            for (const tier of PRESET_TIERS) {
+                const tierPositions = properties.flatMap(property => positions(tier, property, target));
+                assert.ok(Math.min(...tierPositions) > previousTierEnd, 'tiers are not interleaved within each independent owner');
+                previousTierEnd = Math.max(...tierPositions);
+                for (const property of properties) {
+                    const order = positions(tier, property, target);
+                    assert.deepEqual(order, [...order].sort((a, b) => a - b), 'broadcast precedes the viewport band');
+                }
+                for (const [before, after] of PRESET_CASCADE_EDGES) if (properties.includes(before) && properties.includes(after))
+                    assert.ok(Math.max(...positions(tier, before, target)) < Math.min(...positions(tier, after, target)), before + ' before ' + after);
             }
-            for (const [before, after] of PRESET_CASCADE_EDGES)
-                assert.ok(Math.max(...positions(tier, before)) < Math.min(...positions(tier, after)), before + ' before ' + after);
         }
     }
     const unconditional = dynamic.filter(rule => !rule.media).map(rule => rule.marker);
     assert.equal(unconditional.length, output.broadcastCount * 2);
-    assert.equal((output.css.match(/^\.ui_Preset(?:\:where\(.*\))?\{$/gm) ?? []).length, PRESET_TIERS.length);
-    assert.equal((output.css.match(/:where\(:is\(:hover, /g) ?? []).length, 2);
-    assert.doesNotMatch(output.css, /@use|\$breakpoints|#\{/);
+    assert.equal((output.canonicalCss.match(new RegExp('^\\.' + presetRootClass(output.version, 'canonical') + '(?:\\:where\\(.*\\))?\\{$', 'gm')) ?? []).length, PRESET_TIERS.length);
+    for (const css of [output.css, output.canonicalCss]) assert.equal((css.match(/:where\(:is\(:hover, /g) ?? []).length, 2);
+    assert.doesNotMatch(canonicalCss(output), /@use|\$breakpoints|#\{/);
 });
 
 test('responsive queries are supplied by the host and fence the same programs across config changes', () => {
@@ -356,11 +366,12 @@ test('responsive queries are supplied by the host and fence the same programs ac
     };
     const next = compiler.render(responsive);
     const queries = responsiveMedia(responsive);
-    for (const query of [queries.desktop, queries.mobile, queries.tablet]) assert.ok(next.css.includes('@media ' + query + '{'));
+    for (const css of [next.css, next.canonicalCss])
+        for (const query of [queries.desktop, queries.mobile, queries.tablet]) assert.ok(css.includes('@media ' + query + '{'));
     assert.notEqual(first.version, next.version);
     assert.deepEqual(first.entries, next.entries, 'program identity depends on slots, not media');
-    assert.ok(next.css.includes('.Version_' + next.version + '{'));
-    assert.ok(!next.css.includes('.Version_' + first.version + '{'));
+    assert.ok(next.cssModule.includes('.Version_' + next.version + '{'));
+    assert.ok(!next.cssModule.includes('.Version_' + first.version + '{'));
     const slots = presetTierSlots('explicit', { gap: 12 });
     assert.deepEqual(selectPresetPrograms(slots, next.manifest, classes(first), 'root', next.version).remaining, slots);
 });
@@ -455,7 +466,7 @@ test('fallback namespace is selected by the loaded CSS schema and version mismat
     for (const keyword of ['inherit', 'initial', 'unset', 'revert', 'revert-layer'])
         assert.deepEqual(presetFallbackMarkers({ ...slot, value: keyword }, 'field', broadcast, true),
             PRESET_BANDS.map(band => presetMarkerName(band, 'explicit', 'width', 'field')));
-    assert.ok(compileFixture().css.includes('.' + PRESET_FALLBACK_SCHEMA + '{'));
+    assert.ok(compileFixture().cssModule.includes('.' + PRESET_FALLBACK_SCHEMA + '{'));
 });
 
 test('mixed source surfaces can deliver one alias without adding declarations or guessing runtime values', async () => {
@@ -468,7 +479,7 @@ test('mixed source surfaces can deliver one alias without adding declarations or
         });
     }
     const output = compiler.render(starterFrontend.responsive);
-    const rules = flatRules(output.css);
+    const rules = flatRules(canonicalCss(output));
     const props = { gap: 8, w: 'var(--runtime-w)', bg: 'var(--runtime-bg)' };
     const slots = presetSlots({}, props, {}, {}, [], output.atoms);
     for (const target of ['root', 'field'] as const) {
@@ -483,13 +494,13 @@ test('mixed source surfaces can deliver one alias without adding declarations or
         assert.deepEqual(compactPresetClasses(members.slice(1), output.bundles, target, true), members.slice(1));
         assert.deepEqual(compactPresetClasses(members, output.bundles, target === 'root' ? 'field' : 'root', true), members);
         assert.deepEqual(expandPresetClass(alias, target, { [bundle.id]: bundle }), bundle.members);
-        const matches = (name: string, selector: string) => selector.includes(':global(.' + name + ')');
+        const matches = (name: string, selector: string) => new RegExp('\\.' + name + '(?=[^\\w-]|$)').test(selector);
         assert.deepEqual(rules.filter(rule => matches(alias, rule.selector)),
             rules.filter(rule => members.some(member => matches(member, rule.selector))),
             'alias matches precisely the same declarations, in the same tier and order');
     }
     assert.ok(output.bundleCost <= output.bundleBudget);
-    assert.doesNotMatch(output.css, /--du-shape-probe/);
+    assert.doesNotMatch(canonicalCss(output), /--du-shape-probe/);
     const js = ts.transpileModule(output.ts, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
     const generated = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
     assert.deepEqual(JSON.parse(JSON.stringify(generated.compiledPresetBundles)), JSON.parse(JSON.stringify(output.bundles)));

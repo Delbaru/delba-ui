@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useId, type LabelHTMLAttributes } from 'react';
 import {
     composeEventHandlers,
@@ -35,7 +35,7 @@ export function useSwitchButton(input: WithRef<SwitchButtonProps, HTMLInputEleme
         linkState,
         'data-point-events': dataPointEvents,
         ...layoutProps
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(layoutProps);
     const { rootProps, elementProps } = splitRootDomProps(
         rest as typeof rest & Record<string, unknown>,

@@ -1,11 +1,17 @@
 # Preset CSS: решение и приёмка — 01.12.2026
 
-Статус: **SOURCE ONLY; результат производительности не принят**. Исходная
+Исходная поставка: **SOURCE ONLY; результат производительности не принят**. Исходная
 точка Frontend `2ffe00dfee0f81e5b13ea27abcc2aa848d93303b`; OS только для
 чтения `525fa6e18afbf3c92ae97958c30423dd0f75404b`. В OS пакет
 `@delba/frontend` установлен из `delba-frontend` (GitHub delba-ui).
 Не менять OS/gitlink, Next dev mode или speculative warming в этом пакете.
 Обе версии сравнивать с одинаковыми локальными исправлениями OS.
+
+Этот SOURCE ONLY статус описывает исходную поставку. Результат отдельно
+разрешённой локальной runtime-приёмки 01.12.2026 приведён в конце документа:
+при default pipeline gate delivered Preset CSS не пройден; отдельный
+эксперимент с сохранением nesting прошёл raw gate в современном браузере,
+но не принят для выпуска и не меняет действующий browser contract.
 
 ## Диагноз и выбор
 
@@ -285,3 +291,336 @@ architecture; не уменьшать canonical coverage и не добавля�
 В этом SOURCE ONLY пакете подготовлены исходники unit и browser regression.
 Typecheck, unit, build, browser, HMR, измерения, независимый source-review
 владельцем не выполнены. Алгебраическая оценка не заменяет их.
+
+## Локальная runtime-приёмка 01.12.2026: CSS gate не пройден
+
+Для baseline `2ffe00df` и candidate `32975a9e` на одинаковом OS WIP,
+fixture/inventory и production-сценарии сохранены фактические CSS assets.
+Сжатие измерено отдельно для каждого файла: gzip level 6 и Brotli quality 11.
+Generated CSS/SCSS и manifest в delivered bytes не включены.
+
+| Delivered Preset asset | Raw, Б | gzip6, Б | Brotli11, Б |
+| --- | ---: | ---: | ---: |
+| Baseline `458ukyhvk4zdm.css` | 3 554 400 | 181 169 | 114 412 |
+| Candidate `3w90-aq3l3vam.css` | 3 364 283 | 205 816 | 120 681 |
+
+**Основной gate FAIL:** candidate raw составляет 94,65% baseline вместо
+требуемых ≤33,33%; допустимый предел — 1 184 800 Б. Raw снизился на 5,35%,
+gzip вырос на 13,61%; это не требуемое трёхкратное сокращение.
+
+Атрибуция выполнена по полному разбору сохранённых assets PostCSS 8.5.31,
+а не по имени chunk или размеру generated source. Все selectors baseline
+начинаются с фактического `.Y1YQQW_ui_Preset`, кроме единственного его
+Version proof. Все selectors candidate принадлежат `.X2xKhG_ui_Preset`,
+его Fallback_3 и Version proofs. Присутствуют только слой `ui.utilities` и
+responsive media; посторонних selectors, imports, fonts и keyframes нет.
+Поэтому оба файла целиком являются delivered Preset CSS. Исходная классификация
+inventory «unisolated» требовала source maps; полная проверка selectors
+позволила уточнить атрибуцию без извлечения или пересериализации CSS.
+
+В candidate generated source обнаружены 2 703 вложенных style rules,
+в production asset — 0: production pipeline развернул nesting. Утверждать,
+какой конкретно transformer выполнил разворачивание, по сохранённым данным
+нельзя: build logs указывают webpack, manifests содержат Turbopack runtime.
+Это ограничение атрибуции не меняет измеренный результат доставки.
+
+Сохранить nesting простым override при текущем browser contract нельзя.
+Установленный Next 16.4.6 `getSupportedBrowsers(root, false)` возвращает
+Chrome 111, Edge 111, Firefox 111 и Safari 16.4; установленный
+caniuse-lite 1.0.30001826 отмечает отсутствие поддержки CSS nesting во всех
+этих версиях. Локальные Next docs `useLightningcss.md` описывают
+`experimental.lightningCssFeatures.exclude: ['nesting']` как запрет
+транспиляции независимо от поддержки targets; loader дополнительно включает
+nesting transform по умолчанию. Такой override потребовал бы отдельного
+изменения browser contract. Targets и config для обхода gate не менялись.
+
+### Предложение следующего шага; не реализовано
+
+При необходимости и после отдельного согласования исследовать shape-specific complete surface
+plan с одним SSR-совместимым владельцем CSS resources. Он должен владеть
+полным упорядоченным plan, root/field destinations и specificity,
+детерминированным cascade и порядком вставки, streaming SSR/deduplication,
+hydration и HMR/version fencing, lifetime и ограничением cardinality.
+Фиксированные literals и структура входят в content identity, произвольные
+runtime values передаются через изолированные custom properties; runtime
+значения нельзя превращать в произвольные CSS rules. Второй registry рядом
+с текущим compiler не предлагается.
+
+Открытый обязательный вопрос до реализации: как доставлять новый ресурс,
+сохранив публичный pure `resolvePresetProps`, возвращающий только
+`className/style`. Прозрачная доставка для прямых потребителей этого API
+пока не доказана. Если она невозможна, изменение API должно быть явно
+согласовано; дополнительный style resource рядом с каждым div нельзя
+вводить как скрытую совместимую правку. Это предложение архитектуры,
+а не выполненное исправление или обещание прохождения gate.
+
+## Разрешённый эксперимент: сохранение native nesting, 01.12.2026
+
+После предыдущих замеров владелец отдельно разрешил проверить
+`experimental.lightningCssFeatures.exclude: ['nesting']`. Опция прошла через
+существующий `withFrontend`; её наличие подтверждено resolved config JSON.
+Это контролируемый эксперимент, не изменение принятого browser contract.
+
+| Production delivered Preset | Raw, Б | gzip6, Б | Brotli11, Б |
+| --- | ---: | ---: | ---: |
+| Baseline | 3 554 400 | 181 169 | 114 412 |
+| Candidate, default flatten | 3 364 283 | 205 816 | 120 681 |
+| Candidate, nesting сохранён, `19w8owlg8ttuo.css` | 1 076 811 | 173 797 | 84 664 |
+
+**Условный raw gate PASS в современном браузере:** сокращение 3,30×,
+ниже лимита 1 184 800 Б. Предыдущий FAIL остаётся верным для default pipeline.
+Здесь не подменены bytes generated source или общий stylesheet: значения
+относятся к сохранённому production Preset asset. CSSOM всего QA document
+содержит 24 nesting parents; число leaf rules существенно не исчезло.
+
+В современном Chrome 158 одинаковая fixture matrix содержит 108 snapshots
+для каждого режима. Отдельно dev и production дали по 438 480 сравнений
+computed styles/extra без различий с baseline; SSR attributes совпали,
+hydration warnings отсутствовали. Результаты записаны в `summary.json`
+пакета приёмки. Эти проверки подтверждают конкретную матрицу современного
+браузера, не совместимость с прежними минимальными версиями targets.
+
+Native-nesting HMR: пять compiled edits завершились за 7,337 / 4,883 /
+4,583 / 4,766 / 4,757 с; nonce сохранился, inline style проверенного
+compiled surface остался пустым. Это пять edit-сценариев, не matched-styles
+benchmark. Для справки, пять warm production reloads дали median/p95:
+baseline 278/340 мс, default candidate 192/238 мс, native nesting 192/232 мс.
+Эти reload timings не доказывают ускорение инспектора.
+
+Попытки CDP CSS inspection сначала QA fixture, затем реального Tasks
+зависли и не дали валидных timed samples. Точная причина внутри цепочки
+CSS.enable / matched styles / получения ответа не изолирована; приписывать
+зависание конкретному вызову или nesting пока нельзя. `browser.close`
+также завис; проверенные PIDs task-owned Chrome profile были завершены.
+Численного результата matched-styles benchmark для native nesting нет.
+
+**Приёмка выпуска остаётся открытой.** Chrome 111, Edge 111, Firefox 111
+и Safari 16.4 по-прежнему входят в текущий контракт и не поддерживают nesting.
+Экспериментальная Next-опция откатана побайтно к исходной; условный modern-browser PASS
+не разрешает оставлять её включённой для этих targets.
+
+Следующий выбор — отдельно согласовать browser contract и завершить
+воспроизводимую проверку инспектора, сохранив современный raw PASS как
+полезный результат. Предыдущее предложение shape-specific SSR resources
+остаётся альтернативой, не реализованным решением и не автоматическим
+следующим поручением. Переписывать compiler до этих решений оснований
+недостаточно; вопрос прозрачной доставки ресурсов при pure
+`resolvePresetProps` остаётся обязательным для такого архитектурного пути.
+
+## Итог локальной сессии и оставшаяся приёмка
+
+Frontend подключён локально на `32975a9e`; исходный OS gitlink не закоммичен
+как принятый. Чужой WIP сохранён; пересечения документации объединены.
+Временные page/harness/supplemental fixture удалены, UI Kit и Next config
+восстановлены. Повторный clean production build с TypeScript прошёл.
+Изменён только потребительский test helper геометрии и документация/урок;
+публичный JSX/preset API не менялся.
+
+Проверки: Frontend typecheck, 912/912 tests, boundary, architecture и strict
+starter theme PASS. OS typecheck и source gate PASS с исходными warnings.
+В focused OS suite сохранены 86 успешных проверок; пять файлов с ENOENT
+исправлены миграцией `tests/UI/unit/presetGeometry.ts`, повтор затронутых
+файлов и MessageSelection — 19/19 PASS без пропусков. Final build повторно
+проверил типы после изменения helper.
+
+Controlled dev Tasks/Projects: по 1 260 сравнений текста/стилей/геометрии
+без расхождений. Tasks DOM 614→614, class attrs 79 027→58 570 Б,
+style attrs 32 633→25 081 Б; Projects DOM 502→502, class attrs
+58 156→43 152 Б, style attrs 21 834→18 198 Б. Это полные attributes,
+включая явно динамические значения; полное отсутствие статических inline
+на всех экранах этим не доказано. Heading probe: 10→6 classes,
+typography fallback 0, динамический color сохранён. Все 20 admitted root
+aliases проверены в 84 сочетаниях; field aliases в этом manifest отсутствуют.
+
+Последняя production карточка задачи просмотрена визуально; 182 полных
+probe objects совпали с baseline как multiset. Порядок tooltip portals
+различался, поэтому позиционное сравнение отдельно сохранено с отличиями.
+Это не объявлено уменьшением постоянного DOM. В clean default production
+пять CSS.getMatchedStylesForNode на реальной кнопке «Новая задача» дали
+1 020 / 751 / 746 / 751 / 742 мс. Это контроль после отката, не численный
+before/after для зависшего native режима. Инспектор всё ещё дорогой.
+
+Все сравнения размеров выше относятся к одинаковому QA inventory. После
+уборки temporary fixture финальный default Preset-containing chunk имеет
+3 352 589 raw / 204 989 gzip6 / 121 081 Brotli11 Б; отдельного clean-baseline
+для этого inventory нет. Удаление QA не превращает это в новый A/B результат.
+
+Не завершены: парные cold/edit/reload серии исходной версии, сопоставимые
+memory и RecalculateStyle/Layout/Paint traces, Selector Stats и точная
+локализация зависания CSS-инспекции, delivered JS A/B, field-alias browser
+coverage, fractional viewports и runtime минимальных browser targets.
+Generated manifest raw 715 403→643 248 Б, gzip6 85 431→99 346 Б;
+это source table, не измерение delivered JS и не доказательство отсутствия
+переноса стоимости. Полная приёмка остаётся открытой.
+
+Артефакты, hashes, исходники временного harness, patch экспериментального
+config, ошибки/повторы и внешний план сохранены в task package
+`preset-acceptance-20261201` вне checkout. Локальный preview оставлен
+в default production режиме для владельца; deploy не выполнялся.
+
+## Продолжение архитектуры — 01.12.2026, в работе
+
+Владелец подтвердил Chrome/Edge/Firefox 111 и Safari 16.4: обязательное
+lowering nesting сохраняется. Отдельно согласовано сохранить pure
+`resolvePresetProps()` с универсальным CSS и оптимизировать доставку обычных
+компонентов. Fixture, использующая helper, продолжает платить за полный CSS;
+её прежний объединённый gate нельзя считать пройденным за счёт разделения.
+
+Причина дорогой инспекции изолирована raw CDP-сценарием без Next/Playwright.
+На сохранённом native asset `CSS.getMatchedStylesForNode` при совпавшем
+`.Preset` превысил 12 002,94 мс, без него завершился за 62,50 мс.
+`CSS.enable`, computed styles и получение CSS text завершались быстро.
+Синтетические 1 000/2 000 несовпадающих nested children дали 938,20/3 904,68 мс;
+5 000 flat rules — 3,78 мс. Это воспроизведённый дорогой путь nested-rule
+metadata/source mapping инспектора Chromium; deadlock не доказан.
+Подробности и точный Chromium source revision находятся в локальном
+пакете `css-inspection-20261201`; урок внесён в development и ui-performance.
+
+Реализуется общий resolver с двумя способами доставки. В режиме компонентов
+известные поверхности остаются статическими, неизвестный остаток вызывает
+выдачу полного упорядоченного плана независимой группы свойств. Значения
+runtime остаются custom properties и не входят в content identity CSS.
+Next-адаптер `PresetStyles` собирает ресурсы в пределах SSR-запроса;
+клиентские ресурсы удаляются после последнего потребителя. Начальные SSR
+ресурсы сохраняются до удаления scope для ещё не гидратированных границ.
+
+Обнаружен публичный конфликт source order: `richTextClasses.RichText` с
+`data-device` и `Textarea.fieldClassName={richTextClasses['role-m-p']}`.
+Preview typography имеет ту же specificity, что field Preset. Поэтому семь
+field-свойств (`font` и шесть typography longhands) остаются в исходном
+stylesheet; остальные свойства доставляются полным независимым планом.
+Фильтрация выполняется после whole-tier band compression, чтобы не менять
+поведение на дробных промежутках media queries. Полные исходные compiled
+rules сохраняются; сокращается универсальная fallback-матрица.
+
+Адресные unit-проверки emitter/partition прошли; lifecycle owner — 4/4,
+включая отсутствие committed consumer после SSR. Это не production/SSR
+browser PASS. Новые фактические delivered CSS/JS, DOM payload, HMR,
+hydration и browser performance ещё не подтверждены. Архитектурный пакет
+и его полная приёмка остаются открыты; прежние 912 PASS не перенесены на
+изменившийся resolver и React delivery.
+
+### Текущий checkpoint: реальные сборки и OS, приёмка открыта
+
+OS typecheck и production build schema11 прошли. В компонентной fixture по сети
+доставлен Preset asset 786 642 Б; вместе с proof rules и начальными SSR styles
+Preset charge составил 792 910 Б против 3 381 780 Б у canonical на том же
+inventory (4,265×). Исторические 3 554 400 Б — фиксированный budget reference,
+не парный baseline нового inventory. Inspector median Chrome158: 37,9 против
+580,2 мс. Это не доказательство общего ускорения навигации/style recalculation.
+JS delta +131 raw Б относится к двум путям текущей архитектуры с одинаковым
+adapter layout; стоимость архитектуры относительно прежнего runtime этим не доказана.
+
+Публичный mixed import выявил отдельный дефект равной specificity:
+PS → RichText → PC давал компоненту 13px, helper field — 19px. Canonical mixed
+baseline давал обоим 13px. Schema12 использует единственный shared `du.g.css`
+для семи field typography properties и transport tokens; `dpu.g.css` содержит
+оставшуюся canonical matrix, `dpc.g.css` — оставшиеся component static rules.
+Оба proof modules импортируют shared owner первым. Девять outputs входят в
+receipt. Actual Next build и повтор Chromium111 дали пяти public pairs нулевые
+расхождения, RichText обоим 13px/22,75px, как canonical baseline. Проверки
+partition сохраняют исходный порядок и выполняют фильтрацию после compression.
+
+Непосредственно в OS schema11 Chromium111 проверены login на 1440/900/390 px
+и загруженные Tasks, Projects, карточка проекта на синтетической local QA DB.
+Login: 20 Preset roots, ноль Preset inline vars и runtime resources.
+На остальных экранах обнаружен **непринятый статический остаток** после instance
+overrides: минимум 177/194 assignments Tasks, 113/129 Projects, 107/114 Project
+являются известными literal preset values. Большинство принадлежит DButton,
+также DRegistry row и mention field. Этот факт блокирует gate статических
+поверхностей; компактный CSS сам по себе его не закрывает.
+
+Адресные OS unit-тесты выявили, что standalone test roots ещё не подключены
+к публичному PresetStyles при включённой surface-конфигурации. Test host и
+реальная resource geometry адаптируются отдельно, без canonical подмены.
+Новая схема требует повторов затронутых actual CSS/runtime checks; HMR,
+полная minimum-engine матрица и сопоставимая стоимость разработки ещё открыты.
+
+### Повтор OS после исправления составных экспортов
+
+Generic extractor теперь разрешает module-level const aliases, re-exports и
+callable `Object.assign` exports с доказуемыми статическими members. Это устраняет
+пропуск конечных поверхностей DButton без расширения fallback-матрицы. Адресные
+регрессии: 46/46 PASS. Новый OS production build и типы библиотеки прошли;
+projection version — `3e78475e7bb9`.
+
+В повторе Chromium111 на тех же Tasks/Projects Preset roots (403/323) число
+inline assignments снизилось с 194 до 94 и со 129 до 99. Скриншоты просмотрены,
+горизонтального переполнения нет. Остаток включает статические значения DButton,
+Registry и field; **gate статических поверхностей остаётся открыт**. Следующая
+локализованная причина — потеря неоформительских wrapper controls до specialization
+и отсутствие specialization корня с preset spread; исправления ещё не приняты.
+
+Actual Next HMR provider и consumer в Chromium111 прошёл: без навигации, ошибок
+и изменения style invariants, resources 11→11. Исходники восстановлены по SHA.
+Предыдущий provider timeout сохраняется как отказ harness: insertion effect с
+неизменившимися dependencies не обязан повторяться в StrictMode Fast Refresh.
+Исправленный сценарий наблюдает render-version независимо от effect rerun.
+Установленный Next app-client использует React
+`19.3.0-canary-278794d7-20261002`, отличный от host package React19.2.8.
+
+OS standalone test host подключён к публичному PresetStyles и настоящим CSS proofs:
+16 адресных тестов в пяти файлах прошли на schema12 до последнего extractor repeat.
+Эти результаты не закрывают общий browser/performance gate или полный выпуск WIP.
+
+### Уточнение приёмки 02.12.2026
+
+Wrapper controls и корень с preset spread исправлены общим extractor:
+49 адресных регрессий прошли, включая настоящие Assistant multiline и DButton.Icon.
+Внешняя surface fixture на Chromium111, Firefox111 и WebKit16.4 прошла 49 сценариев
+на каждом движке без ошибок hydration и запросов. Это smoke, а не окончательное
+сопоставление canonical/surface или проверка нового production DOM OS.
+Уникальный ресурс позднего Suspense подтверждён перед соответствующим HTML.
+
+Безопасный native style теперь допускается как zero-slot atom: одно admission key,
+значения остаются в native style и не входят в identity программы. Шесть новых
+регрессий и адресные типы прошли. Объекты с private Preset transport, getters,
+CSS escapes/comments и внешним var() остаются недопущенными. В частности,
+`var(--registry-columns)` пока не имеет доказательства независимости от private
+переменных; этот пакет сам по себе не закрывает статический остаток Registry.
+Штатная surface-проекция после пакета: `10d58cea481d`; новый сопоставимый inventory
+сохранён отдельно от прежних измерений. Новый OS build/DOM repeat ещё обязателен.
+
+В Firefox111 обнаружен и воспроизведён прежний canonical дефект descendant-state
+селекторов `:has()` (те же селекторы присутствовали в 32975a9e): native checked/
+disabled дочернего элемента не активирует оформление родителя. Native действие
+сохранено, явный root state работает. Этот результат не является регрессией
+surface, но не позволяет объявить весь browser contract подтверждённым.
+
+### Production OS после исправления JSX owner — 02.12.2026
+
+На `10d58cea481d` обнаружена отдельная регрессия extractor: вложенный DText
+ошибочно считался вторым корнем DButton. Unit-fixture без оформленного дочернего
+компонента её пропустила. Общий обход исправлен, связанные compiler/resolver
+проверки — 38/38 PASS; настоящий sibling pair остаётся недоказанным.
+
+Штатная новая surface-проекция — `969834191a91`, normalized input digest
+`e5c4fee6127bc45dfc16a9c8a150c71012a8c2df297fc4f0317abc1662fcb841`.
+Production Next 16.4.6 build с обычным lowering nesting прошёл.
+Повтор Chromium111 на тех же количествах Preset roots дал:
+
+| Экран | Roots | Inline assignments: 10d58 → 969834 | Runtime resources |
+| --- | ---: | ---: | ---: |
+| Tasks | 403 | 314 → 21 | 15 → 3 |
+| Projects | 323 | 239 → 26 | 15 → 6 |
+| Project | 264 | 316 → 20 | 15 → 4 |
+
+Tasks/Projects также улучшены относительно прежней `3e78475e7bb9` (94/99).
+Скриншоты трёх экранов просмотрены, overflow и page errors отсутствуют;
+три network errors соответствуют преднамеренно заблокированной записи presence.
+Preset assets: 880 327 raw / 102 911 gzip6 / 68 094 Brotli11 байт.
+При консервативном учёте целого дополнительного asset с proof и чужими UI rules:
+998 794 / 115 039 / 77 270 байт; максимальные измеренные runtime styles — 6 448
+raw байт. У регрессировавшей версии соответствующий static whole-asset raw
+составлял 942 881 байт: восстановление отсутствовавших статических программ
+увеличило CSS на 55 913 байт и убрало сотни inline assignments.
+
+**Статический gate остаётся открыт.** Среди остатка подтверждены четыре
+background/border значения field, шесть фонов Registry rows на Projects и семь
+литеральных defaults одной Button на Project. Полный остаток не объявляется
+динамическим: отдельно наблюдаются runtime project colors, процентная ширина и
+responsive hide от состояния layout. Финальные matched canonical/surface,
+fractional-width и performance gates ведутся отдельно; этот production repeat
+их не заменяет. Артефакты задачи: `os-auth-chromium-release-jsx-owner-final`,
+`os-production-css-inventory-release-jsx-owner-final.json` и
+`component-alias-fix/integration-969834191a91.json`.

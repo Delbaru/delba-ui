@@ -31,6 +31,11 @@ src/core/Navigation/Registry.generated.d.ts
 
 src/core/Preset/Preset.generated.ts
 src/core/Preset/du.g.module.css
+src/core/Preset/dpc.g.module.css
+src/core/Preset/du.g.css
+src/core/Preset/dpu.g.css
+src/core/Preset/dpc.g.css
+src/core/Preset/ComponentStyles.generated.ts
 # Stale projections removed by the utilities generator during migration.
 src/core/Preset/Preset.generated.module.css
 src/core/Preset/_preset-generated.scss

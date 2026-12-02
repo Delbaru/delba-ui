@@ -45,7 +45,14 @@ export function DropdownPanel({
       {model.openAnimate ? (
           (model.present || model.keepMounted) && surface
         ) : (
-          <CollapseWrap {...model.collapse} horizontalContent>{surface}</CollapseWrap>
+          <CollapseWrap
+              {...model.collapse}
+              horizontalContent
+              clip
+              overflowVisibleWhenOpen={model.collapse.overflowVisibleWhenOpen ?? true}
+          >
+            {surface}
+          </CollapseWrap>
         )}
       </Flex>
     </>

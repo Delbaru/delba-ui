@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 /** Visual status of a completed action. */
 export type ToastTone = 'success' | 'warning' | 'error' | 'info';
 
@@ -6,6 +8,8 @@ export type ToastAction = { label: string; onClick(): void };
 export interface ToastOptions {
   /** Short result of the action. */
   title: string;
+  /** Optional application presentation; title remains the readable fallback. */
+  content?: ReactNode;
   /** Optional detail below the title. */
   description?: string;
   /** Status icon and color; defaults to success. */

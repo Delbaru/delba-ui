@@ -29,6 +29,33 @@ export default withFrontend({}, { settings: delbaFrontendConfig });
 | `scrollbar` | Все width/color/trackColor/inset/gutter/autoHide/hideDelay/showDuration/fadeDuration. |
 | `images`, `messages` | Необязательные политики изображений и текстов UI. |
 | `navigation` | Декларации workspace navigation. Уникальные id, начальные скалярные значения, URL whitelist и validation metadata. Экземпляр создаёт host, а не config. |
+| `presetDelivery` | Необязательный выбор `canonical` (по умолчанию) или `surface` для доставки оформления компонентов; условия ниже. |
+
+`presetDelivery: 'surface'` включает доставку CSS конкретных итоговых планов
+компонентов вместо универсальной fallback-матрицы. Для Next приложение один раз
+оборачивает содержимое корневого layout в публичный адаптер:
+
+```tsx
+import { PresetStyles } from '@delba/frontend/next-styles';
+
+// Внутри body:
+<PresetStyles>{children}</PresetStyles>
+```
+
+Адаптер собирает CSS в пределах SSR-запроса, вставляет его через Next
+`useServerInsertedHTML` и управляет временем жизни клиентских ресурсов.
+Необязательный `nonce` передаётся стилям. Ресурсы не добавляют layout-элементов;
+произвольные runtime-значения остаются в существующих CSS-переменных.
+Статически подтверждённые поверхности используют CSS сборки.
+
+Генератор проверяет замкнутый inventory стилей приложения и библиотеки.
+Неподтверждённое взаимодействие с авторскими cascade layers или динамически
+подключаемыми stylesheet оставляет `canonical`; выбранный режим записывается
+в generated bridge. Изменение этой настройки требует перезапуска dev server.
+Новый динамический CSS вне inventory требует повторной проверки этого договора.
+Публичный pure `resolvePresetProps()` сохраняет прежний вызов и отдельный полный
+CSS: приложение, реально импортирующее helper, продолжает доставлять его матрицу.
+Размеры пути компонентов и pure helper измеряются отдельно.
 
 Декларации для Node-конфига импортируют `ui` из `@delba/frontend/navigation`.
 Это чистый вход без React, CSS и I/O, с теми же `ui.navigation.define` и

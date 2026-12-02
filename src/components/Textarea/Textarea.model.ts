@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useMemo } from 'react';
 import {
     createLayoutClasses,
@@ -24,7 +24,7 @@ import styles from './Textarea.module.scss';
 const classes = createLayoutClasses(styles, { local: { h: 'height' } });
 
 export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement>) {
-    const input = resolvePresetProps(rawInput, {
+    const input = usePresetProps(rawInput, {
         target: 'field',
         nativeOnly: ['variant', 'size', 'rows'],
     });

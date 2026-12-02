@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { FocusEvent, MouseEvent } from 'react';
 import { useMergedRefs, type WithRef } from '#core';
@@ -71,7 +71,7 @@ function useInputBinding(
 
 /** Connects one field engine to Input's view and optional calendar. */
 export function useInput(input: WithRef<InputProps, HTMLInputElement>) {
-    const props = useInputBinding(resolvePresetProps(input, {
+    const props = useInputBinding(usePresetProps(input, {
         target: 'field',
         nativeOnly: ['variant', 'size'],
     }));

@@ -17,6 +17,14 @@ description: 'Диагностировать рендер, прокрутку, �
 Для compiled Preset сравнивай CSS raw/gzip и manifest вместе с DOM payload:
 лимит логических slots не ограничивает сам по себе повторение root/field/bands.
 Бюджет не увеличивают ради нулевых inline styles без одинакового измерения CSS.
+Для native nesting сверяй фактически доставленный post-module CSS и CSSOM:
+Next может развернуть вложенность по browser targets. Не отключай нужную
+транспиляцию и не сужай поддержку браузеров ради выполнения бюджета.
+Сохранённый nesting проверяй отдельно в Elements/Styles: совпавшие computed
+styles и меньший raw CSS не подтверждают скорость CSS-инспекции.
+Для широкого nested parent проверяй matched-styles и с несовпадающими leaf
+markers: metadata инспектора может обходить весь sheet. Изолируй этапы и
+ограничивай CDP-команду внешним watchdog; timeout означает нижнюю границу.
 
 При переносе стилей проверяй итоговый `style` всех рисующих DOM-элементов:
 удаление boxLayout не устраняет повторный цвет из paint-builder или field JSX.

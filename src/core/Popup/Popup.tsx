@@ -41,6 +41,8 @@ export type PopupOptions =
     | {
           preset: 'context';
           on?: 'rightClick';
+          /** Include nested links/buttons. Text editing retains its native context menu. */
+          includeControls?: boolean;
           label?: string;
           children: MenuContent;
           panel?: Panel;
@@ -160,7 +162,7 @@ export function usePopup(input?: PopupOptions) {
           ? 'end'
           : 'center';
     let content: ReactNode = null;
-    if (context && point) {
+    if (context) {
         content =
             typeof options.children === 'function' ? options.children({ close }) : options.children;
     }
@@ -219,7 +221,9 @@ export function usePopup(input?: PopupOptions) {
             !context ||
             event.defaultPrevented ||
             !inside(event.currentTarget, event.target) ||
-            nestedControl(event.currentTarget, event.target)
+            (nestedControl(event.currentTarget, event.target) &&
+                (!options.includeControls ||
+                    (event.target as Element).closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')))
         )
             return;
         event.preventDefault();
@@ -322,22 +326,22 @@ export function usePopup(input?: PopupOptions) {
     }
 
     const popup =
-        context && point ? (
+        context ? (
             <ContextPopup
                 id={menuId}
                 point={point}
                 onClose={close}
                 label={options.label}
-                boundary={options.boundary?.(point.opener)}
+                boundary={point ? options.boundary?.(point.opener) : undefined}
                 panel={options.panel}
             >
                 {content}
             </ContextPopup>
-        ) : menu && open ? (
+        ) : menu ? (
             <Dropdown
                 anchorRef={anchor}
                 surfaceRef={surface}
-                open
+                open={open}
                 onOpenChange={(next) => {
                     if (!next) close();
                 }}
@@ -349,6 +353,7 @@ export function usePopup(input?: PopupOptions) {
                 returnFocus={hover && !keyboard ? false : anchor}
                 closeOn={{ escape: true, blur: true }}
                 panel={{
+                    keepMounted: false,
                     ...options.panel,
                     portal: true,
                     placement:

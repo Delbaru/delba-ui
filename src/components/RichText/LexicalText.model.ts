@@ -1,4 +1,4 @@
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useMemo, useState } from 'react';
 import {
     buildClampStyle,
@@ -41,7 +41,7 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
         ui,
         linkState,
         ...props
-    } = resolvePresetProps(input, { nativeOnly: ['variant', 'rows'] });
+    } = usePresetProps(input, { nativeOnly: ['variant', 'rows'] });
     const [root, setRoot] = useState<HTMLElement | null>(null);
     const [breakpoint, setBreakpoint] = useState<0 | 1 | 2>(0);
     const responsive = Array.isArray(variant) && new Set(variant).size > 1;

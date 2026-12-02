@@ -9,7 +9,7 @@ type Panel = NonNullable<DropdownProps['panel']>;
 /** Reuse Dropdown's portal, geometry, keyboard and focus restoration. */
 export function ContextPopup({ id, point, onClose, children, label = 'Действия', boundary, panel, onOpen }: {
     id?: string;
-    point: ContextPoint;
+    point: ContextPoint | null;
     onClose: () => void;
     children: ReactNode;
     label?: string;
@@ -17,10 +17,10 @@ export function ContextPopup({ id, point, onClose, children, label = 'Дейст
     panel?: Panel;
     onOpen?: () => void;
 }) {
-    const opener = useRef<HTMLElement | null>(point.opener);
-    opener.current = point.opener;
+    const opener = useRef<HTMLElement | null>(point?.opener ?? null);
+    if (point) opener.current = point.opener;
     const boundaryRef = useRef<HTMLElement | null>(boundary ?? null);
-    boundaryRef.current = boundary ?? null;
+    if (point) boundaryRef.current = boundary ?? null;
     const closeRef = useRef(onClose);
     closeRef.current = onClose;
     const closed = useRef(false);
@@ -32,11 +32,13 @@ export function ContextPopup({ id, point, onClose, children, label = 'Дейст
     const surface = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
+        if (!point) return;
         closed.current = false;
         onOpen?.();
-    }, [point.x, point.y, point.opener]);
+    }, [point?.x, point?.y, point?.opener]);
 
     useEffect(() => {
+        if (!point) return;
         const doc = point.opener.ownerDocument;
         const win = doc.defaultView;
         if (!win) return;
@@ -66,13 +68,13 @@ export function ContextPopup({ id, point, onClose, children, label = 'Дейст
             win.removeEventListener('resize', close);
             win.removeEventListener('blur', close);
         };
-    }, [point.opener]);
+    }, [point?.opener, Boolean(point)]);
 
     return (
         <Dropdown
             id={id}
-            point={{ x: point.x, y: point.y, target: point.opener }}
-            open
+            point={point ? { x: point.x, y: point.y, target: point.opener } : null}
+            open={Boolean(point)}
             onOpenChange={next => { if (!next) close(); }}
             role="menu"
             data-context-menu
@@ -84,7 +86,7 @@ export function ContextPopup({ id, point, onClose, children, label = 'Дейст
             blockOutsideClick
             panel={{
                 ...panel,
-                boundaryRef: boundary ? boundaryRef : panel?.boundaryRef,
+                boundaryRef: boundaryRef.current ? boundaryRef : panel?.boundaryRef,
                 portal: true,
                 keepMounted: false,
                 strategy: 'fixed',

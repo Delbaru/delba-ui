@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useRef, useState, type MouseEvent, type Ref, type SyntheticEvent } from 'react';
 import {
     boxLayout,
@@ -94,7 +94,7 @@ function useVideoMedia({
 }
 
 export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
-    const props = resolvePresetProps(input);
+    const props = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const {
         ref,

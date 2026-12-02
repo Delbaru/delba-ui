@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useRef } from 'react';
 import {
     boxLayout,
@@ -65,7 +65,7 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
         collapseRef,
         onTransition,
         ...props
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const scroll = useScrollSurface(ui?.scroll);
     // Computed scroll defaults keep their ordinary utility priority. Authored

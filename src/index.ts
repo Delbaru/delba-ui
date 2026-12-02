@@ -18,6 +18,7 @@ export * from './components/Carousel/CarouselDots';
 export * from './components/Carousel/CarouselNav';
 export * from './components/Checkbox';
 export * from './components/ChoiceButtons';
+export * from './components/ColorPicker';
 export * from './components/Dropdown';
 export * from './components/DurationPicker';
 export * from './components/Flex';
@@ -100,7 +101,7 @@ export { calendar } from './core/Calendar/Calendar';
 export type { CalendarGridOptions } from './core/Calendar/Calendar';
 export type { CalendarDay, CalendarOptions } from './core/Calendar/useCalendar';
 export { useEdit, useEditActivity } from './core/Edit';
-export type { EditController, EditElement, EditOptions, EditState } from './core/Edit';
+export type { EditController, EditElement, EditOptions, EditState, EditSubmission } from './core/Edit';
 export { SMOOTH_SCROLL_IGNORE } from './core/Scroll/Smooth';
 export type {
     SmoothOptions,

@@ -231,3 +231,186 @@ test('a falsy rejection remains an error and disposal suppresses late completion
     assert.equal(await saving, false);
     assert.equal(completedNotifications, 0);
 });
+
+test('continued creation resets after Enter, keeps editing, and admits one pending commit', async () => {
+    const work = deferred();
+    const writes: string[] = [];
+    const editor = new EditSession({
+        value: '', resetOnCommit: true, continueOnEnter: true, trim: true, allowEmpty: false,
+        onCommit: value => { writes.push(value); return work.promise; },
+    });
+    editor.start();
+    editor.change(' First ');
+    const saving = editor.commit('enter');
+    assert.equal(await editor.commit('enter'), false);
+    work.resolve();
+    assert.equal(await saving, true);
+    assert.equal(editor.getSnapshot().value, '');
+    assert.equal(editor.getSnapshot().editing, true);
+    assert.equal(editor.getSnapshot().dirty, false);
+    assert.deepEqual(writes, ['First']);
+    assert.equal(await editor.commit('enter'), false);
+    assert.equal(editor.getSnapshot().editing, true, 'empty Enter stays ready without another write');
+    assert.deepEqual(writes, ['First']);
+});
+
+test('continued creation retains failed input and blur or explicit commit still finishes', async () => {
+    let reject = true;
+    const editor = new EditSession({
+        value: '', resetOnCommit: true, continueOnEnter: true,
+        onCommit: async () => { if (reject) throw new Error('Try again'); },
+    });
+    editor.start();
+    editor.change('Retained');
+    assert.equal(await editor.commit('enter'), false);
+    assert.equal(editor.getSnapshot().value, '');
+    assert.equal(editor.getSnapshot().editing, true);
+    const retained = editor.getSnapshot().submissions?.[0];
+    assert.ok(retained);
+    assert.equal(retained.status, 'failed');
+    assert.equal(retained.value, 'Retained');
+    editor.restoreSubmission(retained.id);
+    reject = false;
+    assert.equal(await editor.commit(), true);
+    assert.equal(editor.getSnapshot().value, '');
+    assert.equal(editor.getSnapshot().editing, false);
+});
+
+test('blur while a continued Enter save is pending does not reopen the editor after success', async () => {
+    const work = deferred();
+    const editor = new EditSession({
+        value: '', resetOnCommit: true, continueOnEnter: true, onCommit: () => work.promise,
+    });
+    editor.start();
+    editor.change('Created');
+    const saving = editor.commit('enter');
+    assert.equal(await editor.commit(), false);
+    work.resolve();
+    assert.equal(await saving, true);
+    assert.equal(editor.getSnapshot().editing, false);
+});
+
+test('continued creation queues immutable drafts while accepting newer input and retains failed snapshots', async () => {
+    const first = deferred();
+    const second = deferred();
+    const writes: string[] = [];
+    const editor = new EditSession({
+        value: '', resetOnCommit: true, continueOnEnter: true,
+        onCommit: value => { writes.push(value); return writes.length === 1 ? first.promise : second.promise; },
+    });
+    editor.start();
+    editor.change('First');
+    const firstSave = editor.commit('enter');
+    assert.equal(editor.getSnapshot().value, '');
+    editor.change('Second');
+    const secondSave = editor.commit('enter');
+    assert.equal(await editor.commit('enter'), false);
+    editor.change('New draft');
+    assert.deepEqual(writes, ['First']);
+    assert.deepEqual(editor.getSnapshot().submissions?.map(item => [item.value, item.status]), [['First', 'pending'], ['Second', 'queued']]);
+    first.resolve();
+    assert.equal(await firstSave, true);
+    assert.deepEqual(writes, ['First', 'Second']);
+    second.reject(new Error('Rejected'));
+    assert.equal(await secondSave, false);
+    assert.equal(editor.getSnapshot().value, 'New draft');
+    const failed = editor.getSnapshot().submissions![0];
+    assert.ok(failed);
+    assert.equal(failed.value, 'Second');
+    assert.equal(failed.status, 'failed');
+    editor.restoreSubmission(failed.id);
+    assert.equal(editor.getSnapshot().value, 'New draft');
+    editor.change('');
+    editor.restoreSubmission(failed.id);
+    assert.equal(editor.getSnapshot().value, 'Second');
+    assert.deepEqual(writes, ['First', 'Second'], 'restoration is not an implicit retry');
+});
+
+test('scope change discards queued creation writes and ignores late old acknowledgement', async () => {
+    const work = deferred();
+    const writes: string[] = [];
+    const options: EditOptions = {
+        scope: 'old', value: '', resetOnCommit: true, continueOnEnter: true,
+        onCommit: value => { writes.push(value); return work.promise; },
+    };
+    const editor = new EditSession(options);
+    editor.start();
+    editor.change('In flight');
+    const saving = editor.commit('enter');
+    editor.change('Queued');
+    const queued = editor.commit('enter');
+    editor.sync({ ...options, scope: 'new' });
+    assert.equal(await queued, false);
+    work.resolve();
+    assert.equal(await saving, false);
+    assert.deepEqual(writes, ['In flight']);
+    assert.equal(editor.getSnapshot().submissions, undefined);
+    assert.equal(editor.getSnapshot().editing, false);
+});
+test('lost edit rights prevent queued creation from starting another command', async () => {
+    const work = deferred();
+    const writes: string[] = [];
+    const options: EditOptions = {
+        value: '', resetOnCommit: true, continueOnEnter: true,
+        onCommit: value => { writes.push(value); return work.promise; },
+    };
+    const editor = new EditSession(options);
+    editor.start();
+    editor.change('In flight');
+    const saving = editor.commit('enter');
+    editor.change('Queued');
+    const queued = editor.commit('enter');
+    editor.sync({ ...options, canEdit: false });
+    work.resolve();
+    assert.equal(await saving, true);
+    assert.equal(await queued, false);
+    assert.deepEqual(writes, ['In flight']);
+    const queuedFailure = editor.getSnapshot().submissions?.[0];
+    assert.ok(queuedFailure);
+    assert.equal(queuedFailure.value, 'Queued');
+    assert.equal(queuedFailure.status, 'failed');
+    assert.equal(editor.getSnapshot().pending, false);
+});
+for (const enterBeforeAck of [false, true]) {
+    test(`blur creation and next Enter share one queue; next Enter ${enterBeforeAck ? 'before' : 'after'} first acknowledgement`, async () => {
+        const first = deferred();
+        const second = deferred();
+        const writes: string[] = [];
+        let active = 0;
+        let maxActive = 0;
+        const editor = new EditSession({
+            value: '', resetOnCommit: true, continueOnEnter: true,
+            onCommit: async value => {
+                writes.push(value);
+                active++;
+                maxActive = Math.max(maxActive, active);
+                try { await (value === 'Blur A' ? first.promise : second.promise); }
+                finally { active--; }
+            },
+        });
+        editor.start();
+        editor.change('Blur A');
+        const savingA = editor.commit();
+        assert.equal(editor.getSnapshot().editing, false);
+        assert.equal(editor.getSnapshot().value, '');
+        editor.start();
+        assert.equal(editor.getSnapshot().editing, true, 'the next draft opens while the blurred snapshot is in flight');
+        editor.change('Enter B');
+        let savingB: Promise<boolean> | undefined;
+        if (enterBeforeAck) savingB = editor.commit('enter');
+        first.resolve();
+        assert.equal(await savingA, true);
+        if (!enterBeforeAck) {
+            assert.equal(editor.getSnapshot().value, 'Enter B', 'acknowledging a blur submission cannot erase newer typing');
+            savingB = editor.commit('enter');
+        }
+        assert.deepEqual(writes, ['Blur A', 'Enter B']);
+        assert.equal(maxActive, 1, 'blur/save and Enter never start parallel drains');
+        editor.change('Newest draft');
+        second.resolve();
+        assert.equal(await savingB, true);
+        assert.equal(editor.getSnapshot().value, 'Newest draft');
+        assert.equal(editor.getSnapshot().editing, true);
+        assert.deepEqual(editor.getSnapshot().submissions, []);
+    });
+}

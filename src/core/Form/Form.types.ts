@@ -31,7 +31,8 @@ export type FormOptions<T extends object, R> = {
   submit: (values: T, settlement: { acknowledge(result: R): void }) => R | Promise<R>;
   /** Consumer-owned abort request; not a server rollback. */
   onCancel?: () => void;
-  saved?: (result: R, submitted: T) => T;
+  /** Confirm only fields persisted by this submission; omitted fields keep their draft baseline. */
+  saved?: (result: R, submitted: T) => Partial<T>;
   /** Submitted array items removed by identity, even after later additions. */
   consume?: readonly FieldName<T>[];
   onSuccess?: (result: R, submitted: T, current: T) => void;

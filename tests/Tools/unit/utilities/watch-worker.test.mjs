@@ -150,7 +150,7 @@ parentPort.on('message', () => {});
 
 
 test('both worker and recovery exclude direct CSS projection and obsolete generated Sass', () => {
-    for (const file of ['Preset.generated.ts', 'du.g.module.css', 'Preset.generated.module.css', '_preset-generated.scss', '_utilities.scss', '_field-sizes.scss']) {
+    for (const file of ['Preset.generated.ts', 'du.g.module.css', 'dpc.g.module.css', 'du.g.css', 'dpu.g.css', 'dpc.g.css', 'ComponentStyles.generated.ts', 'Preset.generated.module.css', '_preset-generated.scss', '_utilities.scss', '_field-sizes.scss']) {
         assert.equal(isGeneratedUtilityProjection(file), true);
         assert.equal(isGeneratedUtilityProjection('src/core/Preset/' + file), true);
         assert.equal(isGeneratedUtilityProjection('src\\core\\Preset\\' + file), true);

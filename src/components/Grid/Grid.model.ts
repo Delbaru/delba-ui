@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useRef } from 'react';
 import {
     visibilityClasses,
@@ -41,7 +41,7 @@ export function useGrid(input: WithRef<GridProps, HTMLDivElement>) {
         container,
         linkState,
         ...props
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const hostRef = useRef<HTMLDivElement>(null);
     const element = useElement({

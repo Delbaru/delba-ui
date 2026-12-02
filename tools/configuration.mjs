@@ -16,6 +16,7 @@ export function frontendUtilityOptions(root, settings) {
         authoredRoot: root,
         implementationRoot: library,
         responsive: settings.responsive,
+        presetDelivery: settings.presetDelivery ?? 'canonical',
         seeds: {
             p: Object.values(settings.geometry.padding),
             r: Object.values(settings.geometry.radii),

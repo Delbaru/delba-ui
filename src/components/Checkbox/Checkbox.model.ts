@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useId, useRef, useState, type LabelHTMLAttributes } from 'react';
 import {
     cx,
@@ -47,7 +47,7 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
         indicator = true,
         'data-point-events': dataPointEvents,
         ...props
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const { box, rest } = splitBoxLayout(props);

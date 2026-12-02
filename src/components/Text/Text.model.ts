@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../core/Preset';
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import {
     visibilityClasses,
@@ -72,7 +72,7 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
         className,
         style,
         ...props
-    } = resolvePresetProps(input, {
+    } = usePresetProps(input, {
         defaults: { variant: DEFAULT_TEXT_VARIANT },
         nativeOnly: ['rows'],
     });

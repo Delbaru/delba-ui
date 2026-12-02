@@ -141,3 +141,33 @@ test('generation receipt refuses changed inputs, changed or absent outputs', t =
   fs.unlinkSync(files[1]!);
   assert.equal(readGenerationReceipt(receipt, 'v1', files), false);
 });
+
+test('a stylesheet dependency outside the scan notifies its owner when its cascade certificate changes', async t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-style-proof-watch-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const file = path.join(project, 'theme.scss');
+  fs.writeFileSync(file, '.theme { color: red; }');
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Stylesheet certificate change was not observed')), 3000);
+    const close = watchPathAliases(new Set([file]), () => { clearTimeout(timer); resolve(); });
+    t.after(() => { clearTimeout(timer); close(); });
+    fs.writeFileSync(file, '@layer ui.utilities { .theme.theme { color: blue; } }');
+  });
+});
+
+test('the nine-output receipt covers shared typography, separate leaves, proof modules and the bridge', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-component-receipt-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const files = ['_utilities.scss', '_field-sizes.scss', 'du.g.css', 'dpu.g.css', 'dpc.g.css', 'du.g.module.css', 'dpc.g.module.css', 'Preset.generated.ts', 'ComponentStyles.generated.ts']
+    .map(name => path.join(root, name));
+  for (const file of files) put(file);
+  const receipt = path.join(root, 'receipt.json');
+  writeGenerationReceipt(receipt, 'canonical', files);
+  assert.equal(readGenerationReceipt(receipt, 'surface', files), false);
+  assert.equal(readGenerationReceipt(receipt, 'canonical', files), true);
+  fs.appendFileSync(files[8]!, 'changed-bridge');
+  assert.equal(readGenerationReceipt(receipt, 'canonical', files), false);
+  writeGenerationReceipt(receipt, 'canonical', files);
+  fs.unlinkSync(files[3]!);
+  assert.equal(readGenerationReceipt(receipt, 'canonical', files), false);
+});

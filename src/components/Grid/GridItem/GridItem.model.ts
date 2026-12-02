@@ -1,6 +1,6 @@
 'use client';
 
-import { resolvePresetProps } from '../../../core/Preset';
+import { usePresetProps } from '../../../core/Preset/usePresetProps';
 import { visibilityClasses, createLayoutClasses, cx, splitBoxLayout, type WithRef } from '#core';
 import { useElement } from '#core/Element';
 import type { GridItemProps } from './GridItem.types';
@@ -27,7 +27,7 @@ export function useGridItem(input: WithRef<GridItemProps, HTMLDivElement>) {
         justifyContent,
         alignItems,
         ...props
-    } = resolvePresetProps(input);
+    } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const element = useElement({
         ref,

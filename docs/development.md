@@ -1,5 +1,76 @@
 # Разработка Frontend
 
+## Порядок слоёв standalone Preset CSS — 01.12.2026
+
+Generated stylesheet и runtime surface могли первой объявить `ui.utilities`,
+до загрузки `tokens.global.scss`. Поздний список слоёв не переставляет уже
+зарегистрированный слой: `ui.base` с native `h1` (40) мог перекрыть явный
+`fontSize=20`, хотя класс и декларация 20 присутствовали в production asset.
+Оба Preset emitter теперь выводят общий canonical prelude перед utilities.
+Source regression сохраняет прежние declaration bytes и требует prelude до
+первого блока. Воспроизведение: загрузить standalone preset CSS раньше tokens,
+затем сравнить native `h1` с явным размером; порядок base → utilities должен
+сохраняться. Новые тесты и браузерный сценарий в этом пакете не запускались.
+
+## Native nesting и итоговый Preset CSS — 01.12.2026
+
+Факторизация исходного CSS через nesting не гарантирует уменьшения CSS,
+который получает браузер. Локальная приёмка `32975a9e` показала разворачивание
+2 703 вложенных правил: production Preset уменьшился лишь с 3 554 400 до
+3 364 283 raw bytes, gzip вырос. Текущие browser targets не поддерживают nesting;
+отключать преобразование ради размера нельзя без изменения договора.
+Проверять нужно фактически запрошенный post-module asset, его CSSOM и стили
+на одинаковых входах. Метод, результаты и следующий шаг —
+[Preset CSS: приёмка](preset-css-acceptance.md).
+
+## Скроллбар при раскрытии Select — 01.12.2026
+
+Dropdown анимировал высоту surface с вложенным `overflow:auto` списка Select.
+На промежуточных кадрах список сжимался и показывал скроллбар даже при трёх
+вариантах. Теперь clip-анимация происходит у внутреннего контейнера, а surface
+сохраняет естественную высоту; после завершения overflow снова виден.
+Проверка исходного контракта: Select surface 2/2 и Sass compile PASS.
+Пиксельный результат остаётся для проверки владельцем.
+
+## Очередь быстрого ввода — 01.12.2026
+
+В `ui.edit` режим `continueOnEnter` позволял вводить следующий текст до ответа
+сервера. Однако blur/save первого пункта обходил очередь Enter: поздний ответ
+сбрасывал новый черновик, а второй Enter мог запустить параллельную запись.
+Все способы подтверждения одного редактора теперь проходят через одну очередь
+снимков; ответ меняет только свой снимок. Воспроизведение: blur пункта A →
+ввести B → подтвердить A → B остаётся; Enter B до ответа A не запускает
+параллельную запись. `tests/Edit/unit/EditSession.test.ts`: 18/18.
+
+## Контекстное меню у нижней границы — 01.12.2026
+
+Для панели с `anchorPoint` доступная высота — всё видимое пространство
+внутри пересечения viewport и owner boundary, поскольку меню может сдвигаться
+выше точки клика. Прежний расчёт остатка под курсором создавал лишний скролл.
+`useAnchoredFloating` публикует `--floating-available` до измерения панели;
+панель использует эту переменную как max-height. Обычные anchored dropdown
+сохраняют доступную высоту на выбранной стороне якоря.
+Проверка: `tests/Hooks/unit/pointMenuHeight.test.tsx`, низкий клик и уменьшение
+owner boundary: первый замер уже ограничен, панель остаётся внутри границ.
+Это проверка геометрического контракта в JSDOM, не визуальная приёмка.
+
+Дополнение source-only: обычный anchored dropdown перед выбором стороны также
+измеряется с ограничением по полной видимой высоте владельца. Старый или
+унаследованный `--floating-available` мог заранее ужать панель до остатка под
+кнопкой; уже сжатая панель не переворачивалась вверх. После выбора стороны
+публикуется её доступная высота и повторно измеряется итоговая геометрия.
+Воспроизведение: меню у нижней панели и вложенный список исполнителей открываются
+в сторону свободного пространства, включая повторное открытие и resize.
+Новые исполняемые проверки не запускались по поручению владельца.
+
+Popup сохраняет Dropdown смонтированным при закрытии: `ContextPopup.point=null`
+и `open=false` проходят через существующий presence/Motion до удаления контента.
+Без этого условный JSX удалял панель раньше exit-анимации. Dropdown по умолчанию
+использует короткое appearance open/close; явный `panel.animate` заменяет эффект.
+Воспроизведение: открыть/закрыть click, hover и ПКМ меню, повторно открыть во время
+исчезновения, затем Escape; reduced motion сохраняет конечное состояние и фокус.
+Эти сценарии также остаются непроверенными.
+
 ## Preset CSS source checkpoint — 01.12.2026
 
 The same utilities compiler emits `Preset.generated.ts` and
@@ -443,3 +514,134 @@ ICSS и специальный parser удалены; proof использует
 с непустым правилом, который не добавляется в DOM. Пять затронутых проверок
 Sass/prepared/stale CSS прошли. Исполняемая приёмка включает actual Next build
 и проверку нулевых inline у статического элемента: unit projection её не заменяет.
+
+### Проверенный урок параллельной проверки генератора — 01.12.2026
+
+Frontend typecheck читает `Preset.generated.ts`, который utilities-генератор
+перезаписывает при проверке. Одновременный запуск OS lint и Frontend typecheck
+поймал файл в промежуточном состоянии и дал ложные ошибки типов. Повторный
+Frontend typecheck после завершения генерации прошёл (exit 0). Эти проверки
+запускать последовательно, когда обе затрагивают один Frontend checkout.
+
+### Проверенный урок CSS-инспекции — 01.12.2026
+
+Широкий parent с тысячами вложенных marker rules резко удорожает
+`CSS.getMatchedStylesForNode` в Chromium, даже когда leaf selectors не совпали.
+Изолированный CDP-сценарий на Chrome 158: исходный native-nesting asset при
+совпадении `.Preset` превысил timeout 12 002,94 мс, без parent class — 62,50 мс.
+Синтетические 1 000 и 2 000 nested children дали 938,20 и 3 904,68 мс;
+5 000 flat rules — 3,78 мс. Чтение CSS text и computed styles оставалось быстрым.
+Blink строит metadata для nested/ghost rules до фильтрации пустых declarations;
+повторный поиск source data проходит stylesheet. Это подтверждает дорогой путь
+инспекции, но не доказывает deadlock или единственную горячую native-функцию.
+
+Коррекция: для такого представления проверять matched-styles отдельно на
+совпавшем parent с внешним watchdog; timeout записывать как нижнюю границу.
+Размер CSS и computed-style equivalence не заменяют эту проверку. В текущем
+browser contract Chrome/Edge/Firefox 111 и Safari 16.4 lowering nesting остаётся
+обязательным. Воспроизведение и raw logs сохранены вне checkout в локальном
+пакете `css-inspection-20261201` (`repro.mjs`, `report.md`, `summary.json`).
+
+### Проверенные ошибки новой доставки Preset — 01.12.2026
+
+Повторная DOM-инвентаризация владельца стилей принимала собственный клиентский
+style за SSR-ресурс и удерживала его после удаления последнего потребителя.
+Коррекция: помечать как SSR только отдельный пришедший streamed node;
+существующий собственный node сохраняет счётное время жизни. Проверка
+`tests/Preset/unit/PresetStyleOwner.test.ts`: три сценария PASS, включая
+последний unmount, remount в одном commit, поздний SSR stream, независимые
+scope и отказ при collision. Это unit-проверка lifecycle, не browser SSR PASS.
+
+Независимый review дополнил lifecycle случаем без committed consumer: provider
+теперь регистрирует document при mount, поэтому unmount очищает и негидратированные
+SSR styles. Повторное подключение ищет только нужную shape и не перечитывает
+текст чужих stylesheet. Admitted SVG/data URL экранирует HTML raw-text terminator
+`</style` с сохранением CSS slash escape; HTML parser test не создаёт script.
+Расширенный набор owner — 6/6 PASS, включая один CSS text read на 20 consumers.
+
+В stylesheet certificate смешанные Windows-разделители ошибочно относили
+библиотечные пути к неизвестным. Проверка границ теперь использует
+`path.resolve` для root и candidate. Адресный regression
+`slash-normalized Windows roots classify same library sources/imports` прошёл;
+на фактическом inventory осталось содержательное ограничение RichText,
+а не ложный отказ классификации пути.
+
+Next CSS Modules pure mode отвергает global-only selector даже при отдельном
+локальном proof rule. Коррекция новой доставки: actual rules в обычном generated
+CSS, маленький module импортирует его через `@import` и содержит local proofs.
+Изолированный production build установленного Next 16.4.6 подтвердил реальные
+разные scoped proof maps и неизменённые global PC/PS selectors. Локальная
+fixture и результат — `css-inspection-20261201/next-global-import-proof.json`.
+
+Новый DOM-free `PresetStyles` сначала отсутствовал в каталоге выделенных React
+entrypoints: полный suite дал 960/961 PASS. Строка в components добавлена;
+адресный повтор component-catalog прошёл. Подпуть/provider учитывается тем же
+каталогом, что визуальный компонент; весь успешный набор ради строки не повторялся.
+
+Сохранение копии field typography в каждом из двух stylesheet не сохраняло
+порядок относительно публичного RichText preview. Actual mixed Next graph
+загрузил PS → RichText → PC: Textarea получила 13px, pure field — 19px при
+одинаковых authored props. Canonical mixed baseline давал обоим 13px.
+Коррекция schema12: один общий `du.g.css` для семи field typography properties,
+с полным исходным tier/band/block order; обе доставки импортируют его первым.
+Остальная canonical matrix находится в pure-only `dpu.g.css`. Повтор actual
+Next build и Chromium111 capture восстановил 13px у обоих путей и нулевые
+расхождения пяти public component/helper pairs. Unit partition oracle отдельно
+проверяет исходный порядок, compression-before-filter и общий token consumer.
+Наличие двух одинаковых CSS-копий не заменяет единственного cascade owner.
+
+### Проверенный урок provider HMR — 01.12.2026
+
+HMR-сценарий ошибочно ждал повторного запуска insertion effect с прежним
+`[owner]`: модуль обновился, но effect-only marker дал timeout. В установленном
+Next 16.4.6 App Router dev runtime (React `19.3.0-canary-278794d7-20261002`)
+StrictMode повторяет render и сохраняет effect с равными dependencies.
+Коррекция harness: временный render-version marker отдельно от lifecycle effects,
+с восстановлением исходника по SHA. Actual Next + Chromium 111 подтвердил provider
+HMR за 105 мс без navigation, ошибок, изменения проверяемых CSS и числа ресурсов
+(11 → 11); consumer HMR также прошёл. Внешний Node/JSDOM probe различает обновление
+с прежними dependencies и отдельный эксперимент с изменением dependency epoch;
+последний не подменяет обычную HMR-приёмку. Артефакты задачи:
+`browser-results/hmr-chromium-render` и `hmr-chromium/refresh-insertion-probe.*`.
+
+<!-- Native style admission lesson, 2026-12-02 -->
+При admission полного Preset plan произвольный объект `style` ранее отвергал
+подготовленный путь вместе с известными Preset props. Проверка принадлежит
+`presetValueKey`: доказуемые plain data styles имеют один zero-slot key, сохраняются
+как native inline style и не размножают CSS-программы своими значениями.
+Внешний `var()` не считается безопасным по одному имени: он может транзитивно
+читать private Preset transport. Такие inputs остаются на обычном planner.
+Воспроизведение: `tests/Tools/unit/utilities/preset-native-style.test.ts` проверяет
+literal grid, identity, unsafe objects, nativeOnly и stale CSS fences; 6/6 PASS.
+
+### Проверенный урок корня JSX при Preset extraction — 02.12.2026
+
+Возврат из visitor для `JsxOpeningElement` не останавливает обход детей всего
+`JsxElement`. После распознавания вложенного DText настоящий DButton ошибочно
+получал два корня (`Button`, `DText`) и целиком терял статическую specialization.
+Fixture без оформленного дочернего компонента этого не обнаруживала: production
+OS вернул 314 Preset inline assignments на Tasks вместо прежних 94.
+Исправление принадлежит `wrapperSurface`: распознанный owner захватывает весь
+JSX element до обхода содержимого, а независимые соседние корни остаются
+недоказанными. Исходный обход consumer JSX по-прежнему извлекает дочерние surfaces.
+Воспроизведение: `tests/Tools/unit/utilities/preset-component-alias.test.ts`,
+сценарии DButton с условным DText и sibling Pair; связанные три compiler/resolver
+suite — 38/38 PASS. Read-only scan реальных OS sources восстановил потерянные
+группы DButton 3/2/1/1; итоговый production DOM проверяется после штатной генерации.
+
+Production repeat после штатной surface generation `969834191a91` подтвердил
+Tasks 403 roots / 21 assignments и Projects 323 roots / 26 assignments вместо
+314/239 на регрессировавшей `10d58cea481d`; ресурсов стало 3/6 вместо 15/15.
+Скриншоты просмотрены, overflow и page errors отсутствуют. Остаток статических
+field/background/border values не объявлен принятым вместе с исправлением корня.
+
+### Проверенный урок initialFocus Dropdown — 02.12.2026
+
+Переход фокуса opener → собственный positioning host синхронно вызывал blur,
+который обнулял pending initialFocus до проверки принадлежности своему popup.
+ColorPicker оставался на внешнем host вместо поля внутри semantic dialog.
+Исправлен существующий `Dropdown.model`: pending focus очищается после проверки
+перехода в собственную panel, без нового focus owner или механизма компонента.
+Регрессия DColorPicker и затронутые ContextMenu, Select, Calendar проверены
+адресными тестами; подтверждение браузером относится к отдельному сценарию
+на итоговой production-сборке.

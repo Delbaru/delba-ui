@@ -10,6 +10,8 @@ import { renderRules, type UtilityRule } from '../../src/core/utilities/rules';
 import { createSourceFactsCache, extractUtilityRules, type ExtractOptions, type Source } from './extract';
 import { createPresetCompiler } from './presets';
 import type { ResponsiveDefinition } from '../../src/core/base/responsive-definition';
+import { certifyPresetDelivery, readPresetStylesheetInventory, renderComponentStylesBridge,
+  type PresetDelivery, type PresetStylesheetInventory } from './preset-delivery';
 
 // Генератор таблицы утилит: разбирает исходники проекта компилятором TypeScript и пишет два
 // генерата кита (вне git, у каждого проекта свои):
@@ -21,7 +23,7 @@ export interface UtilitiesConfig extends ExtractOptions {
   /** Папки исходников — от `root`. */
   readonly scan: readonly string[];
   readonly responsive: ResponsiveDefinition;
-
+  readonly presetDelivery?: PresetDelivery;
 }
 
 export const LIB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -31,10 +33,16 @@ const OUT_PRESET_TS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.
 // A short generated basename also shortens Turbopack's development-scoped
 // root name. ui_Preset and Version_<hash> exports remain unchanged.
 const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'du.g.module.css');
+const OUT_COMPONENT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'dpc.g.module.css');
+const OUT_PRESET_GLOBAL_CSS = path.join(LIB, 'src', 'core', 'Preset', 'du.g.css');
+const OUT_CANONICAL_PRESET_GLOBAL_CSS = path.join(LIB, 'src', 'core', 'Preset', 'dpu.g.css');
+const OUT_COMPONENT_PRESET_GLOBAL_CSS = path.join(LIB, 'src', 'core', 'Preset', 'dpc.g.css');
+const OUT_COMPONENT_STYLES = path.join(LIB, 'src', 'core', 'Preset', 'ComponentStyles.generated.ts');
 // Cleanup/exclusion for old checkouts, never inputs or active outputs.
 const LEGACY_PRESET_CSS = ['_preset-generated.scss', 'Preset.generated.module.css']
   .map(name => path.join(LIB, 'src', 'core', 'Preset', name));
-const OUTPUTS = [OUT_CSS, OUT_FIELDS, OUT_PRESET_TS, OUT_PRESET_CSS] as const;
+const OUTPUTS = [OUT_CSS, OUT_FIELDS, OUT_PRESET_GLOBAL_CSS, OUT_CANONICAL_PRESET_GLOBAL_CSS, OUT_COMPONENT_PRESET_GLOBAL_CSS,
+  OUT_PRESET_CSS, OUT_COMPONENT_PRESET_CSS, OUT_PRESET_TS, OUT_COMPONENT_STYLES] as const;
 const RECEIPT = path.join(LIB, '.verification', 'utilities-receipt.json');
 /** Код самого генератора: его правка подхватывается только новым процессом. */
 export const OWN_SOURCES = [path.join(LIB, 'tools'), path.join(LIB, 'src', 'core', 'utilities'), path.join(LIB, 'src', 'core', 'Preset')];
@@ -155,7 +163,7 @@ export function createSourceResolver(paths: Record<string, string[]>, known: Rea
 
 const digest = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 
-/** Receipt is only proof that the existing four generated files match the
+/** Receipt is only proof that the existing generated files match the
  * same inputs. Missing, damaged or differently owned output always rebuilds. */
 export function readGenerationReceipt(file: string, input: string, outputs: readonly string[]): boolean {
   try {
@@ -197,7 +205,7 @@ function compilerImplementationDigest(): string {
   const hash = createHash('sha256');
   const files = [...new Set([...OWN_SOURCES.flatMap(directory => implementationInputs(directory)), ...COMPILER_DEPENDENCIES.filter(file => fs.existsSync(file))])].sort();
   for (const file of files) {
-    // All four projections are excluded by implementationInputs.
+    // All generated projections are excluded by implementationInputs.
     hash.update(JSON.stringify(file)).update(digest(fs.readFileSync(file)));
   }
   return hash.digest('hex');
@@ -222,19 +230,22 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
   }
 
 
-  function fingerprint(sources: readonly Source[]) {
+  function fingerprint(sources: readonly Source[], stylesheets: PresetStylesheetInventory) {
     const hash = createHash('sha256');
     const add = (file: string, value: string | Buffer) => {
       hash.update(JSON.stringify(file)).update(digest(value)).update('\n');
     };
     add('contract', JSON.stringify({
-      schema: 2, root, node: process.version, typescript: ts.version,
+      schema: 4, root, node: process.version, typescript: ts.version,
+      presetDelivery: config.presetDelivery ?? 'canonical',
       responsive: config.responsive,
       scan: config.scan, authoredRoot: config.authoredRoot, implementationRoot: config.implementationRoot,
       seeds: config.seeds, typography: config.typography, paths,
     }));
-    const known = new Set(sources.map(source => source.file));
-    for (const source of sources) add(source.file, source.text);
+    const inputs = new Map([...sources, ...stylesheets.styles, ...stylesheets.scripts].map(source => [source.file, source]));
+    const known = new Set(inputs.keys());
+    for (const [file, source] of [...inputs].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) add(file, source.text);
+    add('stylesheet-inventory', JSON.stringify(stylesheets.unresolved));
     const implementation = new Set([
       ...implementationInputs(path.join(LIB, 'tools')),
       ...implementationInputs(path.join(LIB, 'src', 'core')),
@@ -259,7 +270,8 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
       throw new Error('Frontend compiler implementation changed; restart its dev owner before generating.');
     }
     const sources = readSources();
-    const input = fingerprint(sources);
+    const stylesheets = readPresetStylesheetInventory(root, config.scan, LIB);
+    const input = fingerprint(sources, stylesheets);
     for (const file of LEGACY_PRESET_CSS) fs.rmSync(file, { force: true });
     if (readGenerationReceipt(RECEIPT, input, OUTPUTS)) {
       console.log(`[ui:utilities] cached generation (${Math.round(performance.now() - started)} ms)`);
@@ -292,12 +304,19 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     const fields = `${BANNER}\n$height-values: (${heights.join(', ')}) !default;\n`;
     const emitStarted = performance.now();
     const compiled = presets.render(config.responsive);
+    const delivery = certifyPresetDelivery(config.presetDelivery ?? 'canonical', stylesheets, LIB,
+      [...unique.values()].map(rule => rule.declaration));
     const emitMs = Math.round(performance.now() - emitStarted);
     const changed = [
       writeIfChanged(OUT_CSS, css),
       writeIfChanged(OUT_FIELDS, fields),
+      writeIfChanged(OUT_PRESET_GLOBAL_CSS, compiled.css),
+      writeIfChanged(OUT_CANONICAL_PRESET_GLOBAL_CSS, compiled.canonicalCss),
+      writeIfChanged(OUT_COMPONENT_PRESET_GLOBAL_CSS, compiled.componentCss),
+      writeIfChanged(OUT_PRESET_CSS, compiled.cssModule),
+      writeIfChanged(OUT_COMPONENT_PRESET_CSS, compiled.componentCssModule),
       writeIfChanged(OUT_PRESET_TS, compiled.ts),
-      writeIfChanged(OUT_PRESET_CSS, compiled.css),
+      writeIfChanged(OUT_COMPONENT_STYLES, renderComponentStylesBridge(delivery.mode)),
     ].some(Boolean);
 
     writeGenerationReceipt(RECEIPT, input, OUTPUTS);
@@ -310,17 +329,21 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
       estimatedBytes: compiled.bundleCost, budgetBytes: compiled.bundleBudget }));
     console.log('[ui:broadcast-inventory]', JSON.stringify({ pairs: compiled.broadcastCount,
       opaqueSpreads: compiled.broadcastOwners.length, firstOpaqueSpreads: compiled.broadcastOwners.slice(0, 8) }));
+    console.log('[ui:preset-delivery]', JSON.stringify(delivery));
     return true;
   }
 
   /** Пересборка на правку исходников; `onOwnChange` — правка самого генератора. */
   function watch(onOwnChange: () => void): () => void {
     const disposers: (() => void)[] = [];
+    const scanned = config.scan.map(directory => path.resolve(root, directory));
+    for (const source of readPresetStylesheetInventory(root, config.scan, LIB).styles)
+      if (!scanned.some(directory => source.file.startsWith(directory + path.sep))) configFiles.add(source.file);
     // Config values are held by the worker, so edits (including inherited configs) restart it.
     disposers.push(watchPathAliases(configFiles, onOwnChange));
     for (const dir of OWN_SOURCES) {
       const watcher = fs.watch(dir, { recursive: true }, (_event, file) => {
-        if (file && /\.(ts|mjs)$/.test(String(file)) && !String(file).endsWith('Preset.generated.ts')) onOwnChange();
+        if (file && /\.(ts|mjs)$/.test(String(file)) && !(OUTPUTS as readonly string[]).includes(path.join(dir, String(file)))) onOwnChange();
       });
       disposers.push(() => watcher.close());
     }
@@ -332,7 +355,8 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
       const watcher = fs.watch(full, { recursive: true }, (_event, file) => {
         if (!file) return;
         const changed = path.join(full, String(file));
-        if (!/\.tsx?$/.test(changed) || SKIP.test(path.relative(full, changed)) || isOwn(changed)) return;
+        if (!/\.(?:[cm]?[jt]sx?|scss|css)$/.test(changed) || SKIP.test(path.relative(full, changed)) || isOwn(changed) ||
+            (OUTPUTS as readonly string[]).includes(changed) || LEGACY_PRESET_CSS.includes(changed)) return;
         cache.delete(changed);
         clearTimeout(timer);
         timer = setTimeout(() => { try { build(); } catch (error) { console.error(error); } }, 200);
