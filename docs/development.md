@@ -732,3 +732,19 @@ commit.hasNewChanges. Снимки и acknowledgement reconciliation сохра�
 array holes не менялась. Source regressions добавлены к Form/DraftValue и CMS
 useFormDraft; существующий controlledEditor проверяет missing-field undo/redo.
 Повтор исполнения отложен до финального этапа по указанию пользователя.
+
+### Production generated CSS boundary — PERF-20261202 checkpoint
+
+Confirmed in actual Next webpack output: tools/utilities/preset-css.ts
+emitPresetStylesProof imports du.g.css/dpc.g.css through .module.css. Their
+selectors become local names such as dpc_g_duR_Bo1tvW-0__IaJdj, while
+PresetPrograms/Resolver emit raw duPS/duR classes. The HTTP200 stylesheet and
+version proof do not establish that runtime classes match delivered selectors.
+No fix is included in this checkpoint. Keep the capability proof local, deliver
+runtime generated selectors through a verified global CSS boundary, then build
+actual Next and assert computed position/grow/height before visual acceptance.
+Do not hand-edit generated files or compensate with consumer layout overrides.
+Evidence: OS docs/lessons/production-generated-styles.md; production QA1440x1000
+had scrollWidth2243 and WorkspaceViewport position:static. Retention was proven
+separately by same-node Tasks→Projects→Chat→Tasks. This is compiler delivery,
+not evidence against the retention owner.
