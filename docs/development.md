@@ -752,3 +752,36 @@ Evidence: OS docs/lessons/production-generated-styles.md; production QA1440x1000
 had scrollWidth2243 and WorkspaceViewport position:static. Retention was proven
 separately by same-node Tasks→Projects→Chat→Tasks. This is compiler delivery,
 not evidence against the retention owner.
+
+### Popup configuration and Surface suspension — 02.12.2026
+
+Actual stable-data Projects/Tasks composition disproved an SDK read-hook fanout:
+owners and DAsync ready children did not rerender on hide/reveal. Function-call
+counters instead found two Flex/usePopup renders per closed TaskCard on each
+Surface edge. Popup tracked its effective kind after Surface gating; hiding
+changed context/menu to undefined and scheduled a redundant render-phase reset,
+even when point/open/keyboard were already empty. Fiber performed-work flags
+alone overcounted retained subtrees and were not used as render evidence.
+
+Popup now tracks the supplied configured kind separately from effective options.
+Only genuine configuration changes or real transient state require a reset.
+Effective options still disable all handlers and remove the portal while hidden;
+point/open/keyboard are cleared so an old menu cannot reopen. Timer cleanup stays
+keyed to the effective kind and runs in layout cleanup, cancelling pending hover
+and touch long-press timers during the hiding commit even before a menu opens.
+Do not key that cleanup only to the supplied kind: a hidden pending long press
+would otherwise write a new point and reopen after reveal.
+
+Verification: from the library root, `node --import tsx --import
+./tools/check/unit-runtime.mjs --test --test-concurrency=1` with
+`tests/Popup/integration/Surface.test.tsx`,
+`tests/Surface/integration/Subscriptions.test.tsx`,
+`tests/Preset/integration/TooltipScope.test.tsx`,
+`tests/Dropdown/unit/keyboard.test.ts` and
+`tests/Dropdown/unit/trigger.test.ts`: 15/15 PASS, zero skipped. Regression checks
+35 closed owners, real portal removal/recovery, pending touch cancellation,
+hover-to-click changes/removal while hidden, scoped tooltip suspension and menu
+keyboard behavior. External actual OS composition with 40 project rows and 35
+TaskCards reduced TaskCard Flex calls from 70 to 35 per hide/reveal edge; owners
+and ready children stayed unchanged, with zero new HTTP reads. These call counts
+do not establish browser paint latency; integrated build/browser QA belongs to OS.

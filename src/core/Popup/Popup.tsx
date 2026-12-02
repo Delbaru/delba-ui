@@ -1,7 +1,7 @@
 'use client';
 
 import {
-    useEffect,
+    useLayoutEffect,
     useId,
     useRef,
     useState,
@@ -109,9 +109,12 @@ export function usePopup(input?: PopupOptions) {
     const [open, setOpen] = useState(false);
     const [keyboard, setKeyboard] = useState(false);
     const kind = options?.preset === 'menu' ? (options.on ?? 'click') : options?.preset;
-    const [preset, setPreset] = useState(kind);
-    if (preset !== kind) {
-        setPreset(kind);
+    const configuredKind = supplied?.preset === 'menu' ? (supplied.on ?? 'click') : supplied?.preset;
+    const [preset, setPreset] = useState(configuredKind);
+    // Surface gating disables the existing configuration. A closed popup has
+    // no transient state to reset merely because its surface became inactive.
+    if (preset !== configuredKind || (!options && (point !== null || open || keyboard))) {
+        if (preset !== configuredKind) setPreset(configuredKind);
         setPoint(null);
         setOpen(false);
         setKeyboard(false);
@@ -136,7 +139,7 @@ export function usePopup(input?: PopupOptions) {
         contextTimer.current = null;
         contextPress.current = null;
     };
-    useEffect(
+    useLayoutEffect(
         () => () => {
             clearTimer();
             clearContextPress();
