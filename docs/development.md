@@ -749,3 +749,22 @@ CMS DDialog оформлял собственный scroll owner через priv
 исполняемой browser-приёмки проверить фиксированные header/footer, один
 вертикальный viewport на узком и широком экране, Tab/Escape, focus restoration
 и reduced motion. Исполнение новых регрессий и browser gate — not-run.
+
+### RichEditor: consumer document и Surface visibility — 02.12.2026
+
+RichEditorContent прежде всегда создавал собственный document div, назначал
+типографику и передавал null placeholder. Это мешало CMS и LexicalTextarea
+использовать его без изменения DOM/продуктового оформления. Теперь document=false,
+unstyled и placeholder позволяют использовать тот же RichTextPlugin на
+существующей поверхности. afterPlugins сохраняет порядок монтажа consumer
+синхронизации после общих плагинов; document serializer/history policy остаются
+у consumer. LexicalTextarea использует общий content owner с прежними markup,
+aria, обработчиком blur и placeholder. Проверки: RichEditor contract type-test,
+RichEditor/integration/Content.dom.test.tsx, существующие RichTextarea suites.
+Runtime и browser проверки пока not-run.
+
+SurfaceScope хранит visibility отдельно от activity (например, видимое нижнее
+Modal). useSurface раньше скрывал host по activity, даже при visible=true.
+Теперь hidden следует visibility, inert и aria-hidden — activity; default
+visible=active не меняется. Source regression: tests/Surface/unit/Surface.test.tsx.
+Runtime acceptance not-run.

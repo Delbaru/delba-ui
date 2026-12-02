@@ -17,6 +17,8 @@ import styles from './RichEditor.module.scss';
 export type RichEditorProps = {
     initialConfig: InitialConfigType;
     children: ReactNode;
+    /** Consumer plugins that must mount after common history/list/link plugins. */
+    afterPlugins?: ReactNode;
     history?: boolean;
     lists?: boolean;
     links?: false | ComponentProps<typeof LinkPlugin>;
@@ -55,6 +57,7 @@ export const richEditorTheme = {
 export function RichEditor({
     initialConfig,
     children,
+    afterPlugins,
     history = true,
     lists = true,
     links = {},
@@ -74,26 +77,35 @@ export function RichEditor({
             {markdown && <MarkdownShortcutPlugin transformers={markdown} />}
 
             {selectionBridge && <SelectionBridge />}
+
+            {afterPlugins}
         </LexicalComposer>
     );
 }
 
 export type RichEditorContentProps = {
     editable: ComponentProps<typeof ContentEditable>;
-    document?: ComponentProps<'div'>;
+    /** False when the consumer already owns the block parent. */
+    document?: ComponentProps<'div'> | false;
+    /** Preserve the consumer's document typography instead of applying the default content class. */
+    unstyled?: boolean;
+    placeholder?: ComponentProps<typeof RichTextPlugin>['placeholder'];
 };
 
 /** The block parent preserves native selection and focus in Chrome. */
-export function RichEditorContent({ editable, document }: RichEditorContentProps) {
-    return (
+export function RichEditorContent({ editable, document, unstyled = false, placeholder = null }: RichEditorContentProps) {
+    const content = (
+        <RichTextPlugin
+            contentEditable={
+                <ContentEditable {...editable} className={unstyled ? editable.className : cx(styles.content, editable.className)} />
+            }
+            placeholder={placeholder}
+            ErrorBoundary={LexicalErrorBoundary}
+        />
+    );
+    return document === false ? content : (
         <div {...document} className={cx(styles.document, document?.className)}>
-            <RichTextPlugin
-                contentEditable={
-                    <ContentEditable {...editable} className={cx(styles.content, editable.className)} />
-                }
-                placeholder={null}
-                ErrorBoundary={LexicalErrorBoundary}
-            />
+            {content}
         </div>
     );
 }

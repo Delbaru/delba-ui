@@ -257,7 +257,7 @@ export type { CollapseDoor, CollapseDoorOptions } from './core/Collapse/Collapse
 export { renderAsyncContent, type AsyncOptions, type AsyncSnapshot, type AsyncContentOptions } from './core/Async/Async';
 export { asyncSourceState, isAsyncEmpty, type AsyncSource } from './core/Async/State';
 export { asyncResourcesState, type AsyncSelection, type AsyncResources, type AsyncValues } from './core/Async/State';
-export { SurfaceScope, useSurface, useSurfaceActive } from './core/Surface';
+export { SurfaceScope, useSurface, useSurfaceActive, useSurfaceVisible } from './core/Surface';
 export { useAsyncPresence } from './core/Async/Presence';
 export { syncAsyncPhase, completeAsyncPhase, type AsyncPhase } from './core/Async/Phase';
 

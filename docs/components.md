@@ -164,7 +164,7 @@ Native `AsyncOptions.error` получает status третьим необяз�
 | ScrollArea | Ограниченный по размеру viewport с `axis`, `fade` и `scrollbar`. Ref указывает на сам viewport. Неподвижные части располагаются снаружи. |
 | ScrollbarActivity | Добавляет наблюдение активности на имеющейся scroll-поверхности без DOM-обёртки. |
 | LayoutScope | Владеет адаптивными областями одного workspace. Доступен через `@delba/frontend/layout`. |
-| SurfaceScope | Передаёт вложенным компонентам и порталам состояние активности поверхности. |
+| SurfaceScope | Передаёт вложенным компонентам и порталам состояние активности и видимости. `ui.surface.use()` возвращает обе величины и host props: hidden следует visibility, inert/aria-hidden — activity. При inactive, visible=true фон остаётся видимым без взаимодействия. |
 | PresetStyles | Подключает request-scoped SSR и время жизни CSS ресурсов компонентов при `presetDelivery: 'surface'`. Вход `@delba/frontend/next-styles`; один раз в корневом Next layout, без DOM-обёртки, необязательный `nonce`. |
 
 `alignSelf={['start', 'center', null]}` задаёт положение самой коробки в flex/grid
@@ -238,8 +238,8 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | --- | --- |
 | Text | Семантика через `as`, именованная типографика через адаптивный `variant` и текстовые эффекты, включая timeline. |
 | LexicalText | Вывод HTML или Lexical document. Общие стили форматированного текста доступны через `richTextClasses`. |
-| RichEditor | Общее ядро Lexical с подключаемыми узлами, историей и плагинами редактора. |
-| RichEditorContent | Редактируемая поверхность Lexical внутри RichEditor. |
+| RichEditor | Общее ядро Lexical с подключаемыми узлами, историей и плагинами редактора. `afterPlugins` позволяет consumer-плагину синхронизации монтироваться после общей истории/списков/ссылок. |
+| RichEditorContent | Редактируемая поверхность Lexical внутри RichEditor. `placeholder` передаётся RichTextPlugin; `document={false}` использует существующего владельца block parent; `unstyled` оставляет document typography потребителю. По умолчанию сохраняется прежняя обёртка и оформление. |
 | Icon | Inline SVG из `src`, `component` или проектного `name`. Размеры SVG и корня задаются отдельно, paint управляется props SVG. |
 | Img | Next Image с адаптивным `src`, сменой изображения, loading и доступным `alt`. |
 | Skeleton | Сохраняет геометрию ожидаемого контента. |
