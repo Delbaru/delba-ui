@@ -201,6 +201,7 @@ export {
 } from './core/base/pointer-gesture';
 
 export { ui } from './ui';
+export { NavigationGuardScope, useNavigationGuard, useNavigationAttempt, type NavigationAttempt } from './core/Navigation/Guard';
 export type {
     NavigationDefinition,
     NavigationRegistration,
@@ -264,3 +265,5 @@ export { ContextPopup, type ContextPoint } from './core/Popup/Context';
 export type { TooltipPopup, PopupOptions, PopupPlacement, MenuPosition } from './core/Popup/Popup';
 
 export { createDraft, receiveDraft, type FieldEquality } from './core/Form/Draft';
+export { useDraft, type DraftOptions } from './core/Form/useDraft';
+export { reconcileDraftValue, sameDraftValue, snapshotDraftValue } from './core/Form/DraftValue';

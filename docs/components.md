@@ -524,3 +524,25 @@ reasons и прогресс относятся к одному воспроиз�
 Select pointer hover updates the active option without scrolling; keyboard navigation and opening may reveal the focused option within the existing viewport. The popup height accounts for panel borders. The caller retains its scrollbar/width options. Async completed data and errors are rendered independently of a skeleton exit timer.
 
 Short Select lists use intrinsic option height within available viewport space. Only lists exceeding visibleOptions use the preferred row-count height budget. Rows may exceed trigger height.
+
+
+## Draft values and navigation guards
+
+`ui.form.draft.use(initial, { baseline, normalize })` owns a working value and its
+confirmed baseline when a product command owns the transaction. `snapshot()` keeps
+File identity while copying plain containers. `receive()` refreshes untouched
+paths, `commit(submitted, saved)` acknowledges the submitted snapshot without
+erasing later edits, and `reset(value)` changes the owner identity's baseline.
+`sameDraftValue`, `snapshotDraftValue` and `reconcileDraftValue` expose the same
+value semantics. The full `ui.form.use` retains its existing field and submit API.
+
+`ui.navigation.guard.Scope` groups mounted editors without adding DOM.
+`ui.navigation.guard.use(dirty)` returns `attempt`, `asking`, `confirm` and `cancel`;
+the consumer renders the confirmation. `ui.navigation.guard.attempt.use()` lets
+the host request departure through those same guards. The hook installs
+`beforeunload` only while dirty. Product refresh and permission policies stay in
+the consumer.
+
+`ui.action.use({ action, concurrency: 'parallel' })` admits independent commands
+while keeping pending until all active commands settle. Default concurrency is
+`single`; an explicit `admissionKey` remains exclusive in either mode.

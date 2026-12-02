@@ -157,7 +157,10 @@ export function createSourceResolver(paths: Record<string, string[]>, known: Rea
       }
     }
     for (const base of bases) for (const file of candidates(base)) if (known.has(file)) return file;
-    return undefined;
+    // Public package exports are real barrel edges too. Resolve them with the
+    // owning package's conditions, retaining only files already admitted to scan.
+    const resolved = ts.resolveModuleName(specifier, fromFile, options, ts.sys, cache).resolvedModule;
+    return resolved ? sourceNames.get(resolved.resolvedFileName.replace(/\\/g, '/')) : undefined;
   };
 }
 

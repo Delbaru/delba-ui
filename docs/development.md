@@ -645,3 +645,67 @@ ColorPicker оставался на внешнем host вместо поля в
 Регрессия DColorPicker и затронутые ContextMenu, Select, Calendar проверены
 адресными тестами; подтверждение браузером относится к отдельному сценарию
 на итоговой production-сборке.
+
+
+## Consumed data props during source extraction — 02.12.2026
+
+CMS generation treated `DTable.rows={[]}` as the Grid rows layout property and
+rejected its array length. The extractor used a name-based fallback even after
+resolving the component and seeing that it consumed rows without forwarding it.
+The fallback now applies only when that known component has no consumed binding;
+actual forwarding and native primitive props retain their existing paths.
+Reproduce with a table that maps rows into children, accepts a separate p prop,
+and receives empty rows/columns arrays. Generation must retain p_24 and emit no
+rows/columns utilities. The new source regression is in
+`tests/Tools/unit/utilities/extract.test.ts`; executable acceptance remains open.
+
+
+### Корень генерации и граница React imports — 02.12.2026
+
+CMS prepare передавал root из URL с завершающим separator, Next передавал
+нормализованный путь. Проверка принадлежности authoredRoot формировала двойной
+separator и пропускала grid validation только в prepare; Next обнаружил radius999.
+`frontendUtilityOptions` нормализует root один раз через path.resolve. Source
+регрессия в module.test.mjs сравнивает варианты root; native Icon detail dimensions
+проходят отдельную проверку resolver без ослабления сетки Flex.
+
+Импорт UI barrel из headless draft hook до установки JSDOM загрузил Lexical
+ContentEditable при CAN_USE_DOM=false. Controlled editor не получал редактируемое
+поле даже после монтажа DOM. Узкий `@delba/frontend/client` экспортирует React
+механизмы напрямую без компонентного barrel; consumers используют его для hooks.
+Воспроизведение — CMS DRichText/controlledEditor.test.tsx вместе с useFormDraft.
+
+### Верхний Modal во время появления — 02.12.2026
+
+Ранее runtime.active находил последнее уже открытое окно, пока новое верхнее
+окно ждало двухкадровый enter. Escape мог закрыть нижнее окно в этот промежуток.
+Active owner теперь последнее неснятое и незакрывающееся окно; enter не выдаёт
+нижнему окну право обрабатывать события. CMS AiLightbox.test.tsx проверяет
+настоящий вложенный DDialog, его Escape и последующий Escape нижнего окна.
+Приёмка этих source corrections выполняется после обновления consumer snapshot.
+
+
+### Next TypeScript config и ESM utilities worker — 02.12.2026
+
+Actual Next dev с next.config.ts транспилировал импортируемый watch-worker.mjs
+в CommonJS и отвергал top-level await worker bootstrap ещё до запуска worker.
+Один файл совмещал API родительского процесса и исполняемый entry. Bootstrap
+перенесён в dedicated watch-runtime.mjs, который загружает только Node Worker;
+parent watch API больше не содержит top-level await. Worker по-прежнему создаёт
+собственный ESM graph и регистрирует TypeScript sources внутри него. Этот source
+fix ожидает финальную проверку с настоящим next.config.ts; исполнение остановлено
+по указанию пользователя до завершения исходной структуры пакетов.
+
+
+### Отсутствующие optional properties и dirty draft — 02.12.2026
+
+CMS раньше сравнивала JSON.stringify и считала {} равным {body: undefined}.
+Строгое structural equality после переноса draft lifecycle делало undo пустого
+RichText dirty, хотя редактор вернул исходное отсутствующее значение. DraftOptions
+теперь принимает undefinedProperties: 'preserve' | 'ignore'; default preserve
+сохраняет строгий контракт библиотеки. CMS выбирает ignore для dirty и результата
+commit.hasNewChanges. Снимки и acknowledgement reconciliation сохраняют own keys,
+а File и прочие opaque objects по-прежнему сравниваются по identity. Обработка
+array holes не менялась. Source regressions добавлены к Form/DraftValue и CMS
+useFormDraft; существующий controlledEditor проверяет missing-field undo/redo.
+Повтор исполнения отложен до финального этапа по указанию пользователя.

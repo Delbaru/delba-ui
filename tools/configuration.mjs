@@ -10,6 +10,7 @@ export async function resolveFrontendConfiguration(settings, _rawEnv, _context) 
 }
 
 export function frontendUtilityOptions(root, settings) {
+    root = path.resolve(root);
     const library = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     return {
         scan: ['src', path.relative(root, library)],

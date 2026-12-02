@@ -45,6 +45,9 @@ test('generation uses the supplied root and padding without project discovery', 
     assert.deepEqual(options.typography, Object.keys(settings.typography));
     assert.deepEqual(options.responsive, settings.responsive);
     assert.equal(options.scan[0], 'src');
+    const withTrailingSeparator = frontendUtilityOptions(path.resolve('/explicit-root') + path.sep, settings);
+    assert.equal(withTrailingSeparator.authoredRoot, options.authoredRoot);
+    assert.deepEqual(withTrailingSeparator.scan, options.scan);
     const owner = readFileSync(new URL('../../../tools/module.mjs', import.meta.url), 'utf8');
     assert.match(owner, /createUtilities\(context\.root, frontendUtilityOptions\(context\.root, context\.settings\)\)/);
     assert.doesNotMatch(owner, /loadProjectConfig|resolveConfigFile|delba\.config|readFileSync/);

@@ -1,4 +1,4 @@
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { Worker } from 'node:worker_threads';
 import { existsSync, watch } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +9,7 @@ export function isGeneratedUtilityProjection(file) {
 }
 
 /** One utilities owner, with a fresh module graph after compiler edits. */
-export async function watchUtilities(root, options, { WorkerType = Worker, workerURL = new URL('./watch-worker.mjs', import.meta.url) } = {}) {
+export async function watchUtilities(root, options, { WorkerType = Worker, workerURL = new URL('./watch-runtime.mjs', import.meta.url) } = {}) {
     let closed = false;
     let current;
     let pending = Promise.resolve();
@@ -73,23 +73,4 @@ export async function watchUtilities(root, options, { WorkerType = Worker, worke
     try { await start(); }
     catch (error) { await close(); throw error; }
     return { close, restart };
-}
-
-if (!isMainThread && workerData?.frontendUtilities === true) {
-    const { registerFrontendSources } = await import('../registration.mjs');
-    await registerFrontendSources();
-    const { createUtilities, OWN_SOURCES } = await import('./generate.ts');
-    let restarting = false;
-    const restart = () => {
-        if (restarting) return;
-        restarting = true;
-        parentPort.postMessage('restart');
-    };
-    // SCSS/CSS are also included in the compiler implementation digest.
-    // Generated projections are outputs, never restart inputs.
-    for (const directory of OWN_SOURCES) watch(directory, { recursive: true }, (_event, file) => {
-        if (file && /\.(scss|css|json)$/.test(String(file)) && !isGeneratedUtilityProjection(file)) restart();
-    });
-    createUtilities(workerData.root, workerData.options).watch(restart);
-    parentPort.postMessage('ready');
 }

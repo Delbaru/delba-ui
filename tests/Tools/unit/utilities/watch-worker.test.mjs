@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { watchUtilities, isGeneratedUtilityProjection } from '../../../../tools/utilities/watch-worker.mjs';
 
@@ -157,5 +158,26 @@ test('both worker and recovery exclude direct CSS projection and obsolete genera
     }
     for (const file of ['Preset.ts', 'preset-css.ts', 'Preset.module.css', 'config.json', 'theme.scss']) {
         assert.equal(isGeneratedUtilityProjection(file), false);
+    }
+});
+
+
+test('actual Next TypeScript config can import the parent watcher without loading the ESM worker entry', async t => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-next-config-worker-'));
+    t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+    const nextConfigPath = path.join(directory, 'next.config.ts');
+    const parentEntry = fileURLToPath(new URL('../../../../tools/utilities/watch-worker.mjs', import.meta.url));
+    fs.writeFileSync(nextConfigPath, `import { watchUtilities } from ${JSON.stringify(parentEntry)};
+export default { env: { workerOwner: typeof watchUtilities } };
+`);
+    const { transpileConfig } = createRequire(import.meta.url)('next/dist/build/next-config-ts/transpile-config.js');
+    const previous = process.env.__NEXT_NODE_NATIVE_TS_LOADER_ENABLED;
+    process.env.__NEXT_NODE_NATIVE_TS_LOADER_ENABLED = 'false';
+    try {
+        const loaded = await transpileConfig({ nextConfigPath, dir: directory });
+        assert.equal((loaded.default ?? loaded).env.workerOwner, 'function');
+    } finally {
+        if (previous === undefined) delete process.env.__NEXT_NODE_NATIVE_TS_LOADER_ENABLED;
+        else process.env.__NEXT_NODE_NATIVE_TS_LOADER_ENABLED = previous;
     }
 });

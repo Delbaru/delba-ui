@@ -74,6 +74,8 @@ export function ActionInvocationProvider({
 export type ActionFunction<A extends readonly unknown[]> = (...args: A) => unknown;
 export interface ActionInvocationOptions<A extends readonly unknown[]> {
   action?: ActionFunction<A>;
+  /** Independent row commands may overlap; shared admissionKey remains exclusive. */
+  concurrency?: 'single' | 'parallel';
   onSettled?: (result: ActionInvocationResult) => void;
   actionName?: string;
   onSuccess?: () => void;
@@ -98,7 +100,7 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 
 /** One hook instance can be invoked from both keyboard and pointer triggers. */
 export function useActionInvocation<A extends readonly unknown[] = []>({
-  action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel,
+  action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel, concurrency = 'single',
 }: ActionInvocationOptions<A>): ActionInvocationController<A> {
   const surfaceActive = useSurfaceActive();
   const surface = useRef(surfaceActive);
@@ -108,7 +110,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
   const [localAdmission] = useState(createActionAdmission);
   const admission = services?.admission ?? localAdmission;
   const onSettledRef = useRef(onSettled);
-  const committed = useRef({ action, onSuccess, onCancel, actionName, services, admissionKey });
+  const committed = useRef({ action, onSuccess, onCancel, actionName, services, admissionKey, concurrency });
   const cancellation = useRef<(() => boolean) | null>(null);
   const mounted = useRef(false);
   const currentScope = useRef(services?.scopeKey);
@@ -119,6 +121,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
   const deliveryGeneration = useRef(0);
   const sequence = useRef(0);
   const activeTicket = useRef<number | null>(null);
+  const activeTickets = useRef(new Set<number>());
   const [pending, setPending] = useState(false);
 
   const sharedKey = admissionKey === undefined ? undefined : JSON.stringify([services?.scopeKey, identity, admissionKey]);
@@ -142,7 +145,8 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
         onCancel,
         actionName,
         services,
-        admissionKey
+        admissionKey,
+        concurrency,
     };
     if (currentAdmissionKey.current !== admissionKey) {
       currentAdmissionKey.current = admissionKey;
@@ -161,9 +165,10 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     // Only a committed identity change releases local ownership, not StrictMode effect replay.
     generation.current++;
     activeTicket.current = null;
+    activeTickets.current.clear();
     cancellation.current = null;
     setPending(false);
-  }, [services, identity, onSettled, action, onSuccess, onCancel, actionName, admissionKey]);
+  }, [services, identity, onSettled, action, onSuccess, onCancel, actionName, admissionKey, concurrency]);
 
   const invoke = (...args: A): Promise<ActionInvocationResult> | undefined => {
     const invocation = committed.current;
@@ -171,7 +176,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
         !mounted.current || !surface.current ||
         !invocation.action ||
         invocation.admissionKey !== admissionKey ||
-        activeTicket.current !== null ||
+        (invocation.concurrency === 'single' && activeTickets.current.size > 0) ||
         currentScope.current !== services?.scopeKey ||
         currentIdentity.current !== identity ||
         currentProvider.current !== services?.alive
@@ -190,6 +195,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     // Acquire before calling user code: even synchronous recursion cannot reenter.
     const ticket = ++sequence.current;
     activeTicket.current = ticket;
+    activeTickets.current.add(ticket);
     const startedScope = currentScope.current;
     const startedIdentity = currentIdentity.current;
     const startedGeneration = generation.current;
@@ -242,7 +248,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
       if (result.status === 'failed') report(result.error);
       if (
           mounted.current &&
-          activeTicket.current === ticket &&
+          activeTickets.current.has(ticket) &&
           startedGeneration === generation.current &&
           startedDelivery === deliveryGeneration.current &&
           currentSession() &&
@@ -256,11 +262,12 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
         try { onSettledRef.current?.(result); }
         catch (settlementError) { console.error('UI action settlement callback failed', settlementError); }
       }
+      const owned = activeTickets.current.delete(ticket);
       if (activeTicket.current === ticket) {
         activeTicket.current = null;
         cancellation.current = null;
-        if (mounted.current) setPending(false);
       }
+      if (owned && mounted.current && activeTickets.current.size === 0) setPending(false);
       release?.();
       return result;
     };

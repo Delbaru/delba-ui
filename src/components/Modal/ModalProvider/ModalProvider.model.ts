@@ -262,7 +262,8 @@ export function useModalStack() {
   );
   const runtime = (item: StackItem): ModalRuntime => ({
     open: item.open && !item.suspended,
-    active: !item.suspended && stack.filter((entry) => entry.open && !entry.suspended).at(-1)?.id === item.id,
+    active: !item.suspended && stack.filter((entry) =>
+      !entry.suspended && !closingRef.current.has(entry.id)).at(-1)?.id === item.id,
     closing: !item.suspended && closingRef.current.has(item.id),
     suspended: item.suspended,
     dismiss: () => dismissById(item.id),
