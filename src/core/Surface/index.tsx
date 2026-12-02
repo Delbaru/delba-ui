@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, use, useContext, useMemo, type ReactNode } from 'react';
 
 const Surface = createContext({ active: true, visible: true });
 
@@ -18,7 +18,9 @@ export function SurfaceScope({ active, visible = active, inherit = true, childre
     return <Surface.Provider value={value}>{children}</Surface.Provider>;
 }
 
-export function useSurfaceActive(): boolean { return useContext(Surface).active; }
+/** Unconfigured mechanisms must not subscribe every host to surface changes.
+ * React use(Context) supports admitting the subscription on a later render. */
+export function useSurfaceActive(enabled = true): boolean { return enabled ? use(Surface).active : true; }
 export function useSurfaceVisible(): boolean { return useContext(Surface).visible; }
 
 /** Apply props to the actual host; portals inherit the same lifecycle through React context. */

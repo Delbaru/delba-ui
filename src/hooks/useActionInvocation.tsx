@@ -102,7 +102,7 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 export function useActionInvocation<A extends readonly unknown[] = []>({
   action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel, concurrency = 'single',
 }: ActionInvocationOptions<A>): ActionInvocationController<A> {
-  const surfaceActive = useSurfaceActive();
+  const surfaceActive = useSurfaceActive(Boolean(action));
   const surface = useRef(surfaceActive);
   useLayoutEffect(() => { surface.current = surfaceActive; }, [surfaceActive]);
   const services = useContext(InvocationContext);

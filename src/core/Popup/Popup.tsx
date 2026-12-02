@@ -89,10 +89,11 @@ function coarsePointer(element: HTMLElement) {
 }
 
 export function usePopup(input?: PopupOptions) {
-    const active = useSurfaceActive();
+    const supplied = resolvePopupOptions(input);
+    const active = useSurfaceActive(Boolean(supplied));
     const tooltipScope = useTooltipScope();
     const options = resolvePopupOptions(
-        !active || (input?.preset === 'tooltip' && input.scoped && !tooltipScope) ? undefined : input,
+        !active || (supplied?.preset === 'tooltip' && supplied.scoped && !tooltipScope) ? undefined : supplied,
     );
     const anchor = useRef<HTMLElement | null>(null);
     const surface = useRef<HTMLElement | null>(null);

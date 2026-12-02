@@ -14,6 +14,11 @@ description: 'Диагностировать рендер, прокрутку, �
 Ресурсы и разрешения — [разработка](../../../docs/development.md).
 Проверка — [ui-verify](../ui-verify/SKILL.md).
 
+Для optional adapters проверяй отсутствие подписки при выключенном механизме:
+стабильный JSX и memo не останавливают context broadcast. Проверка должна считать
+commits настоящих hosts при hide/reveal и отдельно подтверждать позднее включение
+в скрытой Surface и восстановление. Договор — [Surface subscriptions](../../../docs/surface-subscriptions.md).
+
 Для compiled Preset сравнивай CSS raw/gzip и manifest вместе с DOM payload:
 лимит логических slots не ограничивает сам по себе повторение root/field/bands.
 Бюджет не увеличивают ради нулевых inline styles без одинакового измерения CSS.

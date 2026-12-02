@@ -32,7 +32,7 @@ export interface AsyncContentOptions<T> {
 }
 
 function useAsyncState<T>(input: AsyncSource<T> | AsyncSelection<T>, timing: AsyncOptions['timing'], enabled: boolean) {
-    const active = useSurfaceActive();
+    const active = useSurfaceActive(enabled);
     const state = 'resource' in input || 'resources' in input
         ? asyncSelectionState(input as AsyncSelection<T>) : asyncSourceState(input as AsyncSource<T>);
     const phase = useAsyncPresence(state.pending, timing, enabled && active);
