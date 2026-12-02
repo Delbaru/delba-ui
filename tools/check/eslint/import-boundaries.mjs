@@ -61,7 +61,7 @@ const browserProjections = new Map([
 ]);
 const serverPath = /^src\/crm\/(?:api|core|gateway|server|http|db)(?:\/|$)/;
 // Explicit lightweight presentation door; avoids loading React/RTK for pure models.
-const publicSdk = /^(?:src\/crm\/client(?:\/os)?(?:\/index(?:\.[cm]?[jt]sx?)?)?|src\/crm\/client\/(?:Project|Task|Time)\/Presentation(?:\.[cm]?[jt]sx?)?)$/;
+const publicSdk = /^(?:src\/crm\/client(?:\/os)?(?:\/index(?:\.[cm]?[jt]sx?)?)?|src\/crm\/client\/(?:Project|Task|Time|Avatar)\/Presentation(?:\.[cm]?[jt]sx?)?)$/;
 const serverAuth = /^src\/crm\/(?:api(?:\/requireViewer)?|gateway(?:\/index)?|core\/(?:access|errors))(?:\/index)?(?:\.[cm]?[jt]sx?)?$/;
 const clientPath = /^src\/crm\/client(?:\/|$)/;
 const legacyWidgets = /^src\/crm\/widgets(?:\/|$)/;

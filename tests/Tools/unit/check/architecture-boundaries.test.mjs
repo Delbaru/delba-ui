@@ -5,6 +5,17 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { checkImportBoundaries, checkTestPlacement, importBoundaryViolation } from '@delba/eslint';
 
+test('Avatar exposes only its exact lightweight presentation contract, preserving private and server boundaries', () => {
+    const consumer = '/checkout/src/shared/ui/DAvatar/DAvatar.tsx';
+    assert.equal(importBoundaryViolation(consumer, '@/crm/client/Avatar/Presentation'), null);
+    for (const target of ['@/crm/client/Avatar/Presentation/private', '@/crm/client/Avatar/Read']) {
+        assert.match(importBoundaryViolation(consumer, target), /private client implementation/);
+    }
+    assert.match(importBoundaryViolation(consumer, '@/crm/core/avatars/types'), /Server implementation/);
+    assert.equal(importBoundaryViolation('/checkout/src/crm/client/Avatar/Presentation.ts', '@/crm/contracts/avatars'), null);
+    assert.match(importBoundaryViolation('/checkout/src/crm/client/Avatar/Presentation.ts', '@/crm/core/avatars/avatar'), /Client runtime/);
+});
+
 test('Project presentation is a public lightweight door while private defaults and Core remain restricted', () => {
     const consumer = '/checkout/src/views/Projects/model/ProjectFilters.ts';
     for (const specifier of ['@/crm/client/Project/Presentation', '../../../crm/client/Project/Presentation.ts']) {
