@@ -28,6 +28,9 @@ stylesheet не требуй фиктивный пустой модуль; ре�
 CSS metadata/admission проверяй actual Next build и runtime, а не расширением
 unit-loader: Turbopack не принял ICSS `:export`, который понимал тестовый parser.
 Version proof использует обычный локальный непустой класс CSS Module.
+Generated global selectors импортирует непосредственно JS-владелец доставки;
+CSS Module proof не импортирует global CSS, поскольку Next локализует его зависимости.
+При проверке доставки сверяй raw runtime classes с actual Next selectors и computed style.
 
 DOM-бюджет compiler принимай на реальных D-ролях и смешанных instance props,
 а не только на изолированных примитивах: Text 4/0 не предотвратил Project

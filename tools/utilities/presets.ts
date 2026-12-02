@@ -571,8 +571,8 @@ export function createPresetCompiler() {
         const css = emitPresetStyles({ ...emission, partition: 'field-typography' });
         const canonicalCss = emitPresetStyles({ ...emission, partition: 'remaining' });
         const componentCss = emitPresetStyles({ ...emission, partition: 'remaining', mode: 'surface', fallback: false });
-        const cssModule = emitPresetStylesProof({ version, stylesheet: 'dpu.g.css' });
-        const componentCssModule = emitPresetStylesProof({ version, stylesheet: 'dpc.g.css' });
+        const cssModule = emitPresetStylesProof({ version });
+        const componentCssModule = emitPresetStylesProof({ version });
         return { ts, css, canonicalCss, componentCss, cssModule, componentCssModule, broadcast: broadcastMap, broadcastCount: broadcast.size,
             bundles: bundles as CompiledBundles, bundleCost, bundleBudget: limit,
             broadcastOwners: [...broadcastOwners].sort(compare), count: entries.length, slots: slotCount, manifest, atoms: rawAtoms, version, entries, surfaces: indexed,

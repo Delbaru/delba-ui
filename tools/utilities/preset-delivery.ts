@@ -272,6 +272,8 @@ export function certifyPresetDelivery(requested: PresetDelivery, inventory: Pres
 
 export function renderComponentStylesBridge(mode: PresetDelivery): string {
     return '// AUTO-GENERATED: tools/utilities. Do not edit.\n' +
+        "import './du.g.css';\n" +
+        `import './${mode === 'surface' ? 'dpc' : 'dpu'}.g.css';\n` +
         `import styles from './${mode === 'surface' ? 'dpc' : 'du'}.g.module.css';\n` +
         `export const componentPresetDelivery: 'canonical' | 'surface' = '${mode}';\nexport default styles;\n`;
 }

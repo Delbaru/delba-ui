@@ -740,9 +740,13 @@ emitPresetStylesProof imports du.g.css/dpc.g.css through .module.css. Their
 selectors become local names such as dpc_g_duR_Bo1tvW-0__IaJdj, while
 PresetPrograms/Resolver emit raw duPS/duR classes. The HTTP200 stylesheet and
 version proof do not establish that runtime classes match delivered selectors.
-No fix is included in this checkpoint. Keep the capability proof local, deliver
-runtime generated selectors through a verified global CSS boundary, then build
-actual Next and assert computed position/grow/height before visual acceptance.
+Correction: proof modules contain only local capability classes. Preset.ts
+imports du.g.css then dpu.g.css directly; generated ComponentStyles bridge
+imports du.g.css then the selected dpc.g.css/dpu.g.css directly. Preset.generated.ts
+remains CSS-free for model/SSR consumers. Compiler and delivery source regressions
+assert those owners and prohibit @import in proofs. After regeneration, build
+actual Next and assert computed position/grow/height before visual acceptance;
+source regressions alone do not prove bundler localization or runtime acceptance.
 Do not hand-edit generated files or compensate with consumer layout overrides.
 Evidence: OS docs/lessons/production-generated-styles.md; production QA1440x1000
 had scrollWidth2243 and WorkspaceViewport position:static. Retention was proven

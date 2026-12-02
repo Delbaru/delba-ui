@@ -71,14 +71,12 @@ test('static delivery uses disjoint deterministic global anchors and preserves t
     assert.ok(mixed.indexOf('padding:4px;') < mixed.indexOf('padding-left:8px;'));
 });
 
-test('proof modules import their matching global sheet and export only local capability classes', () => {
-    for (const stylesheet of ['dpu.g.css', 'dpc.g.css'] as const) {
-        const proof = compilerCss.emitPresetStylesProof({ version: '0123456789ab', stylesheet });
-        assert.equal(proof, "@import './du.g.css';\n@import './" + stylesheet + "';\n" +
-            '.ui_Preset{--ui-preset-anchor-proof:1;}\n.' + PRESET_FALLBACK_SCHEMA + '{--ui-preset-fallback-schema:3;}\n' +
-            '.Version_0123456789ab{--ui-preset-version:1;}\n');
-        assert.doesNotMatch(proof, /duP[CS]_|:global\(|@layer/);
-    }
+test('proof modules export only local capability classes without localizing global dependencies', () => {
+    const proof = compilerCss.emitPresetStylesProof({ version: '0123456789ab' });
+    assert.equal(proof,
+        '.ui_Preset{--ui-preset-anchor-proof:1;}\n.' + PRESET_FALLBACK_SCHEMA + '{--ui-preset-fallback-schema:3;}\n' +
+        '.Version_0123456789ab{--ui-preset-version:1;}\n');
+    assert.doesNotMatch(proof, /duP[CS]_|:global\(|@layer|@import/);
 });
 
 test('tools and runtime share dependency topology and ordered emission', () => {
@@ -168,6 +166,6 @@ test('compiler proofs share one typography owner before disjoint canonical and c
         assert.equal((output.css + output.componentCss).includes(token), (output.css + output.canonicalCss).includes(token), 'Static admission tokens remain available in both paths');
     }
     assert.ok(output.componentCssModule.includes('.Version_' + output.version));
-    assert.ok(output.cssModule.startsWith("@import './du.g.css';\n@import './dpu.g.css';\n"));
-    assert.ok(output.componentCssModule.startsWith("@import './du.g.css';\n@import './dpc.g.css';\n"));
+    assert.equal(output.cssModule, output.componentCssModule);
+    assert.doesNotMatch(output.cssModule, /@import/);
 });

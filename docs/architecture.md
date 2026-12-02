@@ -39,8 +39,10 @@ field typography properties и их transport tokens для обоих корн�
 статические component programs. Один native CSS nesting parent на tier
 выносит общий state predicate из leaf-селекторов. Parent — один compound
 с собственным versioned корнем и нулевой specificity состояния, не список селекторов.
-Малые `du.g.module.css`/`dpc.g.module.css` сначала импортируют общий `du.g.css`,
-затем соответствующий remainder и дают настоящие локальные Version/Fallback proofs.
+Малые `du.g.module.css`/`dpc.g.module.css` дают только локальные Version/Fallback
+proofs, без CSS imports. JS-владельцы `Preset.ts` и `ComponentStyles.generated.ts`
+сначала импортируют общий global `du.g.css`, затем соответствующий global remainder.
+Импорт global CSS через CSS Module запрещён: Next локализует и его селекторы.
 Единственный typography owner сохраняет порядок равных по специфичности
 публичных RichText rules и при смешанном импорте pure helper с компонентами.
 Фильтрация готовых whole blocks выполняется после полной band compression,

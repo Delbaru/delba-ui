@@ -17,7 +17,8 @@
 
 Реальный путь: DButton/DText и остальные D-роли → resolvePresetProps →
 PresetPlan (слоты) → PresetPrograms (admission/composition) → один
-tools/utilities compiler (inventory/manifest/ordered rules) → CSS Module →
+tools/utilities compiler (inventory/manifest/ordered rules) → global CSS
+через JS-владельца доставки, отдельно локальный CSS Module proof →
 CSSOM. Значения и state predicates раньше перемножались на уровне emission:
 76 properties × 24 tiers × 3 bands × 2 targets = 10 944 обязательных
 fallback rules, плюс 2 на наблюдаемую broadcast pair. По замерам владельца
@@ -53,9 +54,11 @@ Shape-specific ресурс без обязательного изменения
 
 ## Договор выбранного представления
 
-`du.g.module.css` создаётся тем же compiler. Один parent
-`.ui_Preset:where(predicate)` на tier (base/explicit — без predicate);
-внутри `&:global(.marker)` и field-вариант с `:global(.ui_Field)`.
+Global CSS и локальные proof modules создаются тем же compiler. Один versioned
+parent `.duPC_version:where(predicate)` или `.duPS_version:where(predicate)`
+на tier (base/explicit — без predicate); внутри `&.marker` и field-вариант
+с `.ui_Field`. JS-владелец импортирует global CSS напрямую, чтобы Next
+не локализовал эти runtime selectors через CSS Module dependency.
 У parent ровно один selector; `:where` даёт 0 specificity, поэтому
 native `&` эквивалентен прежнему compound. Field child остаётся
 `> :where([data-ui-preset-field])`. Field token values с var() по-прежнему
@@ -516,9 +519,12 @@ PS → RichText → PC давал компоненту 13px, helper field — 19
 baseline давал обоим 13px. Schema12 использует единственный shared `du.g.css`
 для семи field typography properties и transport tokens; `dpu.g.css` содержит
 оставшуюся canonical matrix, `dpc.g.css` — оставшиеся component static rules.
-Оба proof modules импортируют shared owner первым. Девять outputs входят в
-receipt. Actual Next build и повтор Chromium111 дали пяти public pairs нулевые
-расхождения, RichText обоим 13px/22,75px, как canonical baseline. Проверки
+Оба JS-владельца доставки импортируют shared owner первым, затем свой global
+remainder; proof modules содержат только локальные capability classes. Девять outputs входят в
+receipt. Исторический Actual Next build и повтор Chromium111 до текущего
+исправления global CSS delivery дали пяти public pairs нулевые расхождения,
+RichText обоим 13px/22,75px, как canonical baseline. Этот результат не принимает
+новую границу импорта: свежий mixed-import Next repeat остаётся открытым. Проверки
 partition сохраняют исходный порядок и выполняют фильтрацию после compression.
 
 Непосредственно в OS schema11 Chromium111 проверены login на 1440/900/390 px

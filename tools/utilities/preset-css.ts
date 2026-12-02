@@ -29,7 +29,7 @@ type Emission = {
 /** One native nested selector per tier factors the state predicate out of
  * every leaf. The parent is a single compound with zero-specificity state
  * test, so & has exactly the former root specificity (no :is-list inflation).
- * This is plain global CSS; the importing proof module owns only its exports. */
+ * This is plain global CSS; its JS owner imports it outside CSS Module scope. */
 export function emitPresetStyles({ version, media, broadcast, blocks, declarations, fieldTokens, aliases,
     fallback = true, partition, mode = fallback === 'field-typography' ? 'surface' : 'canonical' }: Emission): string {
     const program = (ids: readonly string[], target: Target, anchor = '&') =>
@@ -119,14 +119,12 @@ export function emitPresetStyles({ version, media, broadcast, blocks, declaratio
     return output.join('');
 }
 
-/** Keep the public CSS Module import and its capability/version exports while
- * linking its deterministic global rules through a real CSS dependency. */
-export function emitPresetStylesProof({ version, stylesheet }: {
+/** Local capability exports only. Global rules must enter through their JS
+ * owner: CSS @import from a module also localizes the imported selectors. */
+export function emitPresetStylesProof({ version }: {
     version: string;
-    stylesheet: 'dpu.g.css' | 'dpc.g.css';
 }): string {
-    return "@import './du.g.css';\n@import './" + stylesheet + "';\n" +
-        '.ui_Preset{--ui-preset-anchor-proof:1;}\n' +
+    return '.ui_Preset{--ui-preset-anchor-proof:1;}\n' +
         '.' + PRESET_FALLBACK_SCHEMA + '{--ui-preset-fallback-schema:3;}\n' +
         '.Version_' + version + '{--ui-preset-version:1;}\n';
 }

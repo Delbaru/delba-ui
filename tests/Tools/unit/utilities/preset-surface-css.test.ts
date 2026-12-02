@@ -302,6 +302,9 @@ async function fixtureResolvers(output: ReturnType<ReturnType<typeof createPrese
     const resolver = javascript(resolverSource);
     const proof = { ui_Preset: 'actual-fixture-proof', Fallback_3: 'schema', ['Version_' + output.version]: 'version' };
     const facadeSource = readFileSync(new URL('../../../../src/core/Preset/Preset.ts', import.meta.url), 'utf8')
+        // This data-URL fixture executes resolution only; actual CSS delivery
+        // belongs to the JS-owner regression and Next browser acceptance.
+        .replace(/^import '\.\/(?:du|dpu)\.g\.css';\r?\n/gm, '')
         .replace("from './PresetResolver'", 'from ' + JSON.stringify(resolver))
         .replace("import styles from './du.g.module.css';", 'const styles = ' + JSON.stringify(proof) + ';');
     const engine = await import(resolver) as typeof import('../../../../src/core/Preset/PresetResolver');

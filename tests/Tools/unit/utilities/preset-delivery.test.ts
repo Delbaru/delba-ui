@@ -26,11 +26,22 @@ function fixture(t: { after: (callback: () => void) => void }) {
 test('component bridge imports exactly one selected sheet and leaves the pure facade independent', () => {
     for (const mode of ['canonical', 'surface'] as const) {
         const bridge = renderComponentStylesBridge(mode);
-        assert.equal([...bridge.matchAll(/\bimport\b/g)].length, 1);
+        assert.equal([...bridge.matchAll(/\bimport\b/g)].length, 3);
+        assert.ok(bridge.startsWith("// AUTO-GENERATED: tools/utilities. Do not edit.\nimport './du.g.css';\n"));
+        assert.ok(bridge.includes(mode === 'surface' ? "import './dpc.g.css';" : "import './dpu.g.css';"));
+        assert.ok(!bridge.includes(mode === 'surface' ? "import './dpu.g.css';" : "import './dpc.g.css';"));
         assert.ok(bridge.includes(mode === 'surface' ? "'./dpc.g.module.css'" : "'./du.g.module.css'"));
         assert.ok(bridge.includes(`componentPresetDelivery: 'canonical' | 'surface' = '${mode}'`));
         assert.ok(!bridge.includes(mode === 'surface' ? "'./du.g.module.css'" : "'./dpc.g.module.css'"));
     }
+});
+
+test('pure helper owns canonical global CSS without adding CSS to the pure generated manifest', () => {
+    const preset = fs.readFileSync(new URL('../../../../src/core/Preset/Preset.ts', import.meta.url), 'utf8');
+    assert.match(preset, /import '\.\/du\.g\.css';\s*import '\.\/dpu\.g\.css';\s*import styles from '\.\/du\.g\.module\.css';/);
+    assert.doesNotMatch(preset, /dpc\.g/);
+    const manifest = fs.readFileSync(new URL('../../../../src/core/Preset/Preset.generated.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(manifest, /import[^\n]*\.css/);
 });
 
 test('default canonical delivery needs no sparse certificate; authored layer changes revoke surface delivery', t => {
