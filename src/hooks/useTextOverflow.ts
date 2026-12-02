@@ -54,13 +54,37 @@ function observeOverflow(el: HTMLElement, publish: (snapshot: Snapshot) => void)
     };
     const resize = view?.ResizeObserver ? new view.ResizeObserver(schedule) : null;
     resize?.observe(el);
-    const mutation = view?.MutationObserver ? new view.MutationObserver(schedule) : null;
-    mutation?.observe(el, { attributes: true, childList: true, characterData: true, subtree: true });
+    const mutation = view?.MutationObserver ? new view.MutationObserver(records => {
+        const checked = new Map<Node, Set<string>>();
+        for (const record of records) {
+            if (record.type !== 'attributes') {
+                schedule();
+                return;
+            }
+            const name = record.attributeName;
+            if (!name) continue;
+            let names = checked.get(record.target);
+            if (!names) {
+                names = new Set();
+                checked.set(record.target, names);
+            }
+            if (names.has(name)) continue;
+            names.add(name);
+            // React can temporarily clear input.name during an otherwise clean commit.
+            // Compare the batch's initial value with its final value before invalidating layout.
+            if ((record.target as Element).getAttribute(name) !== record.oldValue) {
+                schedule();
+                return;
+            }
+        }
+    }) : null;
+    mutation?.observe(el, { attributes: true, attributeOldValue: true, childList: true, characterData: true, subtree: true });
     // The box can stay the same size while inherited font or visibility changes.
     for (let ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
         mutation?.observe(ancestor, {
             attributes: true,
-            attributeFilter: ['class', 'style', 'hidden', 'dir', 'data-theme', 'data-state', 'data-scheme'],
+            attributeOldValue: true,
+            attributeFilter: ['class', 'style', 'hidden', 'dir', 'state', 'data-theme', 'data-state', 'data-scheme'],
         });
     }
     const fonts = doc.fonts;

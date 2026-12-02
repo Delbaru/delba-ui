@@ -286,6 +286,29 @@ delba-verify задаёт общий порядок. Исправляй прич
 
 ## Подтверждённые ошибки
 
+02.12.2026: `assert.deepEqual(events, [])` в новом layout-read тесте сужал
+изменяемый массив до `never[]`, и последующий callback с `events.push('late')`
+не проходил standalone TypeScript. Assertions теперь сравнивают снимок
+`[...events]`, сохраняя проверку порядка и тип изменяемого журнала. Проверка:
+standalone `tsc --noEmit -p tsconfig.json` и адресный layout-read test.
+
+`useTextOverflow` наблюдал `data-state` предков, хотя `stateProps` и Preset
+используют атрибут `state`. Смена унаследованной типографики через состояние
+не перемеряла переполнение при неизменных тексте и размере input. Фильтр
+MutationObserver теперь включает `state`. Регрессия:
+`tests/Hooks/integration/useTextOverflow.dom.test.tsx` меняет и удаляет состояние
+предка через `stateProps`, сохраняет тот же input и clientWidth и проверяет
+отложенное обновление overflow без ResizeObserver/input событий.
+Тот же observer ошибочно считал временный сброс React атрибута input.name
+изменением геометрии: clean render снова запускал измерение. Теперь первый
+oldValue каждого атрибута в batch сравнивается с его итоговым значением;
+изменение и восстановление атрибута без итоговой разницы не инвалидирует layout.
+Регрессия сохраняет проверку clean render и отдельный batch class → remove.
+Воспроизведение: `node --import tsx --import ./tools/check/unit-runtime.mjs --test
+tests/Hooks/integration/useTextOverflow.dom.test.tsx`.
+Локальная проверка 02.12.2026: 1/1 PASS; браузерная геометрия этим JSDOM-тестом
+не подтверждается.
+
 Callback ref может повторно установиться в React StrictMode раньше effect,
 который вызывает `resume()`. Disposed LayoutStore раньше записывал host в активный
 `element` без observer; последующий `resume()` пропускал reattach того же узла.

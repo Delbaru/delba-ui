@@ -30,11 +30,11 @@ test('layout reads precede all publications; cancelled work and other documents 
     cancel();
     assert.equal(first.frames.size, 1);
     assert.equal(second.frames.size, 1);
-    assert.deepEqual(events, []);
+    assert.deepEqual([...events], []);
     first.flush();
-    assert.deepEqual(events, ['read A', 'read B', 'write A', 'write B']);
+    assert.deepEqual([...events], ['read A', 'read B', 'write A', 'write B']);
     second.flush();
-    assert.deepEqual(events, ['read A', 'read B', 'write A', 'write B', 'read C']);
+    assert.deepEqual([...events], ['read A', 'read B', 'write A', 'write B', 'read C']);
     const last = scheduleLayoutRead(first.document, () => { events.push('late'); });
     last();
     assert.equal(first.frames.size, 0);
