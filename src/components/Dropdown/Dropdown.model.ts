@@ -211,6 +211,9 @@ export function useDropdown({
   }, [open, portalNode, initialFocus]);
 
   useLayoutEffect(() => {
+    // A closed popup neither consumes new coordinates nor needs resize observers.
+    // Recompute synchronously on open, before the first visible frame.
+    if (!open) return;
     const owner = (rootRef.current ?? geometryRef.current)?.ownerDocument.defaultView;
     if (!owner) return;
     const sync = () =>
@@ -219,7 +222,7 @@ export function useDropdown({
           {
             root: rootRef.current,
             anchor: geometryRef.current,
-            panel: panelRef.current,
+            panel: portal ? null : panelRef.current,
             probe: probeRef.current,
             scope: scopeRef.current ?? (external ? surfaceRef.current : null),
           },
@@ -237,6 +240,7 @@ export function useDropdown({
       owner.removeEventListener('resize', sync);
     };
   }, [
+    open,
     rootNode,
     portal,
     portalNode,

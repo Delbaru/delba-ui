@@ -174,6 +174,15 @@ CSS и JS используют timing/easing одного конфига. SSR с
 запрос. Используй общие root/observers для reveal, parallax и perspective.
 Учитывай reduced motion и освобождай listeners, таймеры и кадры после завершения.
 
+Измерение переполнения текста и CSS-margin непрерывного motion не выполняется
+в callback ref или синхронном layout effect. Общая очередь layout reads
+принадлежит DOM document: чтения одного кадра идут до публикаций. Переполнение
+инвалидируется изменением native value, DOM, геометрии, шрифтов и возвратом
+видимости; отцепленный target не публикует результат. Motion использует
+IntersectionObserver по document и margin, сохраняя scoped CSS overrides;
+отдельные окна не разделяют observer. Dropdown читает геометрию только в
+открытом состоянии; portal positioning остаётся у floating owner.
+
 Host может подключить `pageReadyScript` из `@delba/frontend/startup` в head перед
 body с нужным CSP nonce. Скрипт ждёт layout шрифтов и освобождает страницу по
 таймауту (по умолчанию 3000 мс). Без JS контент виден. Для этого bootstrap
