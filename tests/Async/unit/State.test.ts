@@ -86,3 +86,31 @@ test('only null and undefined mean no error; object errors preserve identity', (
     assert.equal(state.hasError, true);
     assert.equal(state.keepCurrent, true);
 });
+
+test('explicit terminal status does not require an error payload, even in a required set', async () => {
+    for (const status of ['denied', 'missing', 'expired', 'error'] as const) {
+        let retries = 0;
+        const source = { status, data: 'retired', loading: true, retry: () => { retries++; } };
+        const single = asyncSourceState(source);
+        const group = asyncResourcesState({
+            source,
+            other: { status: 'ready', data: 'current', error: 'refresh warning' },
+            pending: { status: 'loading' },
+        });
+        for (const state of [single, group]) {
+            assert.equal(state.status, status);
+            assert.equal(state.hasError, true);
+            assert.equal(state.error, undefined);
+            assert.equal(state.pending, false);
+            assert.equal(state.ready, false);
+            assert.equal(state.keepCurrent, false);
+            assert.equal(state.data, undefined);
+        }
+        await group.retry?.();
+        assert.equal(retries, 1);
+        const disabled = asyncResourcesState({ source, selection: { status: 'disabled' } });
+        assert.equal(disabled.status, 'disabled');
+        assert.equal(disabled.hasError, false);
+        assert.equal(disabled.retry, undefined);
+    }
+});

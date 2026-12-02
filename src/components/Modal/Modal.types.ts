@@ -24,6 +24,8 @@ export interface ModalCloseOptions {
 }
 
 export interface ModalScrollOptions extends LayoutSpaceProps {
+    /** Block flow by default; column lets a workspace compose fixed header/footer and its own viewport. */
+    layout?: 'block' | 'column';
     /** A workspace may own its scrolling inside the content. */
     overflow?: 'auto' | 'hidden';
     /** Native scrollbar appearance, shared with ScrollArea. Does not add a scroll container. */

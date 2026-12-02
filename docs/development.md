@@ -732,3 +732,20 @@ commit.hasNewChanges. Снимки и acknowledgement reconciliation сохра�
 array holes не менялась. Source regressions добавлены к Form/DraftValue и CMS
 useFormDraft; существующий controlledEditor проверяет missing-field undo/redo.
 Повтор исполнения отложен до финального этапа по указанию пользователя.
+
+### Async terminal status и Modal content viewport — 02.12.2026
+
+Permissive AsyncSource допускает terminal status без error payload. Ранее
+required set принимал такой источник за pending, а одиночный renderer не
+представлял отказ. Исправление в Async/State сохраняет status и отсутствие
+payload, но вычисляет hasError из authority; ready refresh warnings не
+подменяют ошибку required terminal. Disabled по-прежнему маскирует весь набор.
+Регрессии: tests/Async/unit/State.test.ts и Content.test.ts.
+
+CMS DDialog оформлял собственный scroll owner через private дочерний div Modal.
+У существующего viewport добавлен scroll.layout: 'column', default block
+сохранён. Проверка: tests/Modal/integration/ModalSuspension.dom.test.tsx
+использует column/hidden с retained draft и прежним focus boundary. Для
+исполняемой browser-приёмки проверить фиксированные header/footer, один
+вертикальный viewport на узком и широком экране, Tab/Escape, focus restoration
+и reduced motion. Исполнение новых регрессий и browser gate — not-run.

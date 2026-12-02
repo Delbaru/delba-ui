@@ -11,7 +11,7 @@ export type AsyncOptions<T = unknown> = AsyncSelection<T> & {
     preset: 'default';
     loading?: ReactNode;
     empty?: ReactNode;
-    error?: ReactNode | ((error: unknown, retry?: () => unknown) => ReactNode);
+    error?: ReactNode | ((error: unknown, retry?: () => unknown, status?: AsyncSnapshot<T>['status']) => ReactNode);
     timing?: { delay?: number; hide?: number };
 };
 
@@ -29,6 +29,15 @@ export interface AsyncContentOptions<T> {
     empty?: ReactNode;
     /** The caller owns error markup, language and retry presentation. */
     error?: ReactNode | ((state: AsyncSnapshot<T>) => ReactNode);
+}
+
+function terminalMessage(status: AsyncSnapshot<unknown>['status']): string {
+    switch (status) {
+        case 'denied': return 'Нет доступа.';
+        case 'missing': return 'Не найдено.';
+        case 'expired': return 'Доступ истёк.';
+        default: return 'Не удалось загрузить.';
+    }
 }
 
 function useAsyncState<T>(input: AsyncSource<T> | AsyncSelection<T>, timing: AsyncOptions['timing'], enabled: boolean) {
@@ -56,7 +65,7 @@ export function renderAsyncContent<T>(
     const failure = state.hasError
         ? typeof options.error === 'function'
             ? options.error(state)
-            : options.error ?? <span role="alert">Не удалось загрузить.</span>
+            : options.error ?? <span role="alert">{terminalMessage(state.status)}</span>
         : null;
 
     // A completed failure wins over a pending flag or an unfinished skeleton exit.
@@ -116,9 +125,9 @@ export function useAsyncContent(options: AsyncOptions | undefined, children: Rea
     return renderAsyncContent(state, {
         loading: options.loading,
         empty: options.empty,
-        error: ({ error, retry }) => (
+        error: ({ error, retry, status }) => (
             <span role="alert">{typeof options.error === 'function'
-                ? options.error(error, retry) : options.error ?? 'Не удалось загрузить.'}</span>
+                ? options.error(error, retry, status) : options.error ?? terminalMessage(status)}</span>
         ),
     }, children);
 }

@@ -415,6 +415,8 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
             onKeyDown: dialog.onKeyDown,
         },
         scroll: {
+            display: scroll?.layout === 'column' ? 'flex' as const : 'block' as const,
+            dir: scroll?.layout === 'column' ? 'column' as const : undefined,
             ...scrollbarProps(scroll?.scrollbar),
             style: { ...scrollbarProps(scroll?.scrollbar).style, overflowY: scroll?.overflow },
             className: cx(

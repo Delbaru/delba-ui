@@ -144,3 +144,38 @@ test('a layout skeleton may fill its flex parent without hiding ready data', () 
     }, 'content');
     assert.match(renderToStaticMarkup(result.children), /<div[^>]*data-fill="true"/);
 });
+
+for (const [status, message] of [
+    ['denied', 'Нет доступа.'],
+    ['missing', 'Не найдено.'],
+    ['expired', 'Доступ истёк.'],
+    ['error', 'Не удалось загрузить.'],
+] as const) {
+    test(`terminal ${status} without a payload is visible instead of stale data or a skeleton`, () => {
+        const retry = () => undefined;
+        const state = {
+            ...asyncSourceState({ status, data: 'retired', retry }),
+            phase: 'leaving' as const,
+        };
+        const result = renderAsyncContent(state, { loading: 'skeleton', empty: 'empty' }, 'retired');
+        const html = renderToStaticMarkup(result.children);
+        assert.ok(html.includes(message));
+        assert.match(html, /role="alert"/);
+        assert.doesNotMatch(html, /retired|skeleton|empty/);
+        assert.equal(result.busy, false);
+
+        function NativeContent() {
+            return useAsyncContent({
+                preset: 'default',
+                resource: { status, retry },
+                error: (error, refetch, terminal) => {
+                    assert.equal(error, undefined);
+                    assert.equal(refetch, retry);
+                    assert.equal(terminal, status);
+                    return message;
+                },
+            }, 'retired').children;
+        }
+        assert.ok(renderToStaticMarkup(createElement(NativeContent)).includes(message));
+    });
+}

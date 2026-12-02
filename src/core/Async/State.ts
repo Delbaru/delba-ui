@@ -26,7 +26,9 @@ export function asyncSourceState<T>(from: AsyncSource<T>) {
         const error = disabled ? undefined : from.error;
         return { data: ready ? from.data : undefined, error,
             status: from.status, ready, disabled,
-            hasError: error !== undefined && error !== null,
+            hasError: !disabled && (from.status === 'denied' || from.status === 'missing'
+                || from.status === 'expired' || from.status === 'error'
+                || (error !== undefined && error !== null)),
             pending: from.status === 'loading', keepCurrent: ready,
             empty: ready && (from.empty ?? isAsyncEmpty(from.data)),
             refreshing: ready && Boolean(from.refreshing), retry: from.retry };
@@ -57,12 +59,12 @@ export function asyncResourcesState<S extends AsyncResources>(resources: S) {
     const disabled = states.some(({ state }) => state.disabled);
     const ready = !failed && !disabled && states.every(({ state }) => state.ready);
     const warning = states.find(({ state }) => state.hasError);
-    const error = disabled ? undefined : failed?.state.error ?? warning?.state.error;
+    const error = disabled ? undefined : failed ? failed.state.error : warning?.state.error;
     const status: ReturnType<typeof asyncSourceState>['status'] = disabled ? 'disabled' : failed?.state.status ?? (ready ? 'ready' : 'loading');
     return {
         data: ready ? Object.fromEntries(states.map(({ key, state }) => [key, state.data])) as AsyncValues<S> : undefined,
         status,
-        ready, disabled, error, hasError: error !== undefined && error !== null,
+        ready, disabled, error, hasError: !disabled && Boolean(failed || warning),
         pending: !failed && !disabled && !ready, keepCurrent: ready,
         empty: false, refreshing: ready && states.some(({ state }) => state.refreshing),
         retry: disabled ? undefined : async () => {

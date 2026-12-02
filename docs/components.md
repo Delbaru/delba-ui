@@ -144,6 +144,11 @@ Modal/Backdrop продолжают использовать существую�
 `ui.async.use`, общий для native Async и проектных адаптеров. Публичные типы —
 `AsyncSnapshot<T>` и `AsyncContentOptions<T>`. Ошибка без `keepCurrent` имеет
 приоритет над loading; затем выбираются фаза, пустое состояние или данные.
+Явные `denied`, `missing`, `expired`, `error` завершают и одиночный источник,
+и required set даже без payload ошибки. Исходный `error` сохраняется без
+синтетического значения; `hasError` отражает также терминальный статус.
+Native `AsyncOptions.error` получает status третьим необязательным аргументом;
+по умолчанию терминальные статусы имеют разные сообщения.
 `reserveLoadingSpace` по умолчанию `false`; адаптер может включить сохранение
 геометрии скрытого skeleton во время ожидания. Renderer не создаёт подписки
 и таймеры: lifecycle принадлежит одному `ui.async.use`.
@@ -441,7 +446,7 @@ export function OrderStatus({ status }: { status: string }) {
 | Dropdown | Панель возле триггера. Позиционирование, dismiss, overlay и nested portal принадлежат поверхности. По умолчанию быстрый `panel.animate.appearance` при open/close; явный `panel.animate` заменяет эффект. |
 | ContextPopup | Контекстная панель в переданной `point` с opener и возвратом фокуса. `point: null` закрывает панель с сохранением DOM до завершения исчезновения. `ui.popup` context поддерживает `includeControls: true` для вложенных ссылок/кнопок; текстовые поля сохраняют native menu. |
 | MediaDropDown | Выбор медиа через URL или загрузку файла. |
-| Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `suspended` временно скрывает уже открытый диалог, сохраняя portal и state детей; активные focus/Escape/scroll lock отключаются. Вложенные диалоги наследуют suspension, настоящее закрытие уничтожает скрытое содержимое. `inheritSuspension` по умолчанию `true`; независимое решение может отключить наследование, но собственный `suspended` всегда имеет приоритет. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. |
+| Modal | Диалог с `trigger` или `open` и `onOpenChange`, overlay, focus boundary и доступным именем. `suspended` временно скрывает уже открытый диалог, сохраняя portal и state детей; активные focus/Escape/scroll lock отключаются. Вложенные диалоги наследуют suspension, настоящее закрытие уничтожает скрытое содержимое. `inheritSuspension` по умолчанию `true`; независимое решение может отключить наследование, но собственный `suspended` всегда имеет приоритет. `drag: { handle, margin }` задаёт селектор ручки и отступ от viewport в CSS px. `closeOn.ignoreWithin` оставляет клавиатурные события области, выбранной селектором. `scroll.overflow` выбирает `auto` или `hidden`. `scroll.layout: 'column'` переключает существующий content viewport на Flex column; default `'block'` сохраняет прежний flow. Для собственного вложенного scroll owner сочетать `layout: 'column'`, `overflow: 'hidden'`, `gutter: false`, без private DOM selectors. |
 | ModalProvider | Стек модальных окон и программное открытие через `useModal`. |
 | Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. Активация триггера убирает подсказку до нового hover/focus; смена подписи не возвращает уже закрытую focus-подсказку. |
 | TooltipScope | Подключает подсказки со scoped-настройкой к области интерфейса. |
