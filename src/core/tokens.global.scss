@@ -5,12 +5,12 @@
 
 @include meta.load-css('./base');
 
-@include meta.load-css('./motion');
-@include meta.load-css('./scrollbar-policy');
+@include meta.load-css('frontend/motion');
+@include meta.load-css('frontend/scrollbar-policy');
 @include meta.load-css('./Startup/Startup.module');
 @include meta.load-css('./Scroll/Scrollbar.module');
 @include meta.load-css('./PageTransition/PageTransition.module');
 
 @layer ui.utilities {
-    @include meta.load-css('./utilities');
+    @include meta.load-css('frontend/utilities');
 }

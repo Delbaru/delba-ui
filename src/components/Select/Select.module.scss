@@ -1,8 +1,8 @@
 @use 'sass:map' as frontendMap;
-@use '../../core/responsive-generated' as frontendResponsive;
+@use 'frontend/responsive-generated' as frontendResponsive;
 @use '../../core/scss-utils' as utils;
 @use '../../core/mixins' as m;
-@use '../../core/field-sizes' as fields;
+@use 'frontend/field-sizes' as fields;
 @layer ui.components {
   .Select {
   }

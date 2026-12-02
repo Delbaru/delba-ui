@@ -4,6 +4,7 @@ import React, { act, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { Modal, ModalProvider } from '../../../src/components/Modal';
+import { PresetStyles } from '../../../src/next-styles';
 import { SurfaceScope } from '../../../src/core/Surface';
 import { useActionInvocation } from '../../../src/hooks/useActionInvocation';
 
@@ -101,7 +102,7 @@ test('suspension retains nested editor state and portal targets while releasing 
         onDecision?: (value: Decision) => void;
     }) {
         return (
-            <ModalProvider>
+            <PresetStyles><ModalProvider>
                 <button data-outside>Retry</button>
                 <SurfaceScope active={!suspended}>
                 <Modal
@@ -140,7 +141,7 @@ test('suspension retains nested editor state and portal targets while releasing 
                         <button data-other>Other action</button>
                     </Modal>
                 </ModalProvider>
-            </ModalProvider>
+            </ModalProvider></PresetStyles>
         );
     }
 

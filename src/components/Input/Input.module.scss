@@ -1,6 +1,6 @@
 @use '../../core/mixins' as typography;
 @use '../../core/scss-utils' as utils;
-@use '../../core/field-sizes' as fields;
+@use 'frontend/field-sizes' as fields;
 @layer ui.components {
   .Input {
     @include typography.typography-role(body);

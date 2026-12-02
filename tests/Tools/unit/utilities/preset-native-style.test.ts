@@ -36,8 +36,8 @@ async function resolverFor(output: ReturnType<typeof compile>, slowPlanner = fal
     if (slowPlanner) assert.notEqual(manifest, output.ts);
     const generated = javascript(manifest);
     const resolverFile = new URL('../../../../src/core/Preset/PresetResolver.ts', import.meta.url);
-    const source = readFileSync(resolverFile, 'utf8').replace(/from '(\.[^']+)'/g,
-        (_, specifier: string) => 'from ' + JSON.stringify(specifier === './Preset.generated' ? generated : new URL(specifier, resolverFile).href));
+    const source = readFileSync(resolverFile, 'utf8').replace(/from '((?:\.|#frontend-generated\/)[^']+)'/g,
+        (_, specifier: string) => 'from ' + JSON.stringify(specifier === '#frontend-generated/Preset/Preset.generated' ? generated : new URL(specifier, resolverFile).href));
     return await import(javascript(source)) as typeof import('../../../../src/core/Preset/PresetResolver');
 }
 const stylesFor = (output: ReturnType<typeof compile>) => ({

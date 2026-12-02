@@ -76,6 +76,8 @@ export interface FormController<T extends object> extends FormScope {
   discardDraft(key: string): void;
   set<K extends FieldName<T>>(name: K, value: T[K]): void;
   update<K extends FieldName<T>>(name: K, change: (previous: T[K]) => T[K]): void;
+  /** Hide validation and clear a rejected command without replacing any draft values. */
+  clearErrors(): void;
   reset(): void;
   clear(): void;
   receive(initial: T): void;

@@ -8,6 +8,37 @@ import { fieldHelperPaddingLeft } from '../../../../src/core/base/field-layout';
 const classesOf = (sources: Source[], options: Parameters<typeof extractUtilityRules>[1] = {}) =>
   new Set(extractUtilityRules(sources, options).map((rule) => rule.className));
 
+test('consumed data props are not confused with same-named layout props', () => {
+  const classes = classesOf([
+    { file: '/fixture/Table.tsx', text: `
+      export function Table(props) {
+        const { rows, columns, ...rest } = props;
+        return <Flex {...rest}>{rows.map(row => columns.map(column => column.cell(row)))}</Flex>;
+      }
+    ` },
+    { file: '/fixture/Page.tsx', text: `
+      import { Table } from './Table';
+      const page = <Table rows={[]} columns={[]} p={24} />;
+    ` },
+  ]);
+  assert.ok(classes.has('p_24'));
+  assert.ok(![...classes].some(name => name.startsWith('rows_') || name.startsWith('columns_')));
+});
+
+test('native icon glyph dimensions retain detail sizes while ordinary layout keeps its grid', () => {
+  const sources = [
+    { file: '/kit/Icon.tsx', text: 'export function Icon(props) { return renderIcon(props); }' },
+    { file: '/owner/Page.tsx', text: `import { Icon as Glyph } from '../kit/Icon'; const icon = <Glyph w={14} h={14} />;` },
+  ];
+  const options = { authoredRoot: '/owner', implementationRoot: '/kit' };
+  const classes = classesOf(sources, options);
+  assert.ok(classes.has('w_14'));
+  assert.ok(classes.has('h_14'));
+  assert.throws(() => classesOf([
+    { file: '/owner/Page.tsx', text: 'const card = <Flex w={14} />;' },
+  ], options), /multiple of four/);
+});
+
 test('actual GradientBorder forwarding survives import and barrel aliases', () => {
   for (const declaration of ["import { GradientBorder as Frame } from './border';", "import { Border as Frame } from './barrel';", "import { GradientBorder as Frame } from '@delba/frontend';"]) {
     const classes = classesOf([
@@ -18,6 +49,16 @@ test('actual GradientBorder forwarding survives import and barrel aliases', () =
     assert.ok(classes.has('p_37'));
     assert.ok(classes.has('bg_--unique-frame'));
   }
+});
+
+test('decorative GradientBorder thickness keeps subgrid detail without allowing ordinary padding', () => {
+  const options = { authoredRoot: '/owner', implementationRoot: '/kit' };
+  const classes = classesOf([
+    { file: '/kit/border.tsx', text: readFileSync(new URL('../../../../src/components/GradientBorder/GradientBorder.tsx', import.meta.url), 'utf8') },
+    { file: '/owner/Page.tsx', text: "import { GradientBorder as Frame } from '../kit/border'; const border = <Frame width={[2, 2, 2]} gradient='red' />;" },
+  ], options);
+  assert.ok(classes.has('p_2'));
+  assert.throws(() => classesOf([{ file: '/owner/Page.tsx', text: 'const card = <Flex p={2} />;' }], options), /multiple of four/);
 });
 
 test('same-name components and forwarded local bindings remain file scoped', () => {

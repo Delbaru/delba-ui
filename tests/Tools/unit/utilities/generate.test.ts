@@ -125,6 +125,22 @@ test('private package imports resolve in the owning package without host aliases
   assert.equal(resolve(path.join(project, 'app.tsx'), '#components'), undefined);
 });
 
+test('public package exports resolve across a consumer barrel within the scanned source set', t => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-package-exports-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const consumer = path.join(project, 'src/shared/ui.ts');
+  const kit = path.join(project, 'node_modules/@fixture/frontend');
+  const source = path.join(kit, 'src/index.ts');
+  const client = path.join(kit, 'src/client.ts');
+  put(consumer); put(source); put(client);
+  fs.writeFileSync(path.join(kit, 'package.json'), JSON.stringify({
+    name: '@fixture/frontend', type: 'module', exports: { '.': './src/index.ts', './client': './src/client.ts' },
+  }));
+  const resolve = createSourceResolver({}, new Set([consumer, source]));
+  assert.equal(resolve(consumer, '@fixture/frontend'), source);
+  assert.equal(resolve(consumer, '@fixture/frontend/client'), undefined, 'outside the scan stays opaque');
+});
+
 test('generation receipt refuses changed inputs, changed or absent outputs', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-receipt-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

@@ -5,6 +5,12 @@
 композицией экранов, данными, командами и правами. Потребитель обращается
 к публичным входам пакета. Библиотека не импортирует исходники приложения.
 
+Сгенерированные тема, runtime-словари и Preset CSS принадлежат конкретному
+consumer root: `.delba/frontend`, включая receipt компиляции. Виртуальная
+дверь `#frontend-generated/*` имеет одну привязку у Next, TypeScript и явного
+Node runtime hook. Исходники общей библиотеки не переписываются при генерации;
+одновременные приложения используют отдельные compiler workers и module graphs.
+
 ## Композиция и оформление
 
 Составной компонент использует существующие примитивы: например, Section —
@@ -123,7 +129,7 @@ DButton описаны в архитектуре приложения и не д
 | Механизм | Публичное применение |
 | --- | --- |
 | Popup | `ui.popup.use` собирает tooltip/menu/context для поддерживающих их компонентов. Dropdown владеет позиционированием и площадкой. ContextPopup принимает точку и opener. Клавиатура, dismiss и возврат фокуса действуют и через порталы. Ссылки и submit сохраняют штатное действие. |
-| Form | `ui.form.use` создаёт controller, `ui.form.field.use` читает состояние поля в этой форме. Refresh сохраняет dirty, submit фиксирует отправленный snapshot. Ошибка сохраняет правки для повтора. `draftKeys` перечисляет живые entries владельца; `discardDraft(key)` адресно удаляет draft отозванного ресурса, включая File references, и блокирует его поздние callbacks, сохраняя другие entries. Очистка работает при disabled; доступ определяет продукт. Нативная форма сохраняет `name`, FormData, reset и единый submit. |
+| Form | `ui.form.draft.use` owns generic transaction-external drafts; `ui.form.use` создаёт controller, `ui.form.field.use` читает состояние поля в этой форме. Refresh сохраняет dirty, submit фиксирует отправленный snapshot. Ошибка сохраняет правки для повтора. `draftKeys` перечисляет живые entries владельца; `discardDraft(key)` адресно удаляет draft отозванного ресурса, включая File references, и блокирует его поздние callbacks, сохраняя другие entries. Очистка работает при disabled; доступ определяет продукт. Нативная форма сохраняет `name`, FormData, reset и единый submit. |
 | Edit | `ui.edit.use` ведёт черновик, фокус, клавиатуру и асинхронный commit. Ошибка оставляет ввод для повтора. `continueOnEnter` вместе с `resetOnCommit` сразу очищает поле после Enter для следующего ввода; immutable `submissions` выполняются последовательно, failed snapshot можно вернуть через `restoreSubmission(id)` в пустой draft без автоматического retry. Это локальные неподтверждённые операции, не предметные DTO. Повторный Enter пустого поля не пишет; blur/явный commit сохраняют обычную семантику. Пустое продолжаемое создание не держит guard; pending/failed snapshots держат. `ui.edit.activity.use(scope)` собирает активность редакторов для guard владельца. |
 | Action | `ui.action.use` управляет вызовом и pending. ActionInvocationProvider задаёт обработку ошибок и отмены. Нативный submit и прикладное действие исполняют команду один раз на намерение. |
 | Async | `ui.async.use` адаптирует источник данных. Модель различает loading, empty и error. Проверяется наличие ошибки, включая falsy payload. Запрос и его отмена принадлежат потребителю. |
@@ -132,7 +138,7 @@ DButton описаны в архитектуре приложения и не д
 | Calendar | `ui.calendar.use` возвращает дни, недели, данные по датам, видимый месяц, выбор и навигацию фокуса. Разметка принадлежит вызывающему компоненту. |
 | Duration | `ui.duration.use({ value, onChange, maxMinutes, disabled, scope })` ведёт числовые черновики часов/минут, границы, клавиатуру и wheel. Возвращает hoursProps/minutesProps и rootRef; разметка и подписи принадлежат потребителю. |
 | Disclosure | `ui.disclosure.define` задаёт defaults и навигацию, `ui.disclosure.use` создаёт controller. Flex передаёт его детям пропом `ui.disclosure`; `ui.disclosure.item.use` собирает trigger, heading и panel. Accordion и Accordion.Item используют этот механизм. |
-| Navigation | `ui.navigation.use` сохраняет keyboard traversal. `ui.navigation.define` объявляет workspace state; `ui.navigation(id).use()` читает ближайший экземпляр и возвращает `set(patch)` с исходом перехода. Host задаёт session/window scope, policy, guards и URL bridge. |
+| Navigation | `ui.navigation.guard` owns mounted dirty-editor admission and unload; `ui.navigation.use` сохраняет keyboard traversal. `ui.navigation.define` объявляет workspace state; `ui.navigation(id).use()` читает ближайший экземпляр и возвращает `set(patch)` с исходом перехода. Host задаёт session/window scope, policy, guards и URL bridge. |
 | Layout | `ui.layout.Scope` объявляет области один раз у host. `ui.layout(id).use()` получает тот же controller: контейнерные ограничения, resize, responsive geometry, preferences и focus. Открытие контролирует принятая навигация, отдельного open store нет. |
 | Element | `ui.element.use` собирает refs, слои событий, стили и motion для `HTMLElement` или `SVGElement`. `useInteractiveElement` добавляет выбор HTML-хоста, ссылки, prefetch, popup и ARIA. |
 | Scroll | Flex `ui.scroll` оформляет область прокрутки. Пресет `smooth` подключает плавную прокрутку окна (`target: 'window'`) или вертикального контейнера (`target: 'self'`). `ui.scroll.smooth.use` даёт команды внутри этой области. `ui.scroll.feed.use` обслуживает историю: follow конца, deep-link anchor и сохранение видимого элемента при явной подгрузке, автоматическом обновлении старых страниц и позднем media layout. Новый жест отменяет старую коррекцию; SDK не получает DOM callbacks. |
@@ -196,6 +202,7 @@ body с нужным CSP nonce. Скрипт ждёт layout шрифтов и �
 | `@delba/frontend/layout` | Scoped Layout controller и публичный type-only LayoutRegistry для типизированных областей продукта |
 | `@delba/frontend/config`, `@delba/frontend/theme` | Авторская схема и типизированные селекторы темы |
 | `@delba/frontend/skin`, `@delba/frontend/skin/runtime`, `@delba/frontend/skin/effects` | Проекции кожи, React runtime пресетов и Sass-эффекты |
+| `@delba/frontend/client` | React mechanisms for drafts, forms, command admission and navigation guards without component CSS or editor imports |
 | `@delba/frontend/rich-text`, `@delba/frontend/validation`, `@delba/frontend/url` | Роли, санитайзер, валидация и URL helpers для сценариев без React UI |
 | `@delba/frontend/motion`, `@delba/frontend/startup` | Motion config/easing и bootstrap первого показа |
 | `@delba/frontend/icons/controls/*` | Общие SVG-файлы контролов |

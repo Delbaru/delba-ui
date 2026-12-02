@@ -7,6 +7,7 @@ import { check, projectRules } from './architecture.mjs';
 import { runNode, runSteps } from './run.mjs';
 import { runNodeTests } from './verify.mjs';
 import { discoverTests } from './discovery.mjs';
+import { frontendGeneratedDirectory } from '../generated.mjs';
 
 const TOOLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = path.dirname(TOOLS);
@@ -56,9 +57,9 @@ export function projectSteps(
             [
                 script('check-tokens.mjs'),
                 ...(strict ? ['--strict'] : []),
-                path.join(KIT, 'src/core/theme.css'),
+                path.join(frontendGeneratedDirectory(root), 'theme.css'),
                 ...(config.motion
-                    ? ['--generated-motion', path.join(KIT, 'src/core/_motion.scss')]
+                    ? ['--generated-motion', path.join(frontendGeneratedDirectory(root), '_motion.scss')]
                     : []),
             ],
             root,
@@ -106,7 +107,7 @@ export function uiCheckSteps({ suite = 'standard', reportFile = path.join(KIT, '
         nodeStep('Типы', [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.json', '--noEmit', '--incremental', 'false']),
         astStep('Архитектура', undefined, { fix }),
         nodeStep('Границы', [script('check-boundary.mjs')]),
-        nodeStep('Стартовая тема', [script('check-tokens.mjs'), path.join(KIT, 'src/core/theme.css'), '--strict']),
+        nodeStep('Стартовая тема', [script('check-tokens.mjs'), path.join(frontendGeneratedDirectory(KIT), 'theme.css'), '--strict']),
         { name: 'Тесты', run: ({ failedOnly = false } = {}) => runNodeTests({
             cwd: KIT, files: libraryTests, stateFile: `${reportFile}.library-tests`, failedOnly,
             nodeArgs: ['--import', 'tsx', '--import', pathToFileURL(script('check/unit-runtime.mjs')).href,

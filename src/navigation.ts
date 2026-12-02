@@ -1,6 +1,6 @@
 /** Pure author entry for config-owned declarations. It deliberately imports no React or CSS. */
 import { defineNavigation, navigationField } from './core/Navigation/Definition';
-import type {} from './core/Navigation/Registry.generated';
+import type {} from '#frontend-generated/Navigation/Registry.generated';
 
 export const ui = {
     navigation: { define: defineNavigation, field: navigationField },

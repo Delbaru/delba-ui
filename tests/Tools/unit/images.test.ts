@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Img } from '../../../src/components/Img/Img';
 import { imageUnoptimized } from '../../../src/components/Img/optimization';
 import { imageSizes } from '../../../src/core/base/scale';
-import { SCALE } from '../../../src/core/scale';
+import { SCALE } from '#frontend-generated/scale';
 import { generateImages, imagesTs, validateImages } from '../../../tools/images';
 
 const publicPrefixes = ['/api/media/file/'];
@@ -172,23 +172,22 @@ test('image config rejects ambiguous, remote and malformed directory prefixes', 
     assert.throws(() => validateImages(JSON.parse('{"optimizeAPI":[]}')), /only supports/);
 });
 
-test('fresh package fallback and generated runtime policy reach the same component resolver', async (t) => {
+test('default and configured generated policy reach the same component resolver', async (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-image-policy-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-    for (const name of ['fallback', 'configured']) {
+    for (const name of ['defaults', 'configured']) {
         const source = path.join(dir, name, 'src');
         fs.mkdirSync(path.join(source, 'components/Img'), { recursive: true });
-        fs.mkdirSync(path.join(source, 'core/image-config'), { recursive: true });
-        fs.copyFileSync(new URL('../../../src/components/Img/optimization.ts', import.meta.url), path.join(source, 'components/Img/optimization.ts'));
-        fs.copyFileSync(new URL('../../../src/core/image-config/index.ts', import.meta.url), path.join(source, 'core/image-config/index.ts'));
-        if (name === 'configured') {
-            const output = path.join(source, 'core/image-config.ts');
-            assert.equal(generateImages({ optimizeApi: publicPrefixes }, output), true);
-            assert.equal(generateImages({ optimizeApi: publicPrefixes }, output), false);
-        }
+        fs.mkdirSync(path.join(source, 'core'), { recursive: true });
+        const resolverSource = fs.readFileSync(new URL('../../../src/components/Img/optimization.ts', import.meta.url), 'utf8');
+        fs.writeFileSync(path.join(source, 'components/Img/optimization.ts'), resolverSource.replace("'#frontend-generated/image-config'", "'../../core/image-config'"));
+        const output = path.join(source, 'core/image-config.ts');
+        const settings = name === 'configured' ? { optimizeApi: publicPrefixes } : undefined;
+        assert.equal(generateImages(settings, output), true);
+        assert.equal(generateImages(settings, output), false);
         const resolver = await import(pathToFileURL(path.join(source, 'components/Img/optimization.ts')).href);
-        assert.equal(resolver.imageUnoptimized('/api/media/file/photo.webp'), name === 'fallback');
+        assert.equal(resolver.imageUnoptimized('/api/media/file/photo.webp'), name === 'defaults');
         assert.equal(resolver.imageUnoptimized('/api/private/photo.webp'), true);
     }
     assert.match(imagesTs(), /"optimizeApi":\[\]/);

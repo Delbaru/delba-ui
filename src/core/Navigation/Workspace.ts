@@ -1,6 +1,7 @@
 import { defineNavigation, navigationField, type NavigationId, type NavigationValue, type RegisteredNavigation } from './Definition';
 import { NavigationScope, useWorkspaceNavigation, useWorkspaceNavigationSelection } from './Scope';
 import { useNavigation } from './useNavigation';
+import { NavigationGuardScope, useNavigationGuard, useNavigationAttempt } from './Guard';
 
 /** Registered workspace navigation. Call use() unconditionally in a component; set() belongs in handlers.
  * @example
@@ -26,4 +27,5 @@ export const navigation = Object.assign(workspaceNavigation, {
     field: navigationField,
     Scope: NavigationScope,
     use: useNavigation,
+    guard: { Scope: NavigationGuardScope, use: useNavigationGuard, attempt: { use: useNavigationAttempt } },
 });

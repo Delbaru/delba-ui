@@ -47,7 +47,7 @@ export function renderFrontendTheme(config: FrontendConfig, spacingValues: reado
   src: url('${face.src.replaceAll("'", "\\'")}');
   font-weight: ${face.weight};
   font-style: ${face.style};
-  font-display: ${face.display};
+  font-display: ${face.display};${face.unicodeRange === undefined ? '' : `\n  unicode-range: ${face.unicodeRange};`}
 }`);
         }
     }

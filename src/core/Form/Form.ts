@@ -377,6 +377,13 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
       const field = name as FieldName<T>;
       return entry.revealErrors || entry.editedFields.has(field) ? errors[field] : serverErrors?.[field];
     },
+    clearErrors: () => {
+      if (!isCurrent()) return;
+      entry.error = undefined;
+      entry.editedFields.clear();
+      entry.revealErrors = false;
+      notify();
+    },
     reset: () => replace(current => resetDraft(current, current.baseline), true),
     clear: () => replace(current => resetDraft(current, initial), true),
     receive: next => replace(current => receiveDraft(current, next, options.equal)),

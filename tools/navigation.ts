@@ -53,9 +53,8 @@ export function renderNavigationRegistry(registrations: readonly NavigationRegis
 }
 
 /** Part of normal source preparation; generation never imports the host's complete config. */
-export function generateNavigationRegistry(registrations: readonly NavigationRegistration[] = []): boolean {
-    const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/core/Navigation/Registry.generated.d.ts');
-    const source = renderNavigationRegistry(registrations);
+export function generateNavigationRegistry(registrations: readonly NavigationRegistration[] = [], output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.delba/frontend/Navigation/Registry.generated.d.ts')): boolean {
+    const source = renderNavigationRegistry(registrations).replaceAll("'./Definition'", "'@delba/frontend/navigation/definition'");
     if (fs.existsSync(output) && fs.readFileSync(output, 'utf8') === source) return false;
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.writeFileSync(output, source, 'utf8');

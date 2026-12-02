@@ -1,4 +1,4 @@
-import { FRONTEND_THEME } from './core/theme.generated';
+import { FRONTEND_THEME } from '#frontend-generated/theme.generated';
 import { fillClass, borderClass, textClass } from './skin/index';
 
 export type FontName = (typeof FRONTEND_THEME.fonts)[number];

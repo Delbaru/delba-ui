@@ -40,21 +40,20 @@ test('message output is complete, safe for literals and repeatable; invalid conf
     assert.match(messagesTs(), /export const MESSAGES_CONFIG = /);
 });
 
-test('fresh-checkout fallback and generated messages resolve through the same runtime entry', async (t) => {
+test('default and configured generated messages use the same runtime decoder', async (t) => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-messages-runtime-'));
     t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
     fs.writeFileSync(path.join(directory, 'package.json'), '{"type":"module"}');
-    for (const name of ['fallback', 'configured']) {
+    for (const name of ['defaults', 'configured']) {
         const core = path.join(directory, name, 'core');
         fs.mkdirSync(path.join(core, 'base'), { recursive: true });
-        fs.mkdirSync(path.join(core, 'messages-config'));
         for (const file of ['message-defaults.ts', 'messages.ts']) {
-            fs.copyFileSync(new URL(`../../../src/core/base/${file}`, import.meta.url), path.join(core, 'base', file));
+            const source = fs.readFileSync(new URL(`../../../src/core/base/${file}`, import.meta.url), 'utf8');
+            fs.writeFileSync(path.join(core, 'base', file), source.replace("'#frontend-generated/messages-config'", "'../messages-config'"));
         }
-        fs.copyFileSync(new URL('../../../src/core/messages-config/index.ts', import.meta.url), path.join(core, 'messages-config/index.ts'));
-        if (name === 'configured') generateMessages({ validation: { required: 'Configured required' } }, path.join(core, 'messages-config.ts'));
+        generateMessages(name === 'configured' ? { validation: { required: 'Configured required' } } : undefined, path.join(core, 'messages-config.ts'));
         const runtime = await import(pathToFileURL(path.join(core, 'base/messages.ts')).href);
-        assert.equal(runtime.UI_MESSAGES.validation.required, name === 'fallback' ? DEFAULT_UI_MESSAGES.validation.required : 'Configured required');
+        assert.equal(runtime.UI_MESSAGES.validation.required, name === 'defaults' ? DEFAULT_UI_MESSAGES.validation.required : 'Configured required');
         assert.equal(runtime.UI_MESSAGES.validation.time, DEFAULT_UI_MESSAGES.validation.time);
         assert.deepEqual(runtime.UI_MESSAGES.calendar.months, DEFAULT_UI_MESSAGES.calendar.months);
     }

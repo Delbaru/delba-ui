@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { imageSizes } from '../../../src/core/base/scale';
-import { SCALE } from '../../../src/core/scale';
+import { SCALE } from '#frontend-generated/scale';
 import { imageSourceSizes, sourceDimensions } from '../../../src/components/Img/source-sizing';
 
 test('cover sizes preserve enough source pixels when a known wide bitmap is cropped', () => {

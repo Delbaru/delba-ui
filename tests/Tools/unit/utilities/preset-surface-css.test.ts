@@ -297,13 +297,13 @@ async function fixtureResolvers(output: ReturnType<ReturnType<typeof createPrese
     }).outputText).toString('base64');
     const generated = javascript(output.ts);
     const resolverFile = new URL('../../../../src/core/Preset/PresetResolver.ts', import.meta.url);
-    const resolverSource = readFileSync(resolverFile, 'utf8').replace(/from '(\.[^']+)'/g,
-        (_, specifier: string) => 'from ' + JSON.stringify(specifier === './Preset.generated' ? generated : new URL(specifier, resolverFile).href));
+    const resolverSource = readFileSync(resolverFile, 'utf8').replace(/from '((?:\.|#frontend-generated\/)[^']+)'/g,
+        (_, specifier: string) => 'from ' + JSON.stringify(specifier === '#frontend-generated/Preset/Preset.generated' ? generated : new URL(specifier, resolverFile).href));
     const resolver = javascript(resolverSource);
     const proof = { ui_Preset: 'actual-fixture-proof', Fallback_3: 'schema', ['Version_' + output.version]: 'version' };
     const facadeSource = readFileSync(new URL('../../../../src/core/Preset/Preset.ts', import.meta.url), 'utf8')
         .replace("from './PresetResolver'", 'from ' + JSON.stringify(resolver))
-        .replace("import styles from './du.g.module.css';", 'const styles = ' + JSON.stringify(proof) + ';');
+        .replace("import styles from '#frontend-generated/Preset/du.g.module.css';", 'const styles = ' + JSON.stringify(proof) + ';');
     const engine = await import(resolver) as typeof import('../../../../src/core/Preset/PresetResolver');
     const facade = await import(javascript(facadeSource)) as { resolvePresetProps:
         (input: object, options?: { target?: 'root' | 'field' }) => ReturnType<typeof engine.resolveCanonicalPresetProps> };

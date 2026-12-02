@@ -6,6 +6,11 @@ Toolkit загружает корневой config и выбранное окр�
 служит самостоятельным примером и fixture библиотеки. Конфиг приложения
 содержит собственные значения и не дополняется стартером.
 
+Авторский конфиг импортирует значения `defaultMotion` и `motionEasing` из
+`@delba/frontend/config`, navigation declarations — из `@delba/frontend/navigation`.
+Runtime-входы `@delba/frontend`, `/theme` и `/motion` читают подготовленные
+проекции приложения и не служат источником значений для её генерации.
+
 ```ts
 import { withFrontend } from '@delba/frontend/next';
 import { delbaFrontendConfig } from './configs/delbaFrontend';
@@ -16,10 +21,34 @@ export default withFrontend({}, { settings: delbaFrontendConfig });
 При использовании Toolkit та же ссылка указывается в `delba.config.ts` как
 `delbaFrontend: delbaFrontendConfig`. Секция содержит все обязательные поля.
 
+`root` — корень конкретного приложения: у двух приложений одного workspace
+разные roots, даже если исходники Frontend и файл авторского конфига общие.
+Все проекции и receipt пишутся в `<root>/.delba/frontend/`, без изменений
+исходников установленной библиотеки. `withFrontend` связывает виртуальные
+`#frontend-generated/*` с этим каталогом для Next и добавляет `.delba` в Sass
+loadPaths. `theme.css` — публичный bridge на эту же проекцию.
+
+В `compilerOptions.paths` приложения добавляется `#frontend-generated/*` →
+`./.delba/frontend/*`. Node-инструмент до первого runtime-импорта Frontend
+сначала регистрирует свой TS loader, затем вызывает
+`registerFrontendRuntime(absoluteApplicationRoot)` из `@delba/frontend/module`.
+Root-hook устанавливается после loader, чтобы tsconfig библиотеки не подменил
+root потребителя. Хук не
+загружает конфиг и не генерирует файлы. Отсутствующая проекция — ошибка;
+тема другого приложения не служит fallback. Один Node module graph принадлежит
+одному root; компиляция другого consumer выполняется в отдельном worker.
+`runFrontendNext` устанавливает этот root в собственном дочернем процессе.
+
+`frontendGeneratedDirectory(root)`, `frontendGeneratedAliases(root)` и
+`frontendTypeScriptPaths(root)` из `@delba/frontend/module` предоставляют тот же
+контракт собственным интеграциям. Generated runtime использует локальные файлы
+своего каталога и публичные type-only входы Frontend; каталог можно переносить
+вместе с приложением без путей к авторскому checkout. Каталог исключают из Git.
+
 | Поле | Авторские данные |
 | --- | --- |
 | `responsive` | Три возрастающие полосы mobile/tablet/desktop с `minWidth`, `designWidth` и `scale`. На desktop также `scaleLimit`. |
-| `fonts` | Именованные family/fallback/faces, `primary` обязателен. Для системного шрифта faces пуст. |
+| `fonts` | Именованные family/fallback/faces, `primary` обязателен. Для системного шрифта faces пуст. У face необязательный непустой `unicodeRange` сохраняет CSS unicode-range для шрифтовых подмножеств. |
 | `colors` | primary/secondary со всеми normal/hover/pressed/foreground. surface/text/line/error/warning/success/info и дополнительные роли. |
 | `gradients` | Именованные CSS-градиенты. Допустим пустой словарь. |
 | `typography` | body/caption/micro/title и дополнительные роли. Каждая содержит fontFamily/fontSize/fontWeight/lineHeight/letterSpacing/textTransform. |

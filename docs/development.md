@@ -243,9 +243,11 @@ Type tests входят в свой домен, runtime discovery их не ис
 
 Frontend использует Next и React. Проверки библиотеки работают с полным
 `starterFrontend`; приложение запускает свой runner с собственным config.
-Generated source checkout принадлежит активному config. Проверки с разными
-settings выполняются последовательно, после смены контекста подготавливаются
-нужные проекции. Правила проверок не создают baseline. См. [конфиг](configuration.md).
+Generated projections принадлежат конкретному consumer root в `.delba/frontend`.
+Разные приложения используют отдельные compiler workers и runtime module graphs;
+они не переключают тему в исходниках shared checkout. Нужные проекции заранее
+подготавливаются для своего root. Правила проверок не создают baseline.
+См. [конфиг](configuration.md).
 
 После разрешения `pnpm --filter @delba/frontend check` запускает library gate.
 Скрипты `test`, `typecheck` и `boundary` дают более узкий охват.
@@ -286,6 +288,25 @@ delba-verify задаёт общий порядок. Исправляй прич
 
 ## Подтверждённые ошибки
 
+### Next aliases при общем workspace root — 02.12.2026
+
+Next 16.4.6 production build разрешает относительные Turbopack aliases от
+корня приложения, даже если `turbopack.root` указывает на общий workspace.
+Расчёт относительно workspace давал `site/site/.delba/frontend` и ошибки
+импорта существующих generated projections. `withFrontend` теперь считает
+относительные aliases от явного application root; Webpack сохраняет абсолютные
+пути. Регрессия `tests/Tools/unit/module.test.mjs` проверяет два приложения
+под одним workspace root; интеграционная проверка — production build потребителя.
+
+### Consumer root после регистрации TS loader — 02.12.2026
+
+Хук `#frontend-generated/*`, установленный до tsx, уступал последующей
+регистрации loader: его tsconfig paths читали library fixture вместо consumer.
+Файлы двух приложений были раздельны, но Node возвращал обоим desktop1920.
+Build/watch workers и Next child теперь сначала регистрируют TS loader, затем
+явный consumer root. `tests/Tools/unit/projection-scoping.test.mjs` воспроизводит
+две темы и подтверждает отдельные runtime desktop1440/1920; адресный прогон прошёл.
+
 Callback ref может повторно установиться в React StrictMode раньше effect,
 который вызывает `resume()`. Disposed LayoutStore раньше записывал host в активный
 `element` без observer; последующий `resume()` пропускал reattach того же узла.
@@ -319,6 +340,8 @@ RouteModule считал dev-страницу production и искал отсу�
 затем старт custom server потребителя через Launcher и открытие `/login` в браузере.
 ENV regression проверяет native reset и отсутствие dev-маркера в production;
 секреты и dotenv cascade по-прежнему проверяются соседними сценариями.
+Контракт адаптера — сохранение выбранных host ENV values. Native Next может
+перечислять и читать dotenv-файлы, но их значения не применяются поверх снимка.
 
 После перехода на единый workspace в `delba-frontend/node_modules` оставались
 старые peer-junctions `@lexical/react` и `next`, отсутствующие в importer текущего
@@ -645,3 +668,67 @@ ColorPicker оставался на внешнем host вместо поля в
 Регрессия DColorPicker и затронутые ContextMenu, Select, Calendar проверены
 адресными тестами; подтверждение браузером относится к отдельному сценарию
 на итоговой production-сборке.
+
+
+## Consumed data props during source extraction — 02.12.2026
+
+CMS generation treated `DTable.rows={[]}` as the Grid rows layout property and
+rejected its array length. The extractor used a name-based fallback even after
+resolving the component and seeing that it consumed rows without forwarding it.
+The fallback now applies only when that known component has no consumed binding;
+actual forwarding and native primitive props retain their existing paths.
+Reproduce with a table that maps rows into children, accepts a separate p prop,
+and receives empty rows/columns arrays. Generation must retain p_24 and emit no
+rows/columns utilities. The new source regression is in
+`tests/Tools/unit/utilities/extract.test.ts`; executable acceptance remains open.
+
+
+### Корень генерации и граница React imports — 02.12.2026
+
+CMS prepare передавал root из URL с завершающим separator, Next передавал
+нормализованный путь. Проверка принадлежности authoredRoot формировала двойной
+separator и пропускала grid validation только в prepare; Next обнаружил radius999.
+`frontendUtilityOptions` нормализует root один раз через path.resolve. Source
+регрессия в module.test.mjs сравнивает варианты root; native Icon detail dimensions
+проходят отдельную проверку resolver без ослабления сетки Flex.
+
+Импорт UI barrel из headless draft hook до установки JSDOM загрузил Lexical
+ContentEditable при CAN_USE_DOM=false. Controlled editor не получал редактируемое
+поле даже после монтажа DOM. Узкий `@delba/frontend/client` экспортирует React
+механизмы напрямую без компонентного barrel; consumers используют его для hooks.
+Воспроизведение — CMS DRichText/controlledEditor.test.tsx вместе с useFormDraft.
+
+### Верхний Modal во время появления — 02.12.2026
+
+Ранее runtime.active находил последнее уже открытое окно, пока новое верхнее
+окно ждало двухкадровый enter. Escape мог закрыть нижнее окно в этот промежуток.
+Active owner теперь последнее неснятое и незакрывающееся окно; enter не выдаёт
+нижнему окну право обрабатывать события. CMS AiLightbox.test.tsx проверяет
+настоящий вложенный DDialog, его Escape и последующий Escape нижнего окна.
+Приёмка этих source corrections выполняется после обновления consumer snapshot.
+
+
+### Next TypeScript config и ESM utilities worker — 02.12.2026
+
+Actual Next dev с next.config.ts транспилировал импортируемый watch-worker.mjs
+в CommonJS и отвергал top-level await worker bootstrap ещё до запуска worker.
+Один файл совмещал API родительского процесса и исполняемый entry. Bootstrap
+перенесён в dedicated watch-runtime.mjs, который загружает только Node Worker;
+parent watch API больше не содержит top-level await. Worker по-прежнему создаёт
+собственный ESM graph и регистрирует TypeScript sources внутри него. Этот source
+fix ожидает финальную проверку с настоящим next.config.ts; исполнение остановлено
+по указанию пользователя до завершения исходной структуры пакетов.
+
+
+### Отсутствующие optional properties и dirty draft — 02.12.2026
+
+CMS раньше сравнивала JSON.stringify и считала {} равным {body: undefined}.
+Строгое structural equality после переноса draft lifecycle делало undo пустого
+RichText dirty, хотя редактор вернул исходное отсутствующее значение. DraftOptions
+теперь принимает undefinedProperties: 'preserve' | 'ignore'; default preserve
+сохраняет строгий контракт библиотеки. CMS выбирает ignore для dirty и результата
+commit.hasNewChanges. Снимки и acknowledgement reconciliation сохраняют own keys,
+а File и прочие opaque objects по-прежнему сравниваются по identity. Обработка
+array holes не менялась. Source regressions добавлены к Form/DraftValue и CMS
+useFormDraft; существующий controlledEditor проверяет missing-field undo/redo.
+Повтор исполнения отложен до финального этапа по указанию пользователя.

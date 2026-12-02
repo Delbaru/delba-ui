@@ -1,6 +1,6 @@
 @use '../../core/mixins' as m;
 @use '../../core/scss-utils' as utils;
-@use '../../core/field-sizes' as fields;
+@use 'frontend/field-sizes' as fields;
 
 @layer ui.components {
     $sizes: fields.$height-values;

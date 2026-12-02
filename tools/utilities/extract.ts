@@ -1344,6 +1344,9 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
     if (tag && /^[a-z]/.test(tag)) return [];
 
     const forwards = tag ? (resolved?.facts.components.get(resolved.name) ?? []).filter((f) => f.param === prop) : [];
+    const implementation = resolved?.facts.componentFunctions.get(resolved.name);
+    const consumed = resolved && implementation &&
+      [...paramBindings(implementation, resolved.facts).values()].includes(prop);
     const out: Target[] = [];
     if (forwards.length && depth < MAX_DEPTH) {
       for (const forward of forwards) {
@@ -1354,7 +1357,7 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
         }
         for (const inner of targetsOf(resolved?.facts ?? facts, forward.tag, forward.to, depth + 1)) out.push({ utility: inner.utility, direct: forward.direct && inner.direct });
       }
-    } else {
+    } else if (!consumed) {
       const utility = resolveUtility(prop);
       if (utility) out.push({ utility, direct: true });
     }
@@ -1397,8 +1400,14 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
           const normalizedFile = facts.file.replaceAll('\\', '/');
           const authoredRoot = options.authoredRoot?.replaceAll('\\', '/');
           const implementationRoot = options.implementationRoot?.replaceAll('\\', '/');
+          const componentOwner = usage.tag ? component(facts, usage.tag) : undefined;
+          const glyphDetail = componentOwner?.name === 'Icon' &&
+            /^(w|h|minW|maxW|minH|maxH)$/.test(utility.name);
+          const contourDetail = componentOwner?.name === 'GradientBorder' &&
+            usage.prop === 'width' && utility.name === 'p';
           if (authoredRoot && normalizedFile.startsWith(`${authoredRoot}/`) &&
               (!implementationRoot || !normalizedFile.startsWith(`${implementationRoot}/`)) &&
+              !glyphDetail && !contourDetail &&
               /^(w|h|minW|maxW|minH|maxH|p[trbl]?|m[trbl]?|gap|rowGap|columnGap|r|tlr|trr|brr|blr|top|left|right|bottom)$/.test(utility.name)) {
             const checkGrid = (entry: Value): void => {
               if (Array.isArray(entry)) entry.forEach(checkGrid);

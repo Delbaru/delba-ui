@@ -1,4 +1,4 @@
-import { FRONTEND_THEME } from '../theme.generated';
+import { FRONTEND_THEME } from '#frontend-generated/theme.generated';
 import { responsiveMedia } from './responsive-definition';
 
 const responsive = FRONTEND_THEME.responsive;

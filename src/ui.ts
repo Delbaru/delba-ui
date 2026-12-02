@@ -2,6 +2,7 @@ import { usePopup } from './core/Popup/Popup';
 import { useAsync } from './core/Async/Async';
 import { useActionInvocation } from './hooks/useActionInvocation';
 import { useForm, useFormField } from './core/Form';
+import { useDraft } from './core/Form/useDraft';
 import { useFeedScroll, useFeedBinding } from './core/Scroll';
 import { useCollapse } from './core/Collapse/Collapse';
 import {
@@ -14,7 +15,7 @@ import { defineDisclosure, useDisclosure, useDisclosureItem } from '#core/Disclo
 import { useElement } from '#core/Element';
 import { navigation } from '#core/Navigation';
 import { layout } from '#core/WorkspaceLayout';
-import type {} from './core/Navigation/Registry.generated';
+import type {} from '#frontend-generated/Navigation/Registry.generated';
 import { calendar, useCalendar } from '#core/Calendar';
 import { useScopedSmoothScroll } from '#core/Scroll/Smooth';
 import { useEdit, useEditActivity } from '#core/Edit';
@@ -26,7 +27,7 @@ export const ui = {
     surface: { Scope: SurfaceScope, use: useSurface },
     popup: { use: usePopup },
     async: { use: useAsync },
-    form: { use: useForm, field: { use: useFormField } },
+    form: { use: useForm, field: { use: useFormField }, draft: { use: useDraft } },
     action: { use: useActionInvocation },
     collection: {
         define: defineCollection,

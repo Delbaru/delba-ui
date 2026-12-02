@@ -122,7 +122,7 @@ test('known global scaffold and ScrollFade prove selector specificity below Pres
     assert.equal(libraryPresetLayerIssue('src/core/Scroll/ScrollFade.module.scss', fade), undefined);
     assert.equal(libraryPresetLayerIssue('src/core/tokens.global.scss', tokens), undefined);
     assert.match(libraryPresetLayerIssue('src/core/Scroll/ScrollFade.module.scss', fade.replace('.VerticalFade {', '.VerticalFade.selected {'))!, /specificity/);
-    assert.match(libraryPresetLayerIssue('src/core/tokens.global.scss', tokens.replace("meta.load-css('./utilities')", "meta.load-css('./unclassified')"))!, /single-class/);
+    assert.match(libraryPresetLayerIssue('src/core/tokens.global.scss', tokens.replace("meta.load-css('frontend/utilities')", "meta.load-css('./unclassified')"))!, /single-class/);
 });
 
 test('expanded RichText utility roles are certified only with protected field writes and reviewed selector specificity', t => {

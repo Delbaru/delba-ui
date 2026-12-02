@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolvePresetProps } from '../../../src/core/Preset';
-import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries, compiledPresetVersion } from '../../../src/core/Preset/Preset.generated';
+import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries, compiledPresetVersion } from '#frontend-generated/Preset/Preset.generated';
 import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, expandPresetClass, ownsPresetMarker, programSlots, presetMarkerName, presetVariableSlot, presetRootClass } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
 

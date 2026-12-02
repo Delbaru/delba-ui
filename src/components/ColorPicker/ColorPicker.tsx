@@ -139,12 +139,7 @@ export function ColorPicker({
                 'aria-label': ariaLabel,
             }}
         >
-            <Flex
-                gap={8}
-                wrap="wrap"
-                role="group"
-                aria-label={ariaLabel}
-            >
+            <Flex gap={8} wrap="wrap" role="group" aria-label={ariaLabel}>
                 {colors.map(color => (
                     <Button
                         key={color}
@@ -189,10 +184,7 @@ export function ColorPicker({
                     if (hex) commit(hex);
                 }}
             />
-            <Flex
-                gap={8}
-                wrap="wrap"
-            >
+            <Flex gap={8} wrap="wrap">
                 {allowClear && <Button
                     font="body"
                     {...action}
@@ -202,14 +194,7 @@ export function ColorPicker({
                 >
                     {words.clear}
                 </Button>}
-                <Button
-                    font="body"
-                    {...action}
-                    type="button"
-                    onClick={() => setOpen(false)}
-                >
-                    {words.cancel}
-                </Button>
+                <Button font="body" {...action} type="button" onClick={() => setOpen(false)}>{words.cancel}</Button>
                 <Button
                     font="body"
                     {...action}

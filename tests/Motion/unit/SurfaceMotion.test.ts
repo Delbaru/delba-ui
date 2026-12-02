@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { compileString } from 'sass';
+import { fileURLToPath } from 'node:url';
 
 import { resolveSurfaceMotion } from '../../../src/core/Motion/SurfaceMotion';
 import type { SurfaceAnimate } from '../../../src/core/Motion/SurfaceMotion.types';
@@ -94,7 +95,7 @@ test('disabling the surface removes hover and idle while keeping appearance', ()
 
 test('rise CSS supports focus, linked states and disabled surfaces', () => {
   const url = new URL('../../../src/core/Motion/SurfaceMotion.module.scss', import.meta.url);
-  const { css } = compileString(readFileSync(url, 'utf8'), { url });
+  const { css } = compileString(readFileSync(url, 'utf8'), { url, loadPaths: [fileURLToPath(new URL('../../../.delba/', import.meta.url))] });
 
   assert.match(css, /transform: translateY\(calc\(100% \+ 2 \* var\(--rpx, 1px\)\)\)/);
   assert.match(css, /:focus-visible/);
@@ -106,7 +107,7 @@ test('rise CSS supports focus, linked states and disabled surfaces', () => {
 
 test('glow reads shared visibility, disables motion for hidden or inert surfaces and honors reduced motion', () => {
   const url = new URL('../../../src/core/Motion/SurfaceMotion.module.scss', import.meta.url);
-  const { css } = compileString(readFileSync(url, 'utf8'), { url });
+  const { css } = compileString(readFileSync(url, 'utf8'), { url, loadPaths: [fileURLToPath(new URL('../../../.delba/', import.meta.url))] });
 
   assert.match(css, /--idle-animation-state:\s*paused/);
   assert.match(css, /animation-play-state: var\(--idle-animation-state\)/);

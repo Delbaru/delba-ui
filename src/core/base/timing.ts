@@ -1,7 +1,7 @@
-import { FRONTEND_THEME } from '../theme.generated';
+import { FRONTEND_THEME } from '#frontend-generated/theme.generated';
 import { isMotionTimingName as validMotionTimingName, motionTimingVariable } from './motion-timing';
 export { motionTimingVariable } from './motion-timing';
-import { MOTION_CONFIG } from '../motion-config';
+import { MOTION_CONFIG } from '#frontend-generated/motion-config';
 import { MOTION_TIMING_DEFAULTS, type RuntimeMotionConfig } from './motion-defaults';
 
 /** Timing names come from the same generated author configuration as CSS and runtime. */

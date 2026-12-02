@@ -24,29 +24,29 @@ export interface UtilitiesConfig extends ExtractOptions {
   readonly scan: readonly string[];
   readonly responsive: ResponsiveDefinition;
   readonly presetDelivery?: PresetDelivery;
+  readonly outputDirectory?: string;
 }
 
 export const LIB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OUT_CSS = path.join(LIB, 'src', 'core', '_utilities.scss');
-const OUT_FIELDS = path.join(LIB, 'src', 'core', '_field-sizes.scss');
-const OUT_PRESET_TS = path.join(LIB, 'src', 'core', 'Preset', 'Preset.generated.ts');
-// A short generated basename also shortens Turbopack's development-scoped
-// root name. ui_Preset and Version_<hash> exports remain unchanged.
-const OUT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'du.g.module.css');
-const OUT_COMPONENT_PRESET_CSS = path.join(LIB, 'src', 'core', 'Preset', 'dpc.g.module.css');
-const OUT_PRESET_GLOBAL_CSS = path.join(LIB, 'src', 'core', 'Preset', 'du.g.css');
-const OUT_CANONICAL_PRESET_GLOBAL_CSS = path.join(LIB, 'src', 'core', 'Preset', 'dpu.g.css');
-const OUT_COMPONENT_PRESET_GLOBAL_CSS = path.join(LIB, 'src', 'core', 'Preset', 'dpc.g.css');
-const OUT_COMPONENT_STYLES = path.join(LIB, 'src', 'core', 'Preset', 'ComponentStyles.generated.ts');
-// Cleanup/exclusion for old checkouts, never inputs or active outputs.
+function projectionPaths(directory: string) {
+  return {
+    OUT_CSS: path.join(directory, '_utilities.scss'), OUT_FIELDS: path.join(directory, '_field-sizes.scss'),
+    OUT_PRESET_TS: path.join(directory, 'Preset/Preset.generated.ts'),
+    OUT_PRESET_CSS: path.join(directory, 'Preset/du.g.module.css'),
+    OUT_COMPONENT_PRESET_CSS: path.join(directory, 'Preset/dpc.g.module.css'),
+    OUT_PRESET_GLOBAL_CSS: path.join(directory, 'Preset/du.g.css'),
+    OUT_CANONICAL_PRESET_GLOBAL_CSS: path.join(directory, 'Preset/dpu.g.css'),
+    OUT_COMPONENT_PRESET_GLOBAL_CSS: path.join(directory, 'Preset/dpc.g.css'),
+    OUT_COMPONENT_STYLES: path.join(directory, 'Preset/ComponentStyles.generated.ts'),
+  };
+}
+// Old checkout projections are excluded from compiler input; they are never read or overwritten.
+const LEGACY_GENERATED_INPUTS = new Set(Object.values(projectionPaths(path.join(LIB, 'src/core'))));
 const LEGACY_PRESET_CSS = ['_preset-generated.scss', 'Preset.generated.module.css']
   .map(name => path.join(LIB, 'src', 'core', 'Preset', name));
-const OUTPUTS = [OUT_CSS, OUT_FIELDS, OUT_PRESET_GLOBAL_CSS, OUT_CANONICAL_PRESET_GLOBAL_CSS, OUT_COMPONENT_PRESET_GLOBAL_CSS,
-  OUT_PRESET_CSS, OUT_COMPONENT_PRESET_CSS, OUT_PRESET_TS, OUT_COMPONENT_STYLES] as const;
-const RECEIPT = path.join(LIB, '.verification', 'utilities-receipt.json');
 /** Код самого генератора: его правка подхватывается только новым процессом. */
 export const OWN_SOURCES = [path.join(LIB, 'tools'), path.join(LIB, 'src', 'core', 'utilities'), path.join(LIB, 'src', 'core', 'Preset')];
-const SKIP = /(^|[\\/])(node_modules|\.next|dist|generated|\.git|public)([\\/]|$)|\.d\.ts$|\.(test|spec)\.tsx?$/;
+const SKIP = /(^|[\\/])(node_modules|\.next[^\\/]*|dist|generated|\.git|\.delba|public)([\\/]|$)|\.d\.ts$|\.(test|spec)\.tsx?$/;
 const BANNER = '// AUTO-GENERATED: tools/utilities (npm run ui:build). Не править руками.\n';
 
 const isOwn = (file: string) => OWN_SOURCES.some((dir) => file.startsWith(dir + path.sep));
@@ -127,6 +127,7 @@ export function readSource(file: string, cache: Map<string, CachedSource>): Sour
 
 function writeIfChanged(file: string, content: string): boolean {
   if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === content) return false;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, content, 'utf8');
   return true;
 }
@@ -157,7 +158,10 @@ export function createSourceResolver(paths: Record<string, string[]>, known: Rea
       }
     }
     for (const base of bases) for (const file of candidates(base)) if (known.has(file)) return file;
-    return undefined;
+    // Public package exports are real barrel edges too. Resolve them with the
+    // owning package's conditions, retaining only files already admitted to scan.
+    const resolved = ts.resolveModuleName(specifier, fromFile, options, ts.sys, cache).resolvedModule;
+    return resolved ? sourceNames.get(resolved.resolvedFileName.replace(/\\/g, '/')) : undefined;
   };
 }
 
@@ -187,10 +191,10 @@ function implementationInputs(directory: string, out: string[] = []): string[] {
   if (!fs.existsSync(directory)) return out;
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
-    if (entry.isSymbolicLink() || /^(?:node_modules|\.git|\.next.*|dist|\.verification)$/.test(entry.name)) continue;
+    if (entry.isSymbolicLink() || /^(?:node_modules|\.git|\.next.*|dist|\.verification|\.delba)$/.test(entry.name)) continue;
     if (entry.isDirectory()) implementationInputs(file, out);
     else if (/\.(?:[cm]?ts|tsx|[cm]?js|json|scss|css)$/.test(entry.name) &&
-      !(OUTPUTS as readonly string[]).includes(file) && !LEGACY_PRESET_CSS.includes(file)) out.push(file);
+      !LEGACY_GENERATED_INPUTS.has(file) && !LEGACY_PRESET_CSS.includes(file)) out.push(file);
   }
   return out;
 }
@@ -213,9 +217,16 @@ function compilerImplementationDigest(): string {
 const loadedImplementation = compilerImplementationDigest();
 
 export function createUtilities(root: string, config: UtilitiesConfig) {
+  const directory = config.outputDirectory ?? path.join(root, '.delba/frontend');
+  const { OUT_CSS, OUT_FIELDS, OUT_PRESET_TS, OUT_PRESET_CSS, OUT_COMPONENT_PRESET_CSS,
+    OUT_PRESET_GLOBAL_CSS, OUT_CANONICAL_PRESET_GLOBAL_CSS, OUT_COMPONENT_PRESET_GLOBAL_CSS,
+    OUT_COMPONENT_STYLES } = projectionPaths(directory);
+  const OUTPUTS = Object.values(projectionPaths(directory));
+  const RECEIPT = path.join(directory, 'utilities-receipt.json');
   const cache = new Map<string, CachedSource>();
   const facts = createSourceFactsCache();
   const { paths, files: configFiles } = readPathAliases(root);
+  configFiles.add(path.join(directory, 'theme.generated.ts'));
   configFiles.add(path.join(LIB, 'package.json'));
   for (const file of COMPILER_DEPENDENCIES) configFiles.add(file);
 
@@ -272,7 +283,6 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     const sources = readSources();
     const stylesheets = readPresetStylesheetInventory(root, config.scan, LIB);
     const input = fingerprint(sources, stylesheets);
-    for (const file of LEGACY_PRESET_CSS) fs.rmSync(file, { force: true });
     if (readGenerationReceipt(RECEIPT, input, OUTPUTS)) {
       console.log(`[ui:utilities] cached generation (${Math.round(performance.now() - started)} ms)`);
       return true;
@@ -305,7 +315,7 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
     const emitStarted = performance.now();
     const compiled = presets.render(config.responsive);
     const delivery = certifyPresetDelivery(config.presetDelivery ?? 'canonical', stylesheets, LIB,
-      [...unique.values()].map(rule => rule.declaration));
+      [...unique.values()].map(rule => rule.declaration), directory);
     const emitMs = Math.round(performance.now() - emitStarted);
     const changed = [
       writeIfChanged(OUT_CSS, css),
@@ -315,7 +325,7 @@ export function createUtilities(root: string, config: UtilitiesConfig) {
       writeIfChanged(OUT_COMPONENT_PRESET_GLOBAL_CSS, compiled.componentCss),
       writeIfChanged(OUT_PRESET_CSS, compiled.cssModule),
       writeIfChanged(OUT_COMPONENT_PRESET_CSS, compiled.componentCssModule),
-      writeIfChanged(OUT_PRESET_TS, compiled.ts),
+      writeIfChanged(OUT_PRESET_TS, compiled.ts.replace('"./PresetPrograms"', '"@delba/frontend/generated-types"')),
       writeIfChanged(OUT_COMPONENT_STYLES, renderComponentStylesBridge(delivery.mode)),
     ].some(Boolean);
 

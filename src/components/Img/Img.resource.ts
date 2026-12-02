@@ -1,6 +1,6 @@
 import { getImageProps, type ImageProps } from 'next/image';
 import { resolveResponsive, type BoxLayoutProps } from '#core';
-import { SCALE } from '../../core/scale';
+import { SCALE } from '#frontend-generated/scale';
 import { imageUnoptimized, nativeImageSizes } from './optimization';
 import { imageSourceSizes } from './source-sizing';
 import type { ImgProps, ImgSource } from './Img.types';

@@ -1,4 +1,4 @@
-import { compiledPresetPrograms, compiledPresetBundleEntries } from '../../../src/core/Preset/Preset.generated';
+import { compiledPresetPrograms, compiledPresetBundleEntries } from '#frontend-generated/Preset/Preset.generated';
 import { compiledPresetClass, expandPresetClass, programSlots, presetMarkerName } from '../../../src/core/Preset/PresetPrograms';
 
 /** Assert semantic declarations through either supported delivery channel. */

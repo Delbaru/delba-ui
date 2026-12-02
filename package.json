@@ -11,6 +11,9 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./generated-types": "./src/generated-types.ts",
+    "./navigation/definition": "./src/core/Navigation/Definition.ts",
     "./carousel": "./src/components/NativeCarousel/index.ts",
     "./phone-field": "./src/components/PhoneField/index.ts",
     "./skin": "./src/skin/index.ts",

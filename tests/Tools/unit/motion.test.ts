@@ -19,19 +19,22 @@ const validMotion = {
     distance: { small: 16, full: '100%' },
 } as const satisfies UiMotion;
 
-test('fresh package imports public motion before any ignored runtime config has been generated', async (t) => {
+test('public motion uses explicit generated fixture settings and preserves configured behavior', async (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-motion-bootstrap-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    fs.mkdirSync(path.join(dir, 'src/core/motion-config'), { recursive: true });
     fs.cpSync(
         path.resolve(import.meta.dirname, '../../../src/core/base'),
         path.join(dir, 'src/core/base'),
         { recursive: true },
     );
-    fs.copyFileSync(
-        path.resolve(import.meta.dirname, '../../../src/core/motion-config/index.ts'),
-        path.join(dir, 'src/core/motion-config/index.ts'),
-    );
+    for (const name of ['motion-config.ts', 'timing.ts']) {
+        const file = path.join(dir, 'src/core/base', name);
+        fs.writeFileSync(file, fs.readFileSync(file, 'utf8')
+            .replaceAll("'#frontend-generated/motion-config'", "'../motion-config'")
+            .replaceAll("'#frontend-generated/theme.generated'", "'../theme.generated'"));
+    }
+    fs.writeFileSync(path.join(dir, 'src/core/motion-config.ts'), motionTs());
+    fs.writeFileSync(path.join(dir, 'src/core/theme.generated.ts'), "export const FRONTEND_THEME = {motionTiming: ['normal']} as const;");
     fs.copyFileSync(
         path.resolve(import.meta.dirname, '../../../src/motion.ts'),
         path.join(dir, 'src/motion.ts'),
@@ -46,7 +49,7 @@ test('fresh package imports public motion before any ignored runtime config has 
         path.join(dir, 'src/core/Scroll/Smooth/smooth-scroll.ts'),
     );
     fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
-    assert.equal(fs.existsSync(path.join(dir, 'src/core/motion-config.ts')), false);
+    assert.equal(fs.existsSync(path.join(dir, 'src/core/motion-config.ts')), true);
     const entry = await import(pathToFileURL(path.join(dir, 'src/motion.ts')).href);
     assert.equal(entry.motionDefaults.textSlide.duration, 0.4);
     assert.equal(entry.motionCarousel.drag, true);
@@ -102,7 +105,8 @@ test('fresh package imports public motion before any ignored runtime config has 
 
 test('timing types retain standard defaults and reject removed custom names', () => {
     const fixture = path.join(import.meta.dirname, 'motion-types.fixture.ts');
-    const generatedTheme = path.resolve(import.meta.dirname, '../../../src/core/theme.generated.ts');
+    const generatedTheme = path.resolve(import.meta.dirname, '../../../.delba/frontend/theme.generated.ts');
+    const themeSource = fs.readFileSync(generatedTheme, 'utf8').replace(/"motionTiming":\s*\[[\s\S]*?\]/, '"motionTiming": ["slow", "gentleEase"]');
     const source = `
     import type { MotionTime } from '../../../src/core/base/timing';
     import type { MotionDistance } from '../../../src/core/base/distance';
@@ -128,6 +132,9 @@ test('timing types retain standard defaults and reject removed custom names', ()
         noEmit: true,
         types: [],
         target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        paths: { '#frontend-generated/*': [path.resolve(import.meta.dirname, '../../../.delba/frontend/*')] },
     };
     const host = ts.createCompilerHost(options);
     const getSourceFile = host.getSourceFile.bind(host);
@@ -135,7 +142,7 @@ test('timing types retain standard defaults and reject removed custom names', ()
         const absolute = path.resolve(file);
         if (absolute === fixture) return ts.createSourceFile(file, source, languageVersion, true);
         if (absolute === generatedTheme) return ts.createSourceFile(file,
-            "export const FRONTEND_THEME = { motionTiming: ['slow', 'gentleEase'] } as const;",
+            themeSource,
             languageVersion, true);
         return getSourceFile(file, languageVersion, onError, shouldCreateNewSourceFile);
     };

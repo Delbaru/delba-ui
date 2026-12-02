@@ -19,7 +19,7 @@ const inside = (root: string, file: string) => {
     return candidate === base || candidate.startsWith(base + path.sep);
 };
 const comments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/[^\n]*$/gm, '');
-const skip = /(^|[\\/])(?:node_modules|\.git|\.next[^\\/]*|dist|public|tests|\.agents|\.claude|\.verification)([\\/]|$)/;
+const skip = /(^|[\\/])(?:node_modules|\.git|\.next[^\\/]*|dist|public|tests|\.agents|\.claude|\.verification|\.delba)([\\/]|$)/;
 const generatedStyle = /(?:^|[\\/])(?:du\.g\.(?:module\.)?css|dp[cu]\.g\.(?:module\.)?css|Preset\.generated\.module\.css|_preset-generated\.scss|_utilities\.scss|_field-sizes\.scss)$/;
 
 /** A favicon is a link element, but not a stylesheet. Reject aliases, unknown rel values and escaping bindings. */
@@ -188,6 +188,9 @@ export function readPresetStylesheetInventory(root: string, scan: readonly strin
     for (const directory of new Set(scan.map(directory => path.resolve(root, directory)))) visit(directory);
     const resolve = (from: string, specifier: string) => {
         if (specifier.startsWith('sass:')) return true;
+        // These are exclusively generated owner projections, never author stylesheet inputs.
+        if (/^frontend\/(?:theme\.css|responsive-generated|typography-generated|field-sizes|utilities|motion|scrollbar-policy|skin\/(?:tokens|classes))$/.test(specifier)) return true;
+        if (specifier === '#frontend-generated/theme.css') return true;
         const base = specifier.startsWith('.') ? path.resolve(path.dirname(from), specifier) :
             specifier.startsWith('@delba/frontend/') ? path.join(library, 'tools', 'sass', specifier) : undefined;
         if (!base) return false;
@@ -210,7 +213,9 @@ export function readPresetStylesheetInventory(root: string, scan: readonly strin
     // Map iteration includes newly discovered local Sass dependencies.
     for (const source of styles.values()) {
         const text = comments(source.text);
-        if (/@import\b/.test(text)) unresolved.push(`${source.file}: CSS/Sass @import requires an inventory proof`);
+        const themeBridge = source.file === path.join(library, 'src/core/theme.css') &&
+            /^\s*@import ['"]#frontend-generated\/theme\.css['"];\s*$/.test(text);
+        if (/@import\b/.test(text) && !themeBridge) unresolved.push(`${source.file}: CSS/Sass @import requires an inventory proof`);
         if (/\bmeta\.load-css\(\s*[^\s"']/.test(text)) unresolved.push(`${source.file}: dynamic Sass stylesheet requires an inventory proof`);
         for (const match of text.matchAll(/(?:@(?:use|forward)\s+|\bmeta\.load-css\(\s*)["']([^"']+)["']/g))
             if (!resolve(source.file, match[1]!)) unresolved.push(`${source.file}: unresolved stylesheet ${match[1]}`);
@@ -220,7 +225,7 @@ export function readPresetStylesheetInventory(root: string, scan: readonly strin
 }
 
 /** Audited owners are checked by their actual source contracts, not only their filenames. */
-export function libraryPresetLayerIssue(relative: string, source: string, library?: string): string | undefined {
+export function libraryPresetLayerIssue(relative: string, source: string, library?: string, generatedDirectory = library && path.join(library, '.delba/frontend')): string | undefined {
     const text = comments(source);
     if (!/@layer\b/.test(text)) return;
     const headers = [...text.matchAll(/@layer\s+([^;{]+)[;{]/g)].map(match => match[1]!.trim());
@@ -230,7 +235,7 @@ export function libraryPresetLayerIssue(relative: string, source: string, librar
     if (!headers.includes('ui.utilities')) return;
     if (relative === 'src/core/tokens.global.scss') {
         const utilityBlocks = [...text.matchAll(/@layer\s+ui\.utilities\s*\{([^{}]*)\}/g)];
-        if (utilityBlocks.length === 1 && /^\s*@include\s+meta\.load-css\(['"]\.\/utilities['"]\);\s*$/.test(utilityBlocks[0]![1]!)) return;
+        if (utilityBlocks.length === 1 && /^\s*@include\s+meta\.load-css\(['"](?:\.\/|frontend\/)utilities['"]\);\s*$/.test(utilityBlocks[0]![1]!)) return;
         return 'global utility layer no longer contains only generated single-class utilities';
     }
     if (relative === 'src/core/Scroll/ScrollFade.module.scss') {
@@ -244,7 +249,7 @@ export function libraryPresetLayerIssue(relative: string, source: string, librar
     if (relative === 'src/components/RichText/LexicalText.module.scss' && library) {
         try {
             const css = compileString(text, { url: pathToFileURL(path.resolve(library, relative)),
-                loadPaths: [path.join(library, 'tools', 'sass')], logger: Logger.silent }).css;
+                loadPaths: [...(generatedDirectory ? [path.dirname(generatedDirectory)] : []), path.join(library, 'tools', 'sass')], logger: Logger.silent }).css;
             if (retainedRichTextUtilities(css)) return;
         } catch { /* Missing dependencies or unknown compiled shape preserve canonical delivery. */ }
         return 'RichText utility selectors or writes escape the retained field typography proof';
@@ -254,14 +259,14 @@ export function libraryPresetLayerIssue(relative: string, source: string, librar
 
 /** Explicit surface mode promises a closed stylesheet inventory, not control over arbitrary future runtime CSS. */
 export function certifyPresetDelivery(requested: PresetDelivery, inventory: PresetStylesheetInventory,
-    library: string, utilityDeclarations: readonly string[] = []): PresetDeliveryCertificate {
+    library: string, utilityDeclarations: readonly string[] = [], generatedDirectory?: string): PresetDeliveryCertificate {
     if (requested === 'canonical') return { requested, mode: 'canonical', reasons: [] };
     const reasons = [...inventory.unresolved];
     for (const source of inventory.styles) {
         if (!inside(library, source.file)) {
             if (/@layer\b/.test(comments(source.text))) reasons.push(`${source.file}: authored cascade layer`);
         } else {
-            const issue = libraryPresetLayerIssue(path.relative(library, source.file).replace(/\\/g, '/'), source.text, library);
+            const issue = libraryPresetLayerIssue(path.relative(library, source.file).replace(/\\/g, '/'), source.text, library, generatedDirectory);
             if (issue) reasons.push(`${source.file}: ${issue}`);
         }
     }

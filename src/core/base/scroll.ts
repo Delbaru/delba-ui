@@ -1,4 +1,4 @@
-﻿import { prefersReducedMotion } from './motion';
+import { prefersReducedMotion } from './motion';
 
 /** Цель прокрутки: узел, объектный `ref` на него или якорь — `'#id'` либо голый `id`. */
 export type ScrollTarget = Element | null | undefined | { readonly current: Element | null } | string;

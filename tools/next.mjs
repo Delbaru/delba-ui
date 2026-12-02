@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareFrontend, watchFrontend, resolveFrontendConfiguration } from './module.mjs';
 import { prepareNextEnvironment } from './next-env.mjs';
+import { frontendGeneratedAliases, frontendGeneratedDirectory } from './generated.mjs';
 
 const TOOLS = path.dirname(fileURLToPath(import.meta.url));
 export const FRONTEND_SASS = path.join(TOOLS, 'sass');
@@ -35,17 +36,34 @@ export function withFrontend(nextConfig, options = {}) {
         const transpilePackages = [...new Set([...(config.transpilePackages ?? []), '@delba/frontend'])];
         const sanitizerTranspiled = transpilePackages.includes('isomorphic-dompurify') ||
             config.experimental?.optimizePackageImports?.includes('isomorphic-dompurify');
+        const aliases = frontendGeneratedAliases(root);
+        const turboAliases = Object.fromEntries(Object.entries(aliases).map(([name, file]) => {
+            // Next resolves relative aliases from the application, even when
+            // turbopack.root includes sibling workspace packages.
+            const relative = path.relative(root, file).replaceAll('\\', '/');
+            return [name, relative.startsWith('./') || relative.startsWith('../') ? relative : `./${relative}`];
+        }));
         return {
             ...config,
             env: Object.fromEntries(Object.entries(publicEnvironment).map(([name, value]) => [name, String(value)])),
             transpilePackages,
+            turbopack: {
+                ...config.turbopack,
+                resolveAlias: { ...config.turbopack?.resolveAlias, ...turboAliases },
+            },
+            webpack(webpackConfig, webpackContext) {
+                const resolved = config.webpack ? config.webpack(webpackConfig, webpackContext) : webpackConfig;
+                resolved.resolve ??= {};
+                resolved.resolve.alias = { ...resolved.resolve.alias, ...Object.fromEntries(Object.entries(aliases).map(([key, value]) => [`${key}$`, value])) };
+                return resolved;
+            },
             // Its Node entry uses JSDOM assets relative to the installed package.
             // Respect an explicit caller choice to transpile instead of externalizing.
             serverExternalPackages: [...new Set([...(config.serverExternalPackages ?? []),
                 ...(sanitizerTranspiled ? [] : ['isomorphic-dompurify'])])],
             sassOptions: {
                 api: 'modern-compiler', ...config.sassOptions,
-                loadPaths: [FRONTEND_SASS, ...(config.sassOptions?.loadPaths ?? [])],
+                loadPaths: [path.dirname(frontendGeneratedDirectory(root)), FRONTEND_SASS, ...(config.sassOptions?.loadPaths ?? [])],
             },
         };
     };

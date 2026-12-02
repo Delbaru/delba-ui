@@ -19,7 +19,7 @@ export function collectSpacingValues(sourceRoots: readonly string[], settings?: 
     const visit = (directory: string) => {
         if (!fs.existsSync(directory)) return;
         for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-            if (entry.isSymbolicLink() || ['node_modules', '.git', 'generated'].includes(entry.name)) continue;
+            if (entry.isSymbolicLink() || ['node_modules', '.git', 'generated', '.delba', '.verification', 'dist', 'public'].includes(entry.name) || entry.name.startsWith('.next')) continue;
             const file = path.join(directory, entry.name);
             if (entry.isDirectory()) {
                 visit(file);
@@ -64,6 +64,7 @@ export function watchSpacingValues(
         for (const root of new Set(sourceRoots)) {
             if (!fs.existsSync(root)) continue;
             watchers.push(fs.watch(root, { recursive: true }, (_event, file) => {
+                if (file && /(?:^|[\\/])(?:\.delba|node_modules|\.git|\.next[^\\/]*|dist|public)(?:[\\/]|$)/.test(String(file))) return;
                 if (file && !/\.(css|scss|ts|tsx)$/.test(String(file))) return;
                 if (file) cache.delete(path.join(root, String(file)));
                 clearTimeout(timer);

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { beginPointerGesture, type PointerGestureSession } from '../base/pointer-gesture';
-import { SCALE } from '../scale';
+import { SCALE } from '#frontend-generated/scale';
 import type { UiScale } from '../base/scale';
 import { assertLayoutOptions, layoutKeyboardWidth, measureLayout, readLayoutPreferences } from './Geometry';
 import type { LayoutAreaController, LayoutController, LayoutOptions, LayoutStorage } from './Types';

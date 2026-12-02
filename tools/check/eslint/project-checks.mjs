@@ -30,7 +30,7 @@ function position(source, node) {
     return { line: line + 1, column: character + 1 };
 }
 function requireCall(expression) {
-    return ts.isIdentifier(expression) && ['require', 'createRequire'].includes(expression.text) ||
+    return ts.isIdentifier(expression) && expression.text === 'require' ||
         ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.expression) &&
             expression.expression.text === 'module' && expression.name.text === 'require';
 }

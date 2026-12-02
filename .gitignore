@@ -23,7 +23,7 @@ node_modules
 # Локальные ссылки Claude на единственные источники в .agents/skills
 /.claude/skills/
 
-src/core/theme.css
+!src/core/theme.css
 src/core/theme.generated.ts
 src/core/_responsive-generated.scss
 src/core/_typography-generated.scss
@@ -39,3 +39,6 @@ src/core/Preset/ComponentStyles.generated.ts
 # Stale projections removed by the utilities generator during migration.
 src/core/Preset/Preset.generated.module.css
 src/core/Preset/_preset-generated.scss
+
+# Projections and receipts belong to this explicit library fixture root.
+/.delba/frontend/
