@@ -24,7 +24,11 @@ export function useReveal(input: RevealConfig | undefined, phaseOpen?: boolean) 
   // A reverse command resumes at the same position instead of jumping to an endpoint.
   useLayoutEffect(() => {
     const node = nodeRef.current;
-    if (!controlled || !node) return;
+    if (!controlled || !node || !signature) {
+      interrupted.current = null;
+      previousPhase.current = phaseOpen;
+      return;
+    }
     const animation = node.getAnimations().find((item) => item instanceof CSSAnimation &&
       (item.animationName === styles['ui-reveal'] || item.animationName === styles['ui-reveal-out']));
     const duration = animation?.effect?.getComputedTiming().duration;

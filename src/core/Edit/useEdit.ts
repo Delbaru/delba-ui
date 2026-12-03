@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { EditSession } from './EditSession';
+import { scheduleLayoutRead } from '../base/layout-read';
+import { useSurfaceVisible } from '../Surface';
 import type { EditController, EditElement, EditOptions } from './Edit.types';
 
 export function useEdit(options: EditOptions): EditController {
@@ -11,6 +13,7 @@ export function useEdit(options: EditOptions): EditController {
     const frame = useRef<number | null>(null);
     const creation = options.resetOnCommit && options.continueOnEnter;
     const focusPending = creation ? false : state.pending;
+    const visible = useSurfaceVisible();
 
     useLayoutEffect(() => {
         session.sync(options);
@@ -33,10 +36,24 @@ export function useEdit(options: EditOptions): EditController {
 
     useLayoutEffect(() => {
         const node = element.current;
-        if (node?.tagName !== 'TEXTAREA') return;
-        node.style.height = 'auto';
-        node.style.height = `${node.scrollHeight}px`;
-    }, [state.value, state.editing, options.scope]);
+        if (!visible || node?.tagName !== 'TEXTAREA') return;
+        let previous = '';
+        let prepared = false;
+        return scheduleLayoutRead(node.ownerDocument, () => {
+            if (!prepared) return;
+            const height = node.scrollHeight;
+            return () => {
+                // A tab may have become display:none within the same commit.
+                // Keep its last measured height rather than publishing zero.
+                node.style.height = height > 0 ? `${height}px` : previous;
+            };
+        }, () => {
+            if (element.current !== node || !node.isConnected) return;
+            previous = node.style.height;
+            prepared = true;
+            node.style.height = 'auto';
+        });
+    }, [state.value, state.editing, options.scope, visible]);
 
     const activityCallback = useRef(options.onActivityChange);
     activityCallback.current = options.onActivityChange;

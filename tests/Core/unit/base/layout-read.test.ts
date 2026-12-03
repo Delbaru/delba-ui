@@ -39,3 +39,25 @@ test('layout reads precede all publications; cancelled work and other documents 
     last();
     assert.equal(first.frames.size, 0);
 });
+
+test('textarea resets are batched before reads and cancelled resets never run', () => {
+    const { document, flush } = fixture();
+    const events: string[] = [];
+    let first = 12, second = 30;
+    scheduleLayoutRead(document, () => {
+        assert.equal(second, 0);
+        events.push('measure A');
+        return () => { first = 18; events.push('height A'); };
+    }, () => { first = 0; events.push('reset A'); });
+    scheduleLayoutRead(document, () => {
+        assert.equal(first, 0);
+        events.push('measure B');
+        return () => { second = 40; events.push('height B'); };
+    }, () => { second = 0; events.push('reset B'); });
+    const cancel = scheduleLayoutRead(document, () => { throw Error('cancelled read'); },
+        () => { throw Error('cancelled reset'); });
+    cancel();
+    flush();
+    assert.deepEqual(events, ['reset A', 'reset B', 'measure A', 'measure B', 'height A', 'height B']);
+    assert.deepEqual([first, second], [18, 40]);
+});
