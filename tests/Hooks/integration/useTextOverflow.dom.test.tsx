@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { useTextOverflow } from '../../../src/hooks/useTextOverflow';
 import { stateProps } from '../../../src/core/component-state';
+import { SurfaceScope } from '../../../src/core/Surface';
 
 test('overflow reacts to native values, ancestor state, resize and node replacement without synchronous or clean-render reads', async () => {
     const dom = new JSDOM('<div id="root"></div>', { pretendToBeVisual: true });
@@ -35,11 +36,13 @@ test('overflow reacts to native values, ancestor state, resize and node replacem
         configurable: true,
         get() { return width; },
     });
-    function Probe({ value, serial, ancestorState }: { value: string; serial: number; ancestorState?: string }) {
+    function Probe({ value, serial, ancestorState, visible, nativeHidden }: {
+        value: string; serial: number; ancestorState?: string; visible: boolean; nativeHidden: boolean;
+    }) {
         const overflow = useTextOverflow<HTMLInputElement>();
         return (
             <>
-                <div {...stateProps(ancestorState)}>
+                <div {...stateProps(ancestorState)} hidden={!visible || nativeHidden}>
                     <input key={serial} ref={overflow.setNode} value={value} readOnly />
                 </div>
                 <output>{overflow.isOverflowing ? overflow.text : '-'}</output>
@@ -47,8 +50,10 @@ test('overflow reacts to native values, ancestor state, resize and node replacem
         );
     }
     const root = createRoot(view.document.getElementById('root')!);
-    const render = (value: string, serial = 0, ancestorState?: string) =>
-        act(async () => { root.render(<StrictMode><Probe value={value} serial={serial} ancestorState={ancestorState} /></StrictMode>); });
+    const render = (value: string, serial = 0, ancestorState?: string, visible = true, nativeHidden = false) =>
+        act(async () => { root.render(<StrictMode><SurfaceScope active={visible}>
+            <Probe value={value} serial={serial} ancestorState={ancestorState} visible={visible} nativeHidden={nativeHidden} />
+        </SurfaceScope></StrictMode>); });
     const flush = () => act(async () => {
         const queued = [...frames.values()];
         frames.clear();
@@ -94,6 +99,27 @@ test('overflow reacts to native values, ancestor state, resize and node replacem
         await render('abcde');
         await flush();
         assert.equal(output(), '-', 'removing ancestor state invalidates overflow again');
+        const readsBeforeHide = reads;
+        await render('pending value');
+        assert.ok(frames.size > 0);
+        await render('hidden update', 0, undefined, false);
+        assert.equal(resized.size, 0, 'hidden Surface releases measurement observers');
+        assert.equal(frames.size, 0, 'hide cancels an already queued read');
+        await render('more hidden text', 0, 'expanded', false);
+        await flush();
+        assert.equal(reads, readsBeforeHide);
+        await render('more hidden text', 0, 'expanded');
+        assert.equal(reads, readsBeforeHide, 'reveal defers its measurement');
+        assert.equal(resized.size, 1);
+        await flush();
+        assert.equal(output(), 'more hidden text', 'reveal measures the latest native value and ancestor state');
+        const readsBeforeNativeHide = reads;
+        await render('native hidden text', 0, 'expanded', true, true);
+        await flush();
+        assert.equal(reads, readsBeforeNativeHide, 'native hidden ancestor never reads geometry outside a Surface');
+        await render('native hidden text', 0, 'expanded');
+        await flush();
+        assert.equal(reads, readsBeforeNativeHide + 1, 'ancestor reveal invalidates the unchanged value');
         await render('discarded', 1);
         await render('x', 2);
         await flush();

@@ -1,9 +1,9 @@
 'use client';
 
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useInsertionEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createActionAdmission } from './ActionAdmission';
 import { isAbortActionError } from './action-invocation.model';
-import { useSurfaceActive } from '../core/Surface';
+import { useSurfaceAdmission } from '../core/Surface/Admission';
 
 /** A result is never implicitly treated as an exception by the controller. */
 export type ActionInvocationResult =
@@ -102,9 +102,9 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 export function useActionInvocation<A extends readonly unknown[] = []>({
   action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel, concurrency = 'single',
 }: ActionInvocationOptions<A>): ActionInvocationController<A> {
-  const surfaceActive = useSurfaceActive(Boolean(action));
-  const surface = useRef(surfaceActive);
-  useLayoutEffect(() => { surface.current = surfaceActive; }, [surfaceActive]);
+  const surfaceAdmission = useSurfaceAdmission();
+  const surface = useRef(surfaceAdmission);
+  useInsertionEffect(() => { surface.current = surfaceAdmission; }, [surfaceAdmission]);
   const services = useContext(InvocationContext);
   // Standalone hooks are isolated; explicit sharing belongs to one provider instance.
   const [localAdmission] = useState(createActionAdmission);
@@ -173,7 +173,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
   const invoke = (...args: A): Promise<ActionInvocationResult> | undefined => {
     const invocation = committed.current;
     if (
-        !mounted.current || !surface.current ||
+        !mounted.current || !surface.current.isActive() ||
         !invocation.action ||
         invocation.admissionKey !== admissionKey ||
         (invocation.concurrency === 'single' && activeTickets.current.size > 0) ||

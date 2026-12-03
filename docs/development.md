@@ -785,3 +785,26 @@ keyboard behavior. External actual OS composition with 40 project rows and 35
 TaskCards reduced TaskCard Flex calls from 70 to 35 per hide/reveal edge; owners
 and ready children stayed unchanged, with zero new HTTP reads. These call counts
 do not establish browser paint latency; integrated build/browser QA belongs to OS.
+
+### Hidden text measurements — 03.12.2026 source correction
+
+Source review found two remaining admission gaps: overflow observed ancestor
+`hidden` changes but still read `scrollWidth/clientWidth` while the Surface was
+hidden; native Textarea autoGrow reset/read/wrote height directly in each layout
+effect and input handler. Edit's existing batched queue did not cover Textarea.
+
+Overflow now disconnects its measurement owner on Surface hide and reconnects on
+reveal; native hidden ancestors and document visibility also gate geometry reads.
+Textarea uses the same document-owned prepare/read/publication queue as Edit,
+cancels pending work on hide/disposal, preserves its measured height while hidden,
+and remeasures on reveal. Value changes no longer restore the author height in
+layout cleanup; disabling autoGrow or disposing its target still restores it.
+
+Reproduce after the coordinated source phase with
+`tests/Hooks/integration/useTextOverflow.dom.test.tsx`,
+`tests/Textarea/integration/useTextareaEditing.dom.test.tsx` and
+`tests/Core/unit/base/layout-read.test.ts`: cover hidden updates, queued-read
+cancellation, unchanged-node reveal, all resets before reads, readonly growth,
+shrink, zero-height protection, caret continuation and unmount cleanup.
+These are regression sources, not an executed PASS; runtime and browser timing
+remain deferred until all team changes are complete.

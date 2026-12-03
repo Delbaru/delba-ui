@@ -2,10 +2,13 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -32,6 +35,7 @@ import { useInteractionActivity } from '../../core/InteractionScope';
 import type { DropdownProps, DropdownChangeReason } from './Dropdown.types';
 import { DROPDOWN_DEFAULTS } from './Dropdown.config';
 import { useSurfaceActive } from '../../core/Surface';
+import { useSurfaceAdmission } from '../../core/Surface/Admission';
 
 const NO_VARIABLES: readonly `--${string}`[] = [];
 const focusVisible = (target: HTMLElement | null | undefined) => {
@@ -66,7 +70,7 @@ export function useDropdown({
   blockOutsideClick = false,
   ...rootProps
 }: WithRef<DropdownProps, HTMLDivElement>) {
-  const surfaceActive = useSurfaceActive();
+  const admission = useSurfaceAdmission();
   const external = !trigger;
   const {
     side = 'start',
@@ -92,15 +96,22 @@ export function useDropdown({
     trigger?.props.disabled ||
     trigger?.props['aria-disabled'] === true ||
     trigger?.props['aria-disabled'] === 'true';
+  const intent = requestedOpen && !disabled && rootCollapse.open;
+  const openAnimate = isOpenAnimate(panelAnimate?.appearance);
+  const presence = useOpenPresence(intent, openAnimate);
+  const [collapsePresent, setCollapsePresent] = useState(false);
+  const collapseTransition = useRef<Parameters<NonNullable<CollapseSettings['onTransition']>>[0] | null>(null);
+  useLayoutEffect(() => () => { collapseTransition.current = null; }, []);
+  // Closing presence still owns a visible portal. Fully closed menus need only
+  // the stable admission capability, not Surface boolean broadcasts.
+  const surfaceActive = useSurfaceActive(Boolean(intent || presence.present || collapsePresent));
   const blocked = disabled || !rootCollapse.open || !surfaceActive;
-  const open = requestedOpen && !blocked;
+  const open = intent && surfaceActive;
   useInteractionActivity(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const openAnimate = isOpenAnimate(panelAnimate?.appearance);
-  const presence = useOpenPresence(open, openAnimate);
   const setSurfaceRef = useMergedRefs(surfaceRef, externalSurfaceRef, presence.ref);
   const pointRef = useRef<HTMLElement | null>(null);
   // A closed point menu retains its document and opener through the closing commit.
@@ -120,7 +131,7 @@ export function useDropdown({
   const generatedId = useId();
   const id = external ? (rootProps.id ?? generatedId) : generatedId;
   const parentIds = useContext(DropdownAncestors);
-  const ownIds = [...parentIds, id];
+  const ownIds = useMemo(() => [...parentIds, id], [parentIds, id]);
 
   useLayoutEffect(() => {
     const triggerNode = Array.from(rootRef.current?.children ?? []).find(
@@ -136,19 +147,23 @@ export function useDropdown({
   });
 
   const changeOpen = (next: boolean, reason: DropdownChangeReason = 'trigger') => {
-    if (next === requestedOpen || (next && blocked)) return;
+    if (next === requestedOpen || (next && (blocked || !admission.isActive()))) return;
     if (controlledOpen === undefined) setInternalOpen(next);
     onOpenChange?.(next, reason);
   };
-  const close = (reason: DropdownChangeReason = 'content') => {
+  const committedClose = useRef({ open, changeOpen });
+  useInsertionEffect(() => { committedClose.current = { open, changeOpen }; });
+  const close = useCallback((reason: DropdownChangeReason = 'content') => {
     focusOnOpen.current = null;
-    if (!open) return;
+    const current = committedClose.current;
+    if (!current.open) return;
     const panel = panelRef.current;
     const ownsFocus = panel?.contains(panel.ownerDocument.activeElement);
     closeFocusPolicy.current =
       ownsFocus && reason !== 'outside' && reason !== 'blur' ? 'restore' : 'preserve';
-    changeOpen(false, reason);
-  };
+    current.changeOpen(false, reason);
+  }, []);
+  const closeContent = useCallback(() => close(), [close]);
   const floating = useFloatingSurface({
     open,
     portal,
@@ -311,7 +326,7 @@ export function useDropdown({
       trigger: anchorRef.current,
       panel: panelRef.current,
       open,
-      blocked: Boolean(blocked),
+      blocked: Boolean(blocked || !admission.isActive()),
       mode: keyboard,
     });
     if (!command) {
@@ -336,6 +351,10 @@ export function useDropdown({
     )
       close();
   };
+  // Surface-only updates still gate interaction and visibility, but do not
+  // rebuild retained content. A replaced renderer always receives current data.
+  const content = useMemo(() => typeof children === 'function' ? children(closeContent) : children,
+    [children, closeContent]);
   return {
     scope: {
       ids: ownIds,
@@ -411,7 +430,7 @@ export function useDropdown({
       portal,
       className: external ? className : undefined,
       openAnimate,
-      present: presence.present,
+      present: presence.present && surfaceActive,
       keepMounted,
       collapse: {
         ...panelCollapse,
@@ -421,6 +440,13 @@ export function useDropdown({
         onTransition: (
           transition: Parameters<NonNullable<CollapseSettings['onTransition']>>[0],
         ) => {
+          collapseTransition.current = transition;
+          setCollapsePresent(true);
+          void transition.finished.then(() => {
+            if (collapseTransition.current !== transition) return;
+            collapseTransition.current = null;
+            setCollapsePresent(false);
+          });
           updatePosition();
           panelCollapse?.onTransition?.(transition);
         },
@@ -441,7 +467,7 @@ export function useDropdown({
         hidden: openAnimate ? !presence.present : panelProps.hidden,
       },
     },
-    children: typeof children === 'function' ? children(() => close()) : children,
+    children: content,
     backdrop: surfaceActive ? backdrop : undefined,
   };
 }

@@ -9,6 +9,7 @@ import {
     type RefCallback,
 } from 'react';
 import { scheduleLayoutRead } from '../core/base/layout-read';
+import { useSurfaceVisible } from '../core/Surface';
 
 export interface UseTextOverflowResult<E extends HTMLElement = HTMLElement> {
     /** Ref на элемент, чьё переполнение по горизонтали отслеживаем (input / текстовый узел). Writable — можно мёржить. */
@@ -38,12 +39,13 @@ function observeOverflow(el: HTMLElement, publish: (snapshot: Snapshot) => void)
     let active = true;
     let pending: (() => void) | null = null;
     let measuredText: string | undefined;
+    const measurable = () => el.isConnected && !doc.hidden && !el.closest('[hidden]');
 
     const schedule = () => {
-        if (!active || pending || !view) return;
+        if (!active || pending || !view || !measurable()) return;
         pending = scheduleLayoutRead(doc, () => {
             pending = null;
-            if (!active || !el.isConnected) return;
+            if (!active || !measurable()) return;
             const text = readText(el);
             measuredText = text;
             const isOverflowing = el.scrollWidth - el.clientWidth > OVERFLOW_TOLERANCE;
@@ -122,6 +124,9 @@ function observeOverflow(el: HTMLElement, publish: (snapshot: Snapshot) => void)
 
 /** Measures only dirty targets, outside React's ref/layout-effect write phase. */
 export function useTextOverflow<E extends HTMLElement = HTMLElement>(): UseTextOverflowResult<E> {
+    const visible = useSurfaceVisible();
+    const visibility = useRef(visible);
+    visibility.current = visible;
     const ref = useRef<E | null>(null);
     const connection = useRef<{ node: E; owner: ReturnType<typeof observeOverflow> } | null>(null);
     const [state, setState] = useState<Snapshot>({ isOverflowing: false, text: '' });
@@ -132,6 +137,10 @@ export function useTextOverflow<E extends HTMLElement = HTMLElement>(): UseTextO
     }, []);
     const connect = useCallback(() => {
         const node = ref.current;
+        if (!visibility.current) {
+            disconnect();
+            return;
+        }
         if (connection.current?.node !== node) {
             disconnect();
             if (node) {
