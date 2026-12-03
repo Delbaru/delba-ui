@@ -1,5 +1,15 @@
 # Разработка Frontend
 
+## Команда проверки в общем workspace — 03.12.2026
+
+В sibling-композиции `pnpm -C delba-frontend typecheck` вошёл во вложенный
+workspace и начал установку peer dependencies вместо ожидаемой проверки.
+Запуск остановлен; manifests/lockfile не менялись. Установка принадлежит
+общему root workspace. Для library typecheck используй существующий
+`node tools/check/typecheck.mjs` с cwd Frontend: он выполняет штатную подготовку
+собственной проекции и TypeScript без package-manager auto-install.
+Воспроизводимая проверка исправленного маршрута завершилась с exit code 0.
+
 ## Порядок слоёв standalone Preset CSS — 01.12.2026
 
 Generated stylesheet и runtime surface могли первой объявить `ui.utilities`,

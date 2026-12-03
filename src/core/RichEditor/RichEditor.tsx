@@ -84,7 +84,10 @@ export function RichEditor({
 }
 
 export type RichEditorContentProps = {
-    editable: ComponentProps<typeof ContentEditable>;
+    editable: ComponentProps<typeof ContentEditable> & {
+        /** Connect a custom document to the nearest named Form field and error focus. */
+        'data-ui-form-field'?: string;
+    };
     /** False when the consumer already owns the block parent. */
     document?: ComponentProps<'div'> | false;
     /** Preserve the consumer's document typography instead of applying the default content class. */
@@ -97,16 +100,17 @@ export function RichEditorContent({ editable, document, unstyled = false, placeh
     const content = (
         <RichTextPlugin
             contentEditable={
-                <ContentEditable {...editable} className={unstyled ? editable.className : cx(styles.content, editable.className)} />
+                <ContentEditable
+                    {...editable}
+                    className={unstyled ? editable.className : cx(styles.content, editable.className)}
+                />
             }
             placeholder={placeholder}
             ErrorBoundary={LexicalErrorBoundary}
         />
     );
     return document === false ? content : (
-        <div {...document} className={cx(styles.document, document?.className)}>
-            {content}
-        </div>
+        <div {...document} className={cx(styles.document, document?.className)}>{content}</div>
     );
 }
 

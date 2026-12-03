@@ -10,7 +10,7 @@ import { TOAST_VIEWPORT } from './ToastProvider.config';
 import styles from './ToastProvider.module.scss';
 
 /** Provider-scoped notification queue; its portal is created after client mount. */
-export function ToastProvider({ children, className, renderToast }: ToastProviderProps) {
+export function ToastProvider({ children, className, viewport, renderToast }: ToastProviderProps) {
   const queue = useToastQueue();
 
   return (
@@ -21,6 +21,7 @@ export function ToastProvider({ children, className, renderToast }: ToastProvide
             className={cx(styles.ToastProvider, className)}
             dir={TOAST_VIEWPORT.direction}
             align={TOAST_VIEWPORT.align}
+            {...viewport}
             role='status'
             aria-live='polite'
         >

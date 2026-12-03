@@ -239,7 +239,7 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | Text | Семантика через `as`, именованная типографика через адаптивный `variant` и текстовые эффекты, включая timeline. |
 | LexicalText | Вывод HTML или Lexical document. Общие стили форматированного текста доступны через `richTextClasses`. |
 | RichEditor | Общее ядро Lexical с подключаемыми узлами, историей и плагинами редактора. `afterPlugins` позволяет consumer-плагину синхронизации монтироваться после общей истории/списков/ссылок. |
-| RichEditorContent | Редактируемая поверхность Lexical внутри RichEditor. `placeholder` передаётся RichTextPlugin; `document={false}` использует существующего владельца block parent; `unstyled` оставляет document typography потребителю. По умолчанию сохраняется прежняя обёртка и оформление. |
+| RichEditorContent | Редактируемая поверхность Lexical внутри RichEditor. `editable['data-ui-form-field']` связывает документ с именованным Form field и focus ошибки. `placeholder` передаётся RichTextPlugin; `document={false}` использует существующего владельца block parent; `unstyled` оставляет document typography потребителю. По умолчанию сохраняется прежняя обёртка и оформление. |
 | Icon | Inline SVG из `src`, `component` или проектного `name`. Размеры SVG и корня задаются отдельно, paint управляется props SVG. |
 | Img | Next Image с адаптивным `src`, сменой изображения, loading и доступным `alt`. |
 | Skeleton | Сохраняет геометрию ожидаемого контента. |
@@ -452,7 +452,7 @@ export function OrderStatus({ status }: { status: string }) {
 | TooltipScope | Подключает подсказки со scoped-настройкой к области интерфейса. |
 | ActionInvocationProvider | Область обработки pending, ошибок и отмены прикладного действия. |
 | NavigationGuardScope | Область dirty-editor guards; последовательно подтверждает переход через смонтированные редакторы. |
-| ToastProvider | Очередь уведомлений через `useToast` или `toast`. `ToastOptions.content?: ReactNode` передаёт прикладное содержимое в `renderToast`; обязательный `title` остаётся читаемым fallback стандартной карточки. Очередь, dismiss и таймеры остаются у Provider. |
+| ToastProvider | Очередь уведомлений через `useToast` или `toast`. `viewport` задаёт положение, align, zIndex, gap, p и maxW существующего portal viewport через публичные Flex props. `ToastOptions.content?: ReactNode` передаёт прикладное содержимое в `renderToast`; обязательный `title` остаётся читаемым fallback стандартной карточки. Очередь, dismiss и таймеры остаются у Provider. |
 | TabTrack | `value` и `thumb` для индикатора у активного дочернего элемента. |
 | InteractionScope | Контекст активности без дополнительной DOM-обёртки. |
 
