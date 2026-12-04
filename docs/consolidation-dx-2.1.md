@@ -49,6 +49,47 @@ paths; Next host использует штатный `withFrontend`. Node host �
 
 ## Проверки и остаток
 
-Source-пакет подготовлен. Независимое source-review, текущие focused regression,
-общие owner gates и actual Next/browser acceptance ещё не выполнены. Исторический
-1009 PASS относится к прежней версии и не является evidence этого кандидата.
+Независимый reviewer проверил фактический diff и сохраняемые CMS/stash/main
+гарантии. Найденный неверный augmentation target исправлен на существующую
+публичную дверь `/navigation`; scoped повтор подтвердил исправление. Новый
+strict compiler proof выявил ambient import alias через type-only reexport:
+type projections теперь адресуют исходного владельца. Owner typecheck затем
+выявил старый ignored generated declaration во входах; причина, коррекция и
+воспроизведение сохранены в [разработке](development.md).
+
+Текущий полный `node tools/check/index.mjs --report .verification/consolidation-final.json`:
+complete=true, все gates PASS. Библиотека: 1030 passed, 0 failed, 0 skipped.
+TypeScript, import boundaries и strict starter theme PASS; архитектура 0 ошибок,
+53 предупреждения о длине связных файлов. До финального прогона focused cohort
+78 тестов сохранил Edit queue, draft settlement, floating/Modal и
+CMS механизмы; два новых expectation/type failures исправлены адресно.
+Два strict registry proof проходят с `skipLibCheck:false`, включая исключение
+синтаксически неверного старого declaration и включение текущего imported output.
+
+Изолированный public consumer собран реальным Next 16.4.6 Webpack production
+build без установки dependencies. `presetDelivery=surface` подтверждён без
+fallback. Два application roots и их runtime workers сохраняют независимые
+theme/generated outputs. External fixture:
+`C:/Users/Delba Main/.delba/tasks/frontend-consolidation-20261204/next-fixture`.
+Временный URL приёмки был `http://127.0.0.1:3305/`.
+
+В Chrome просмотрены actual screenshots на 1280 и 390px. Inline Calendar
+ограничен 280px, date popup совпадает с полем 240px; 42 дня и перенос header
+сохраняются, горизонтального overflow нет. Контролы и даты читаемы. Modal
+использует существующий inner host с computed flex/column, editable принимает
+настоящий ввод и field marker; закрытие возвращает focus opener. Toast выводит
+consumer viewport и читаемую карточку на 390px. Видимая неактивная Surface
+сохраняет content при inert=true; переключение активности снимает inert.
+Все семь actual CSS assets ответили 200; mobile reload без console errors/warnings
+и hydration ошибок. Первый вход содержал один 404 ресурса, который не повторился
+после reload; отказов stylesheet не было. Screenshots проверены непосредственно
+в ответах Chrome tools; запись вне разрешённых tool workspace roots была отклонена,
+поэтому отдельные PNG-файлы не сохранены.
+
+Chrome завершён `finish_session` с подтверждением закрытия PID/endpoint;
+Launcher остановил собственный preview и снял временную регистрацию. Исходные
+сервисы Фонда не менялись. Browser передан следующему владельцу приёмки.
+Логи owner gates остаются в `.verification/consolidation-*.log/json`, build log и
+воспроизводимые исходники fixture — во внешнем task directory. Turbopack, реальные
+продуктовые данные и performance OS в этой приёмке не проверялись. Исторический
+1009 PASS не использовался как свидетельство этого кандидата.

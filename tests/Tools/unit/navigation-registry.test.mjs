@@ -53,3 +53,27 @@ test('a nonempty consumer registry augments the public owner with strict declara
     generateNavigationRegistry([], generated);
     assert.doesNotMatch(fs.readFileSync(generated, 'utf8'), /"catalog"/);
 });
+
+test('owner compilation ignores an obsolete source registry and admits its current imported projection', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-navigation-stale-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const config = JSON.parse(fs.readFileSync(new URL('../../../tsconfig.json', import.meta.url), 'utf8'));
+    config.compilerOptions.types = [];
+    config.compilerOptions.skipLibCheck = false;
+    const put = (relative, text) => {
+        const file = path.join(root, relative);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text);
+        return file;
+    };
+    const obsolete = put('src/core/Navigation/Registry.generated.d.ts', 'invalid obsolete declaration !');
+    const current = put('.delba/frontend/Navigation/Registry.generated.d.ts', 'export interface CurrentRegistry {}');
+    put('src/index.ts', "import type {} from '#frontend-generated/Navigation/Registry.generated'; export {};");
+    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+    const normalize = value => value.replaceAll('\\', '/');
+    const admitted = new Set(program.getSourceFiles().map(file => normalize(file.fileName)));
+    assert.ok(admitted.has(normalize(current)));
+    assert.ok(!admitted.has(normalize(obsolete)));
+    assert.deepEqual(ts.getPreEmitDiagnostics(program), []);
+});

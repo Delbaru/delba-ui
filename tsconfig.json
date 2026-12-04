@@ -22,5 +22,5 @@
     "paths": { "#frontend-generated/*": ["./.delba/frontend/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "assets", "tools", "tests/Tools/**/*.test.ts"]
+  "exclude": ["node_modules", "assets", "tools", "tests/Tools/**/*.test.ts", "src/core/Navigation/Registry.generated.d.ts"]
 }

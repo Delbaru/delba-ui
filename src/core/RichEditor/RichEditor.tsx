@@ -110,7 +110,10 @@ export function RichEditorContent({ editable, document, unstyled = false, placeh
         />
     );
     return document === false ? content : (
-        <div {...document} className={cx(styles.document, document?.className)}>{content}</div>
+        <div
+            {...document}
+            className={cx(styles.document, document?.className)}
+        >{content}</div>
     );
 }
 

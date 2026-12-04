@@ -296,8 +296,8 @@ test('global programs and fallback rules are imported by their JS owner while pr
         assert.ok(bridge.indexOf("import './du.g.css';") < bridge.indexOf(mode === 'surface' ? "import './dpc.g.css';" : "import './dpu.g.css';"));
     }
     const facade = readFileSync(new URL('../../../../src/core/Preset/Preset.ts', import.meta.url), 'utf8');
-    assert.ok(facade.includes("import './du.g.css';"));
-    assert.ok(facade.indexOf("import './du.g.css';") < facade.indexOf("import './dpu.g.css';"));
+    assert.ok(facade.includes("import '#frontend-generated/Preset/du.g.css';"));
+    assert.ok(facade.indexOf("import '#frontend-generated/Preset/du.g.css';") < facade.indexOf("import '#frontend-generated/Preset/dpu.g.css';"));
     assert.ok(output.cssModule.includes('.ui_Preset{--ui-preset-anchor-proof:1;}'));
     assert.ok(output.cssModule.includes('.' + PRESET_FALLBACK_SCHEMA + '{'));
     const shared = ':is(' + root + ',.' + presetRootClass(output.version, 'surface') + ')';

@@ -1,5 +1,35 @@
 # Разработка Frontend
 
+## Консолидация: registry и остаточные projections — 04.12.2026
+
+После переноса generated outputs в `<root>/.delba/frontend` прежний игнорируемый
+`src/core/Navigation/Registry.generated.d.ts` оставался входом `**/*.ts`.
+Его augmentation `./Definition` создавал прежний локальный Registry и workspace
+IDs становились `never`, хотя новый публичный Registry содержал поля. Исправление:
+исключить прежний declaration из owning tsconfig, текущий registry импортировать
+через `#frontend-generated`, а генерируемое augmentation адресовать существующему
+публичному `@delba/frontend/navigation`. Новый Registry владелец — этот pure entry;
+Definition использует его тип. Дополнительный `/navigation/definition` не нужен.
+
+Воспроизведение: `tests/Tools/unit/navigation-registry.test.mjs` проверяет непустой
+consumer registry с `skipLibCheck:false`, enum и unknown-ID rejection; отдельный
+fixture оставляет синтаксически неверный старый declaration и требует, чтобы
+компиляция игнорировала его, но включала текущий импортируемый output. Оба теста
+PASS; общий typecheck после исключения PASS. Ambient import aliases не могут
+ссылаться через type-only reexport: Registry projections используют type query
+к объявлению владельца. Старый ignored output не удалялся и не правился вручную.
+
+Два source assertions Preset всё ещё требовали относительные CSS imports после
+переезда output. Их перевели на `#frontend-generated/Preset/*`, сохранив проверку
+порядка общего и canonical stylesheet. Генератор и CSS cascade ради тестов не
+менялись. Source checker также выявил одну строку RichEditor с несколькими props;
+JSX приведён к одному prop на строку без изменения runtime.
+
+Для workspace typecheck используй `node tools/check/typecheck.mjs` с cwd Frontend.
+Исторический CMS запуск `pnpm -C delba-frontend typecheck` начал установку peer
+dependencies во вложенном workspace; установка принадлежит общему root. В текущей
+приёмке package-manager install не запускался.
+
 ## Текущая миграция DX v2.1 — 04.12.2026
 
 Действующий контракт, база `84d5dcb`, границы внешних consumers и порядок
