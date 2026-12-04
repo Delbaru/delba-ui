@@ -13,10 +13,7 @@ export function ModalSurface(props: WithRef<ModalSurfaceProps, HTMLDivElement>) 
       <Flex {...modal.overlay} />
       <Flex {...modal.dialog}>
         {modal.controls}
-        <Flex
-            display={['block', 'block', 'block']}
-            {...modal.scroll}
-        >
+        <Flex {...modal.scroll}>
           {typeof modal.children === 'function' ? modal.children(modal.close) : modal.children}
         </Flex>
       </Flex>

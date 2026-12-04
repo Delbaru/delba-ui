@@ -4,10 +4,10 @@ import { useContext, useInsertionEffect, useMemo } from 'react';
 import type { Options } from './Preset.types';
 import type { ComponentStateValue } from '../component-state';
 import { presetStylesRootClass } from './PresetPrograms';
-import { compiledPresetVersion } from './Preset.generated';
+import { compiledPresetVersion } from '#frontend-generated/Preset/Preset.generated';
 import { resolveCanonicalPresetProps, resolveComponentPresetProps } from './PresetResolver';
 import { PresetStyleContext } from './PresetStyleContext';
-import styles, { componentPresetDelivery } from './ComponentStyles.generated';
+import styles, { componentPresetDelivery } from '#frontend-generated/Preset/ComponentStyles.generated';
 
 /** Components and the public pure facade share the same planner/executor. */
 export function usePresetProps<P extends object>(

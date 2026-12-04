@@ -1,8 +1,8 @@
 /** Browser-safe state values. Navigation never stores DTOs, files or credentials. */
 export type Value = string | number | boolean | null;
 
-/** Augmented by the project's generated declaration, from its Frontend config. */
-export interface Registry {}
+import type { Registry } from '../../navigation';
+export type { Registry } from '../../navigation';
 
 export type Id = Extract<keyof Registry, string>;
 export type Registered<NavigationId extends Id> = Registry[NavigationId] extends object

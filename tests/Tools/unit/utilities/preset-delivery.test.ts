@@ -38,9 +38,9 @@ test('component bridge imports exactly one selected sheet and leaves the pure fa
 
 test('pure helper owns canonical global CSS without adding CSS to the pure generated manifest', () => {
     const preset = fs.readFileSync(new URL('../../../../src/core/Preset/Preset.ts', import.meta.url), 'utf8');
-    assert.match(preset, /import '\.\/du\.g\.css';\s*import '\.\/dpu\.g\.css';\s*import styles from '\.\/du\.g\.module\.css';/);
+    assert.match(preset, /import '#frontend-generated\/Preset\/du\.g\.css';\s*import '#frontend-generated\/Preset\/dpu\.g\.css';\s*import styles from '#frontend-generated\/Preset\/du\.g\.module\.css';/);
     assert.doesNotMatch(preset, /dpc\.g/);
-    const manifest = fs.readFileSync(new URL('../../../../src/core/Preset/Preset.generated.ts', import.meta.url), 'utf8');
+    const manifest = fs.readFileSync(new URL('../../../../.delba/frontend/Preset/Preset.generated.ts', import.meta.url), 'utf8');
     assert.doesNotMatch(manifest, /import[^\n]*\.css/);
 });
 
@@ -133,7 +133,7 @@ test('known global scaffold and ScrollFade prove selector specificity below Pres
     assert.equal(libraryPresetLayerIssue('src/core/Scroll/ScrollFade.module.scss', fade), undefined);
     assert.equal(libraryPresetLayerIssue('src/core/tokens.global.scss', tokens), undefined);
     assert.match(libraryPresetLayerIssue('src/core/Scroll/ScrollFade.module.scss', fade.replace('.VerticalFade {', '.VerticalFade.selected {'))!, /specificity/);
-    assert.match(libraryPresetLayerIssue('src/core/tokens.global.scss', tokens.replace("meta.load-css('./utilities')", "meta.load-css('./unclassified')"))!, /single-class/);
+    assert.match(libraryPresetLayerIssue('src/core/tokens.global.scss', tokens.replace("meta.load-css('frontend/utilities')", "meta.load-css('./unclassified')"))!, /single-class/);
 });
 
 test('expanded RichText utility roles are certified only with protected field writes and reviewed selector specificity', t => {

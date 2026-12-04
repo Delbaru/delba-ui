@@ -51,6 +51,16 @@ test('actual GradientBorder forwarding survives import and barrel aliases', () =
   }
 });
 
+test('decorative GradientBorder thickness keeps subgrid detail without allowing ordinary padding', () => {
+  const options = { authoredRoot: '/owner', implementationRoot: '/kit' };
+  const classes = classesOf([
+    { file: '/kit/border.tsx', text: readFileSync(new URL('../../../../src/components/GradientBorder/GradientBorder.tsx', import.meta.url), 'utf8') },
+    { file: '/owner/Page.tsx', text: "import { GradientBorder as Frame } from '../kit/border'; const border = <Frame width={[2, 2, 2]} gradient='red' />;" },
+  ], options);
+  assert.ok(classes.has('p_2'));
+  assert.throws(() => classesOf([{ file: '/owner/Page.tsx', text: 'const card = <Flex p={2} />;' }], options), /multiple of four/);
+});
+
 test('same-name components and forwarded local bindings remain file scoped', () => {
   const classes = classesOf([
     { file: 'a.tsx', text: 'export const Shape = ({ measure }) => <Flex w={measure} />;' },

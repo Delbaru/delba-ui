@@ -1,10 +1,8 @@
-import { ContentEditable } from '@lexical/react/LexicalContentEditable';
-import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
+import { RichEditorContent } from '../../../core/RichEditor';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
-import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { classes as cx } from '#core';
 import { Flex } from '../../Flex';
 import { Text } from '../../Text';
@@ -48,18 +46,18 @@ export function LexicalTextareaEditor({ id, editor, feedback, label, required, p
           ignoreSelectionChange
           onChange={editor.change}
       />
-      <RichTextPlugin
-          contentEditable={
-            <ContentEditable
-                id={id}
-                className={cx(styles.ContentEditable, richTextClasses.RichText, richTextClasses[variant])}
-                aria-labelledby={label ? `${id}-label` : undefined}
-                aria-describedby={feedback.id}
-                aria-invalid={Boolean(feedback.error)}
-                aria-required={required || undefined}
-                onBlur={editor.blur}
-            />
-          }
+      <RichEditorContent
+          document={false}
+          unstyled
+          editable={{
+              id,
+              className: cx(styles.ContentEditable, richTextClasses.RichText, richTextClasses[variant]),
+              'aria-labelledby': label ? `${id}-label` : undefined,
+              'aria-describedby': feedback.id,
+              'aria-invalid': Boolean(feedback.error),
+              'aria-required': required || undefined,
+              onBlur: editor.blur,
+          }}
           placeholder={placeholder ? (
             <Text
                 as='div'
@@ -68,7 +66,6 @@ export function LexicalTextareaEditor({ id, editor, feedback, label, required, p
                 className={styles.Placeholder}
             >{placeholder}</Text>
           ) : null}
-          ErrorBoundary={LexicalErrorBoundary}
       />
     </Flex>
   );

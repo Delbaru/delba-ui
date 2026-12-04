@@ -10,7 +10,7 @@ export function stylesheet(filename) {
   const source = readFileSync(filename, 'utf8');
   if (!/\.module\.(?:scss|css)$/.test(filename)) return Object.freeze({});
   const css = filename.endsWith('.scss') && source.includes('.#{')
-    ? require('sass').compile(filename).css
+    ? require('sass').compile(filename, { loadPaths: [fileURLToPath(new URL('../../.delba/', import.meta.url)), fileURLToPath(new URL('../sass/', import.meta.url))] }).css
     : source;
   const local = css
     .replace(/\/\*[\s\S]*?\*\//g, '')

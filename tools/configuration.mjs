@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerFrontendSources } from './registration.mjs';
+import { frontendGeneratedDirectory } from './generated.mjs';
 
 export async function resolveFrontendConfiguration(settings, _rawEnv, _context) {
     await registerFrontendSources();
@@ -24,5 +25,6 @@ export function frontendUtilityOptions(root, settings) {
             gap: Object.values(settings.geometry.spaces ?? {}),
         },
         typography: Object.keys(settings.typography),
+        outputDirectory: frontendGeneratedDirectory(root),
     };
 }

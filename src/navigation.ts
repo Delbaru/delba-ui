@@ -1,6 +1,9 @@
 /** Pure author entry for config-owned declarations. It deliberately imports no React or CSS. */
 import * as NavigationContract from './core/Navigation/Definition';
-import type {} from './core/Navigation/Registry.generated';
+import type {} from '#frontend-generated/Navigation/Registry.generated';
+
+/** Public augmentation owner for config-generated workspace state. */
+export interface Registry {}
 
 export namespace frontend {
     export namespace navigation {
@@ -12,8 +15,6 @@ export namespace frontend {
 
     }
 }
-
-export type { Registry } from './core/Navigation/Definition';
 
 export declare namespace frontend.navigation {
     export import Definition = NavigationContract.Definition;

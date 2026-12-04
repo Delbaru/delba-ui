@@ -5,6 +5,11 @@ export interface FrontendActionContext {
     env?: Record<string, string | undefined>;
     args?: readonly string[];
 }
+export declare function frontendGeneratedDirectory(root: string): string;
+export declare function frontendGeneratedAliases(root: string): Record<string, string>;
+export declare function frontendTypeScriptPaths(root: string): Record<string, string[]>;
+/** Register after the TS loader and before runtime Frontend imports. A process belongs to one root. */
+export declare function registerFrontendRuntime(root: string): () => void;
 export declare function vendorEmojiAssets(options: {
     root: string; emojis: readonly string[]; directory: string; manifest: string;
 }): Promise<number>;

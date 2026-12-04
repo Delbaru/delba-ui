@@ -1,4 +1,4 @@
-@forward './typography-generated' show typography-role;
+@forward 'frontend/typography-generated' show typography-role;
 // Рецепты, которые повторялись по файлам дословно. Каждый — про НЕпропсовое (пропсом такое не
 // выражается), поэтому живут миксинами, а не утилитами.
 

@@ -4,8 +4,10 @@ import { watch } from 'node:fs';
 import { isGeneratedUtilityProjection } from './watch-worker.mjs';
 
 if (!isMainThread && workerData?.frontendUtilities === true) {
+    const { registerFrontendRuntime } = await import('../generated.mjs');
     const { registerFrontendSources } = await import('../registration.mjs');
     await registerFrontendSources();
+    registerFrontendRuntime(workerData.root);
     const { createUtilities, OWN_SOURCES } = await import('./generate.ts');
     let restarting = false;
     const restart = () => {

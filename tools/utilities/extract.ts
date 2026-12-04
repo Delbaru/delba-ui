@@ -1411,9 +1411,11 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
           const componentOwner = usage.tag ? component(facts, usage.tag) : undefined;
           const glyphDetail = componentOwner?.name === 'Icon' &&
             /^(w|h|min_w|max_w|min_h|max_h)$/.test(utility.name);
+          const contourDetail = componentOwner?.name === 'GradientBorder' &&
+            usage.prop === 'width' && utility.name === 'p';
           if (authoredRoot && normalizedFile.startsWith(`${authoredRoot}/`) &&
               (!implementationRoot || !normalizedFile.startsWith(`${implementationRoot}/`)) &&
-              !glyphDetail &&
+              !glyphDetail && !contourDetail &&
               /^(w|h|min_w|max_w|min_h|max_h|p[trbl]?|m[trbl]?|gap|row_gap|column_gap|r|tlr|trr|brr|blr|top|left|right|bottom)$/.test(utility.name)) {
             const checkGrid = (entry: Value): void => {
               if (Array.isArray(entry)) entry.forEach(checkGrid);

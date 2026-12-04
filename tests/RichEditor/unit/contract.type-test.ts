@@ -48,3 +48,16 @@ export function editableField(ref: RefObject<HTMLDivElement | null>) {
         document: { 'aria-live': 'polite' },
     } satisfies RichEditorContentProps;
 }
+
+export const consumerDocument = {
+    ...anchoredDocument,
+    lists: false,
+    afterPlugins: null,
+} satisfies RichEditorProps;
+
+export const consumerContent = {
+    document: false,
+    unstyled: true,
+    editable: { id: 'existing-document', className: 'theme-document', 'aria-label': 'Document' },
+    placeholder: null,
+} satisfies RichEditorContentProps;

@@ -1,5 +1,5 @@
 @use 'sass:map' as frontendMap;
-@use '../../core/responsive-generated' as frontendResponsive;
+@use 'frontend/responsive-generated' as frontendResponsive;
 @use '../../core/mixins' as m;
 
 @layer ui.components {

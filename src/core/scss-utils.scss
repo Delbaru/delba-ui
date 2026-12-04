@@ -1,5 +1,5 @@
-@forward './responsive-generated';
-@use './responsive-generated' as *;
+@forward 'frontend/responsive-generated';
+@use 'frontend/responsive-generated' as *;
 @use 'sass:list';
 @use 'sass:math';
 @use 'sass:string';

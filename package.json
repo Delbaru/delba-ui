@@ -12,6 +12,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
+    "./generated-types": "./src/generated-types.ts",
     "./carousel": "./src/components/NativeCarousel/index.ts",
     "./phone-field": "./src/components/PhoneField/index.ts",
     "./rich-text": "./src/rich-text.ts",

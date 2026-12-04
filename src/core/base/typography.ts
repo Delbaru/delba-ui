@@ -1,4 +1,4 @@
-import { FRONTEND_THEME } from '../theme.generated';
+import { FRONTEND_THEME } from '#frontend-generated/theme.generated';
 
 export const FONT_NAMES = FRONTEND_THEME.fonts;
 export const TEXT_VARIANTS = FRONTEND_THEME.typography;

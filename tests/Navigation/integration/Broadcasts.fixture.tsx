@@ -9,7 +9,7 @@ export interface BroadcastNavigation {
     settingsOpen: boolean;
 }
 
-declare module '../../../src/core/Navigation/Definition' {
+declare module '../../../src/navigation' {
     interface Registry {
         'navigation.fixture.broadcasts': BroadcastNavigation;
     }

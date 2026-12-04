@@ -16,6 +16,16 @@ test('Avatar exposes only its exact lightweight presentation contract, preservin
     assert.match(importBoundaryViolation('/checkout/src/crm/client/Avatar/Presentation.ts', '@/crm/core/avatars/avatar'), /Client runtime/);
 });
 
+test('FSD server index is public while client runtime cannot import it', () => {
+    const consumer = '/checkout/src/views/Page/Page.tsx';
+    for (const entry of ['@/widgets/Header/index.server', '@/widgets/Header/index.server.ts']) {
+        assert.equal(importBoundaryViolation(consumer, entry), null);
+        assert.match(importBoundaryViolation(consumer, entry, false, { client: true }), /Client runtime/);
+        assert.equal(importBoundaryViolation(consumer, entry, true, { client: true }), null);
+    }
+    assert.match(importBoundaryViolation(consumer, '@/widgets/Header/private/server'), /private segment/);
+});
+
 test('Project presentation is a public lightweight door while private defaults and Core remain restricted', () => {
     const consumer = '/checkout/src/views/Projects/model/ProjectFilters.ts';
     for (const specifier of ['@/crm/client/Project/Presentation', '../../../crm/client/Project/Presentation.ts']) {
@@ -103,10 +113,24 @@ export { value } from '../../../crm/gateway';
         assert.ok(issues.some(issue => /Dynamic import/.test(issue.message)));
         assert.ok(issues.some(issue => /require\(\)/.test(issue.message)));
         assert.equal(issues.filter(issue => /network requests/.test(issue.message)).length, 3);
-        assert.ok(issues.length >= 12);
+        assert.ok(issues.length >= 11);
     } finally {
         fs.rmSync(root, { recursive: true, force: true });
     }
+});
+
+test('createRequire establishes a resolver without treating its base path as a loaded module', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-require-factory-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    put(root, 'src/module.ts', `import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const configured = require(dynamicModule);
+const explicit = require('./entry');
+`);
+    const issues = checkImportBoundaries(root, { dirs: ['src'], mode: 'consumer' });
+    assert.equal(issues.length, 1);
+    assert.equal(issues[0].line, 3);
+    assert.match(issues[0].message, /require\(\).*static/);
 });
 
 test('shared placement analysis checks each owning checkout separately', () => {

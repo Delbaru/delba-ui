@@ -24,6 +24,7 @@ export const calendarConfig = {
     p: padding,
     r: radius,
     w: width,
+    max_w: '100%',
     border_width,
     border_style,
     border_color,

@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { isIconComponentSource, parseRemoteSvg, parseSvg, type Component, type ParsedSvg, type SourceInput, type ResolvedSource } from './svg';
-import { INLINE_ICONS } from '../../core/inline-icons';
+import { INLINE_ICONS } from '#frontend-generated/inline-icons';
 
 const svgFetchCache = new Map<string, Promise<ParsedSvg>>();
 // Синхронный кэш уже разобранных SVG. Позволяет отрисовать иконку в первом же рендере

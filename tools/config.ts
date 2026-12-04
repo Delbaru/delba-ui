@@ -64,6 +64,7 @@ export interface FrontendFont {
         readonly weight: number | string;
         readonly style: 'normal' | 'italic';
         readonly display: 'swap' | 'block' | 'fallback' | 'optional';
+        readonly unicodeRange?: string;
     }[];
 }
 
@@ -155,3 +156,5 @@ export interface FrontendConfig {
 }
 
 export { defaultMotion } from './visual/default-motion';
+// Author settings must load before any application projections exist.
+export { motionEasing } from '../src/core/base/easing';

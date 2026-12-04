@@ -24,7 +24,7 @@ export async function watchUtilities(root, options, { WorkerType = Worker, worke
             recoveryWatchers.push(watch(directory, { recursive: true }, (_event, file) => {
                 if (!file || !/\.(?:[cm]?[jt]s|tsx|json|scss|css)$/.test(String(file))) return;
                 const relative = String(file);
-                if (/(^|[\\/])(?:node_modules|\.git|\.next[^\\/]*|dist|\.verification)([\\/]|$)/.test(relative) ||
+                if (/(^|[\\/])(?:node_modules|\.git|\.next[^\\/]*|dist|\.verification|\.delba)([\\/]|$)/.test(relative) ||
                     isGeneratedUtilityProjection(relative) || /generated\.(?:ts|scss)$/.test(relative)) return;
                 stopRecovery();
                 restart();

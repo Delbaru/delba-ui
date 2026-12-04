@@ -73,6 +73,8 @@ export interface Controller<T extends object> extends Scope {
   discardDraft(key: string): void;
   set<K extends FieldName<T>>(name: K, value: T[K]): void;
   update<K extends FieldName<T>>(name: K, change: (previous: T[K]) => T[K]): void;
+  /** Clear rejection and validation display while preserving the exact draft. */
+  clearErrors(): void;
   reset(): void;
   clear(): void;
   receive(initial: T): void;

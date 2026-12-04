@@ -29,9 +29,10 @@ import * as Surface from './core/Surface';
 import { toast as showToast } from './components/Toast/Toast.channel';
 import { useToast } from './components/Toast/ToastProvider';
 import * as Toast from './components/Toast/Toast.types';
+import * as ToastProviderContract from './components/Toast/ToastProvider/ToastProvider.types';
 import * as CalendarProps from './components/Calendar/Calendar.types';
 import * as ElementOptions from './core/Element/Element';
-import type {} from './core/Navigation/Registry.generated';
+import type {} from '#frontend-generated/Navigation/Registry.generated';
 import { useTooltip } from './hooks/useTooltip';
 import * as TooltipContract from './hooks/useTooltip';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -108,6 +109,7 @@ export namespace surface {
     export const Scope = Surface.SurfaceScope;
     export const use = Surface.useSurface;
     export const active = { use: Surface.useSurfaceActive };
+    export const visible = { use: Surface.useSurfaceVisible };
 }
 
 export namespace popup {
@@ -406,4 +408,8 @@ export declare namespace toast {
     export import Tone = Toast.Tone;
     export import Action = Toast.Action;
     export import Api = Toast.Api;
+}
+
+export declare namespace toast.provider {
+    export import Props = ToastProviderContract.Props;
 }

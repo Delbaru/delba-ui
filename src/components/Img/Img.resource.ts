@@ -2,7 +2,7 @@ import type { box as BoxContract } from '../../core/layout/box';
 
 import { getImageProps, type ImageProps } from 'next/image';
 import { resolveResponsive, } from '#core';
-import { SCALE } from '../../core/scale';
+import { SCALE } from '#frontend-generated/scale';
 import { imageUnoptimized, nativeImageSizes } from './optimization';
 import { imageSourceSizes } from './source-sizing';
 import type { Props, Source as ImgSource } from './Img.types';

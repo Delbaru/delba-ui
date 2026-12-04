@@ -1,0 +1,54 @@
+# Frontend: консолидация DX v2.1
+
+## Граница 04.12.2026
+
+Локальная консолидация в существующем `work/refactor`, исходный HEAD `5a20e8d`.
+Сохраняются DX v2.1, один namespace `frontend`, snake_case visual DSL и
+единственные executors. Входы: CMS `789777d`, `d864cc5`, `8f73b9f`, `1ed89ae`;
+main calendar fix `68237c8`; сохранённый stash `3894509`. Старые ветки и stash
+сохраняются. Изменения потребителей и их pins принадлежат отдельным пакетам.
+Публикация, push и deployment не входят в работу.
+
+## Гарантии CMS
+
+| Источник | Результат в DX v2.1 |
+| --- | --- |
+| `789777d`: draft, guard, action concurrency | Уже сохранены: `frontend.form.draft.*`, `frontend.navigation.guard.*`, `frontend.action.*`. Дополнен `form.clearErrors()` без замены значений и File identity. |
+| `789777d`: независимые projections | Все генераторы выводят в `<application>/.delba/frontend`; Next aliases/Sass и Node runtime binding выбирают тот же root. Compiler build/watch использует отдельный worker на root. |
+| `789777d`: author graph | `/config` экспортирует `motionEasing` без runtime projection. Unicode range шрифта, публичные package exports в scanner, server index import boundaries сохранены. |
+| `d864cc5`: Async | denied/missing/expired/error — terminal failure даже без error payload; status передаётся error renderer. Disabled очищает представление данных и ошибки. |
+| `d864cc5`: Modal | `scroll.layout='column'` оформляет существующий inner host; stack/suspension/focus сохраняет владелец Modal. |
+| `8f73b9f`: editor | `afterPlugins`, Content document/unstyled/placeholder и общий Content executor для LexicalTextarea. |
+| `8f73b9f`: Surface | Видимость отделена от активности: `frontend.surface.use()` возвращает visible и active; hidden зависит от visible, inert/aria-hidden от active. `visible.use()` доступен и в `/surface`. |
+| `1ed89ae`: lifecycle/notifications | Content editable field marker; ToastProvider `viewport` использует `max_w`/`z_index`; `/rich-text` экспортирует type LexicalDocument. Очередь и таймеры остаются у Toast owner. |
+| `68237c8`: Calendar | Максимальная ширина 100%, гибкие семь колонок, перенос header, InputCalendar по ширине trigger и доступной высоте со своей прокруткой. |
+
+## Сохранённый stash: все 16 файлов
+
+| Пути stash | Классификация |
+| --- | --- |
+| `.agents/skills/ui-component/SKILL.md`, `docs/architecture.md`, `docs/development.md` | Сохранены и дополнены в исходном DX checkpoint; правила очереди/clip/геометрии остаются актуальны. |
+| `src/core/Edit/Edit.types.ts`, `EditSession.ts`, `index.ts`, `useEdit.ts` | Сохранены с типами `frontend.edit.*`: общая очередь Enter/blur/save, snapshots, failed submission restore, scope generation, activity. Textarea layout теперь дополнительно использует общую очередь layout reads и visibility. |
+| `src/core/Form/Draft.ts`, `Form.types.ts` | Сохранены partial saved acknowledgement и revision-aware settlement; omitted fields не меняют baseline. |
+| `src/core/Collection/useCollectionCheck.ts` | Сохранён accepted-write lock через смену gesture scope; новый DX checkpoint дополнительно удерживает busy IDs до settlement. |
+| `src/components/Dropdown/DropdownPanel/DropdownPanel.tsx`, `DropdownPanel.module.scss` | Сохранена естественная высота surface, clip-анимация внутреннего контейнера и retained content. |
+| `src/core/Scroll/Scrollbar.module.scss` | Сохранены consumer scrollbar color/track и neutral currentColor defaults. |
+| `src/hooks/useAnchoredFloating.ts` | Сохранён cap до первого измерения; новая версия дополнительно пересекает owner bounds и измеряет естественную высоту перед выбором стороны. |
+| `src/index.ts` | Flat EditSubmission superseded типом `frontend.edit.Submission`, без второго public alias. |
+| `tests/Edit/unit/EditSession.test.ts` | Регрессии очереди и позднего settlement уже присутствуют; принятие проверяется на итоговой версии. |
+
+## Публичные projections
+
+`@delba/frontend/module` экспортирует `frontendGeneratedDirectory(root)`,
+`frontendGeneratedAliases(root)`, `frontendTypeScriptPaths(root)` и
+`registerFrontendRuntime(root)`. Root абсолютный. TypeScript host добавляет
+paths; Next host использует штатный `withFrontend`. Node host после TS loader
+и до импорта runtime регистрирует root; смена root в одном module graph
+запрещена, несколько приложений используют workers/processes. `/generated-types`
+содержит только переносимые type imports и не подключает CSS/React.
+
+## Проверки и остаток
+
+Source-пакет подготовлен. Независимое source-review, текущие focused regression,
+общие owner gates и actual Next/browser acceptance ещё не выполнены. Исторический
+1009 PASS относится к прежней версии и не является evidence этого кандидата.

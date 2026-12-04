@@ -6,7 +6,7 @@ const hostRequire = createRequire(path.join(process.cwd(), 'package.json'));
 const nextRequire = createRequire(hostRequire.resolve('next/package.json'));
 const nextEnvironment = nextRequire('@next/env');
 
-/** Adapt an already selected host environment to native Next. Never read ENV/config files. */
+/** Preserve selected host values; native Next may still read dotenv file metadata/content. */
 export function prepareNextEnvironment(env = process.env) {
     const selected = { ...env };
     let projection;

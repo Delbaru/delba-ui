@@ -181,6 +181,9 @@ export function InputCalendar({ calendar }: { calendar: CalendarModel }) {
             panel={{
                 portal: true,
                 keepMounted: false,
+                matchTriggerWidth: true,
+                max_h: ['var(--floating-available)', 'var(--floating-available)', 'var(--floating-available)'],
+                overflow_y: 'auto',
                 viewportPadding: 8,
                 strategy: 'fixed',
                 className: styles.InputCalendar,
@@ -202,6 +205,7 @@ export function InputCalendar({ calendar }: { calendar: CalendarModel }) {
                 id={`${calendar.id}-calendar`}
                 dayIdPrefix={calendar.id}
                 aria-label={UI_MESSAGES.input.openCalendar}
+                w={['100%', '100%', '100%']}
                 value={calendar.value}
                 minValue={calendar.minValue}
                 maxValue={calendar.maxValue}

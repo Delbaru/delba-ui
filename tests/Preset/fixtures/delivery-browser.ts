@@ -1,5 +1,5 @@
 import { PRESET_PROPERTIES } from '../../../src/core/Preset/Preset.config';
-import { compiledPresetBundleEntries } from '../../../src/core/Preset/Preset.generated';
+import { compiledPresetBundleEntries } from '#frontend-generated/Preset/Preset.generated';
 import { compiledPresetId } from '../../../src/core/Preset/PresetPrograms';
 
 /** Candidate-only probe. Compare actual CSS with each admitted alias expanded

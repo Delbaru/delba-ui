@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolve } from '../../../src/core/Preset/Preset';
 import { resolveCanonicalPresetProps, resolveComponentPresetProps } from '../../../src/core/Preset/PresetResolver';
-import { compiledPresetEntries, compiledPresetSurfaces, compiledPresetVersion } from '../../../src/core/Preset/Preset.generated';
+import { compiledPresetEntries, compiledPresetSurfaces, compiledPresetVersion } from '#frontend-generated/Preset/Preset.generated';
 import { compiledPresetClass, presetVariableSlot, programSlots, ownsPresetRootClass, presetRootClass, presetStylesRootClass } from '../../../src/core/Preset/PresetPrograms';
 import { ownsPresetSurfaceClass, presetSurfaceProgramIds } from '../../../src/core/Preset/SurfacePlan';
-import styles from '../../../src/core/Preset/du.g.module.css';
+import styles from '#frontend-generated/Preset/du.g.module.css';
 
 const component = <P extends object>(input: P, target: 'root' | 'field' = 'root') =>
     resolveComponentPresetProps(input, { target }, styles);

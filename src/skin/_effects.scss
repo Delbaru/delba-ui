@@ -1,7 +1,7 @@
-@forward '../core/typography-generated';
+@forward 'frontend/typography-generated';
 @use 'sass:map';
 @use 'sass:list';
-@use './tokens' as theme;
+@use 'frontend/skin/tokens' as theme;
 $fills: theme.$fills !default;
 $lines: theme.$lines !default;
 $texts: theme.$texts !default;

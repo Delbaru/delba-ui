@@ -3,6 +3,7 @@ import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { Worker } from 'node:worker_threads';
 import declaration, { resolveFrontendConfiguration, prepareFrontendSources } from '../../../tools/module.mjs';
 import { frontendUtilityOptions } from '../../../tools/configuration.mjs';
 import { withFrontend } from '../../../tools/next.mjs';
@@ -49,7 +50,7 @@ test('generation uses the supplied root and padding without project discovery', 
     assert.equal(withTrailingSeparator.authoredRoot, options.authoredRoot);
     assert.deepEqual(withTrailingSeparator.scan, options.scan);
     const owner = readFileSync(new URL('../../../tools/module.mjs', import.meta.url), 'utf8');
-    assert.match(owner, /createUtilities\(context\.root, frontendUtilityOptions\(context\.root, context\.settings\)\)/);
+    assert.match(owner, /workerData: \{ root: context\.root, options: frontendUtilityOptions\(context\.root, context\.settings\) \}/);
     assert.doesNotMatch(owner, /loadProjectConfig|resolveConfigFile|delba\.config|readFileSync/);
 });
 
@@ -82,6 +83,55 @@ test('native Next respects explicit sanitizer transpilation and optimized import
         if (caller.experimental)
             assert.deepEqual(config.experimental, caller.experimental);
     }
+});
+
+test('native Next aliases each app projection relative to the app inside a shared workspace', async () => {
+    const workspace = path.resolve('/shared-workspace');
+    for (const app of ['site', 'cms']) {
+        const root = path.join(workspace, app);
+        const config = await withFrontend({ turbopack: { root: workspace } }, {
+            settings: starterFrontend, root,
+        })('phase-production-server', {});
+        assert.equal(config.turbopack.root, workspace);
+        assert.equal(config.turbopack.resolveAlias['#frontend-generated/theme.generated'],
+            './.delba/frontend/theme.generated.ts');
+        const webpack = config.webpack({}, {});
+        assert.equal(webpack.resolve.alias['#frontend-generated/theme.generated$'],
+            path.join(root, '.delba/frontend/theme.generated.ts'));
+    }
+});
+
+test('author config and source generators load before any runtime projection exists', async t => {
+    const source = `
+        import { registerHooks } from 'node:module';
+        import { parentPort, workerData } from 'node:worker_threads';
+        const { registerFrontendSources } = await import(workerData.registration);
+        await registerFrontendSources();
+        registerHooks({ resolve(specifier, context, nextResolve) {
+            if (specifier.startsWith('#frontend-generated/')) throw new Error('Author graph requested runtime projection: ' + specifier);
+            return nextResolve(specifier, context);
+        } });
+        const config = await import(workerData.config);
+        const navigation = await import(workerData.navigation);
+        const validator = await import(workerData.validator);
+        parentPort.postMessage(Boolean(config.defaultMotion && config.motionEasing && navigation.frontend.navigation.define && validator.validateFrontend));
+    `;
+    const worker = new Worker(new URL('data:text/javascript,' + encodeURIComponent(source)), {
+        execArgv: [],
+        workerData: {
+            registration: new URL('../../../tools/registration.mjs', import.meta.url).href,
+            config: new URL('../../../tools/config.ts', import.meta.url).href,
+            navigation: new URL('../../../src/navigation.ts', import.meta.url).href,
+            validator: new URL('../../../tools/visual/validate.ts', import.meta.url).href,
+        },
+    });
+    t.after(() => worker.terminate());
+    const loaded = await new Promise((resolve, reject) => {
+        worker.once('message', resolve);
+        worker.once('error', reject);
+        worker.once('exit', code => { if (code) reject(new Error('Author graph worker exited ' + code)); });
+    });
+    assert.equal(loaded, true);
 });
 
 test('generator imports do not require their own generated runtime config', () => {

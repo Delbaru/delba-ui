@@ -115,6 +115,7 @@ test('suspension retains nested editor state and portal targets while releasing 
                         open
                         onOpenChange={() => { closeRequests++; }}
                         aria-label="nested"
+                        scroll={{ layout: 'column', overflow: 'hidden', gutter: false }}
                         drag={{ handle: '[data-drag="inner"]' }}
                     >
                         <div data-drag="inner">Move dialog</div>
@@ -174,6 +175,8 @@ test('suspension retains nested editor state and portal targets while releasing 
         click('[data-edit="inner"]');
         const inner = editor('inner');
         const innerPanel = inner.closest<HTMLElement>('[role="dialog"]')!;
+        const viewport = inner.parentElement!;
+        assert.equal(viewport.style.overflowY, 'hidden');
         const innerTarget = inner.closest('[role="dialog"]')!.parentElement!.parentElement;
         const drag = view.document.querySelector<HTMLElement>('[data-drag="inner"]')!;
         pointer(drag, 'pointerdown', 50, 50);
@@ -189,6 +192,7 @@ test('suspension retains nested editor state and portal targets while releasing 
         await render({ suspended: true });
         await enter();
         assert.equal(editor('inner'), inner);
+        assert.equal(inner.parentElement, viewport);
         assert.equal(inner.closest('[role="dialog"]')!.parentElement!.parentElement, innerTarget);
         assert.ok(inner.closest('[hidden]'));
         assert.ok(editor('outer').closest('[hidden]'));

@@ -84,6 +84,7 @@ export function validateFrontend(value: unknown): asserts value is FrontendConfi
         for (const [index, face] of (font.faces as unknown[]).entries()) {
             required(face, ['src', 'weight', 'style', 'display'], `${path}.faces[${index}]`);
             text(face.src, `${path}.faces[${index}].src`);
+            if (face.unicodeRange !== undefined) text(face.unicodeRange, `${path}.faces[${index}].unicodeRange`);
             if (typeof face.weight !== 'number') text(face.weight, `${path}.faces[${index}].weight`);
             if (!['normal', 'italic'].includes(String(face.style))) fail(path, 'invalid font style');
             if (!['swap', 'block', 'fallback', 'optional'].includes(String(face.display))) fail(path, 'invalid font display');

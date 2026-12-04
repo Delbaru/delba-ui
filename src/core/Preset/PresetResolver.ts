@@ -4,7 +4,7 @@ import { PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
 import type { Options } from './Preset.types';
 import { definedProps, isObject, isPresetVisualProperty, visualProps, presetSlots, mergePresetSlots, type PresetSlot, type VisualProps as Props } from './PresetPlan';
 import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, PRESET_FALLBACK_SCHEMA, compiledPresetClass, compiledPresetId, ownsCompiledPresetClass, ownsPresetMarker, ownsPresetVariable, ownsPresetRootClass, presetStylesRootClass, presetFallbackMarkers, compactPresetClasses, expandPresetClass, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
-import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast, compiledPresetBundles, compiledPresetBundleEntries } from './Preset.generated';
+import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast, compiledPresetBundles, compiledPresetBundleEntries } from '#frontend-generated/Preset/Preset.generated';
 import { createPresetSurfacePlan, ownsPresetSurfaceClass, presetSurfaceProgramIds,
     type PresetSurfacePlan, type PresetSurfaceResource } from './SurfacePlan';
 import { retainsPresetFieldTypography } from './PresetCss';

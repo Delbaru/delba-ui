@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { ScrollbarOptions } from '../src/components/ScrollArea/scrollbar';
 import { SCROLLBAR_DEFAULTS, scrollbarStyle } from '../src/core/base/scrollbar';
 
-const OUTPUT = fileURLToPath(new URL('../src/core/scrollbar-config.ts', import.meta.url));
+const OUTPUT = fileURLToPath(new URL('../.delba/frontend/scrollbar-config.ts', import.meta.url));
 
 /** Reject misspelled keys and invalid durations before generation changes any files. */
 export function validateScrollbar(value?: ScrollbarOptions): void {

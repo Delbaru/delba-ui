@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { DEFAULT_UI_MESSAGES, resolveUiMessages } from '../src/core/base/message-defaults';
 import type { UiMessageOverrides, UiMessages } from '../src/core/base/message-defaults';
 
-const OUTPUT = fileURLToPath(new URL('../src/core/messages-config.ts', import.meta.url));
+const OUTPUT = fileURLToPath(new URL('../.delba/frontend/messages-config.ts', import.meta.url));
 
 function isMessageSection(value: string): value is keyof UiMessages {
     return Object.prototype.hasOwnProperty.call(DEFAULT_UI_MESSAGES, value);

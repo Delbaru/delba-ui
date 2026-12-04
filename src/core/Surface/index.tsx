@@ -35,10 +35,10 @@ export function useSurfaceVisible(): boolean { return useContext(Surface).visibl
 
 /** Apply props to the actual host; portals inherit the same lifecycle through React context. */
 export function useSurface() {
-    const active = useSurfaceActive();
-    return useMemo(() => ({ active, props: {
-        hidden: !active,
+    const { active, visible } = useContext(Surface);
+    return useMemo(() => ({ active, visible, props: {
+        hidden: !visible,
         inert: !active,
         'aria-hidden': !active || undefined,
-    } }), [active]);
+    } }), [active, visible]);
 }

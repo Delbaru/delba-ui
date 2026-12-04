@@ -2,7 +2,7 @@ import path from 'node:path';
 
 const layers = ['shared', 'entities', 'features', 'widgets', 'views', 'app'];
 const slash = value => value.replaceAll('\\', '/');
-const indexFile = /^(?:index(?:\.(?:[cm]?[jt]sx?))?)?$/;
+const indexFile = /^(?:index(?:\.server)?(?:\.(?:[cm]?[jt]sx?))?)?$/;
 
 export function sourcePath(filename) {
     const normalized = slash(filename);
@@ -105,6 +105,8 @@ export function importBoundaryViolation(filename, specifier, typeOnly = false, o
     const from = location(source);
     const target = resolveImport(filename, specifier);
     if (!target) return null;
+    if (!typeOnly && options.client && /\/index\.server(?:\.[cm]?[jt]sx?)?$/.test(target))
+        return 'Client runtime cannot import server public entries.';
     const plainTarget = target.replace(/\.[cm]?[jt]sx?$/, '');
     if (clientPath.test(source)) {
         if (!typeOnly && serverPath.test(target) &&
@@ -209,9 +211,8 @@ export const importBoundariesRule = {
                 const isModuleRequire = callee?.type === 'MemberExpression' &&
                     callee.object?.type === 'Identifier' && callee.object.name === 'module' &&
                     callee.property?.name === 'require';
-                const isCreateRequire = callee?.type === 'Identifier' && callee.name === 'createRequire';
                 if (callee?.type === 'Identifier' && callee.name === 'fetch') reportNetwork(node);
-                if (!isRequire && !isModuleRequire && !isCreateRequire) return;
+                if (!isRequire && !isModuleRequire) return;
                 const specifier = literalSpecifier(node.arguments[0]);
                 if (specifier === null) {
                     const source = sourcePath(filename);

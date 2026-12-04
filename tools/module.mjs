@@ -3,7 +3,10 @@ import { existsSync, watch } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { resolveFrontendConfiguration, frontendUtilityOptions } from './configuration.mjs';
+import { frontendGeneratedDirectory } from './generated.mjs';
+export { frontendGeneratedDirectory, frontendGeneratedAliases, frontendTypeScriptPaths, registerFrontendRuntime } from './generated.mjs';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export { resolveFrontendConfiguration } from './configuration.mjs';
@@ -16,18 +19,19 @@ async function generateSources({ root, settings }) {
     const { generateFrontendTheme } = await import('./visual/generate.ts');
     const { generateNavigationRegistry } = await import('./navigation.ts');
     const { collectSpacingValues } = await import('./visual/spacing.ts');
-    const spacingValues = collectSpacingValues([path.join(root, 'src'), path.join(KIT, 'src')], config);
-    generateFrontendTheme(config, spacingValues);
-    generateNavigationRegistry(config.navigation);
+    const output = frontendGeneratedDirectory(root);
+    const spacingValues = collectSpacingValues([root, path.join(KIT, 'src')], config);
+    generateFrontendTheme(config, spacingValues, output);
+    generateNavigationRegistry(config.navigation, path.join(output, 'Navigation/Registry.generated.d.ts'));
     const [motion, images, messages, icons, scrollbar] = await Promise.all([
         import('./motion.ts'), import('./images.ts'), import('./messages.ts'), import('./icons.ts'),
         import('./scrollbar.ts'),
     ]);
-    motion.generateMotion(config.motion);
-    images.generateImages(config.images);
-    messages.generateMessages(config.messages);
-    icons.generateInlineIcons(root);
-    scrollbar.generateScrollbar(config.scrollbar);
+    motion.generateMotion(config.motion, path.join(output, '_motion.scss'), path.join(output, 'motion-config.ts'));
+    images.generateImages(config.images, path.join(output, 'image-config.ts'));
+    messages.generateMessages(config.messages, path.join(output, 'messages-config.ts'));
+    icons.generateInlineIcons(root, path.join(output, 'inline-icons.ts'));
+    scrollbar.generateScrollbar(config.scrollbar, path.join(output, 'scrollbar-config.ts'));
     for (const { level, message } of icons.iconSourceNotices(root)) console[level](message);
     return true;
 }
@@ -55,13 +59,21 @@ export function prepareFrontendSources(context) {
 
 async function generators(context) {
     await prepareFrontendSources(context);
-    const { createUtilities } = await import('./utilities/generate.ts');
-    return createUtilities(context.root, frontendUtilityOptions(context.root, context.settings));
+    // Each consumer compiler has its own runtime constants and module cache.
+    // Serial or concurrent preparation cannot borrow another application's theme.
+    return new Promise((resolve, reject) => {
+        const worker = new Worker(new URL('./utilities/build-runtime.mjs', import.meta.url), {
+            workerData: { root: context.root, options: frontendUtilityOptions(context.root, context.settings) }, execArgv: [],
+        });
+        let completed = false;
+        worker.on('message', message => { if (message === 'ready') completed = true; });
+        worker.on('error', reject);
+        worker.on('exit', code => code === 0 && completed ? resolve(true) : reject(new Error(`Frontend compiler failed (${code})`)));
+    });
 }
 
 export async function prepareFrontend(context) {
-    const utilities = await generators(context);
-    if (!utilities.build()) throw new Error('Frontend utility generation failed');
+    await generators(context);
     // Native Next workers inherit the completed generation receipt.
     if (context.env) context.env.DELBA_FRONTEND_OWNER = path.resolve(context.root);
     return true;
@@ -81,9 +93,9 @@ export async function watchFrontend(context) {
     disposers.push(() => utilities.close());
     try {
         disposers.push(watchSpacingValues(
-            [path.join(context.root, 'src'), path.join(KIT, 'src')],
+            [context.root, path.join(KIT, 'src')],
             context.settings,
-            values => { generateFrontendTheme(context.settings, values); },
+            values => { generateFrontendTheme(context.settings, values, frontendGeneratedDirectory(context.root)); void utilities.restart(); },
         ));
         const rebuild = () => {
             pending = pending.then(async () => {
@@ -155,7 +167,7 @@ export function runFrontendNext(context, command) {
     if (!['dev', 'build', 'start'].includes(command)) throw new Error(`Unknown Next action: ${command}`);
     if (!context.env || typeof context.env !== 'object') throw new Error('Native Next requires selected host env');
     if (typeof context.root !== 'string' || !path.isAbsolute(context.root)) throw new Error('Frontend root must be absolute');
-    const env = { ...context.env, NODE_ENV: command === 'dev' ? 'development' : 'production' };
+    const env = { ...context.env, DELBA_FRONTEND_ROOT: path.resolve(context.root), NODE_ENV: command === 'dev' ? 'development' : 'production' };
     // The child prepares Next before its CLI can apply dotenv defaults.
     const require = createRequire(path.join(context.root, 'package.json'));
     return new Promise((resolve, reject) => {

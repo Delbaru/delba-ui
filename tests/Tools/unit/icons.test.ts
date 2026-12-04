@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Icon } from '../../../src/components/Icon/Icon';
 import { parseSvg } from '../../../src/components/Icon/svg';
-import { INLINE_ICONS } from '../../../src/core/inline-icons';
+import { INLINE_ICONS } from '#frontend-generated/inline-icons';
 import { collectInlineIcons, generateInlineIcons, iconSourceNotices } from '../../../tools/icons';
 
 test('generated project icons render their markup on the server before client effects or requests', () => {

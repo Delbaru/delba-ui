@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { UiImages } from './config';
 
-const OUTPUT = fileURLToPath(new URL('../src/core/image-config.ts', import.meta.url));
+const OUTPUT = fileURLToPath(new URL('../.delba/frontend/image-config.ts', import.meta.url));
 
 /** Reject ambiguous prefixes instead of silently broadening the project's public API policy. */
 export function validateImages(images?: UiImages): void {

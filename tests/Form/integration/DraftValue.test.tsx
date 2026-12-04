@@ -3,6 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { useForm } from '../../../src/core/Form';
 import { useDraft } from '../../../src/core/Form/useDraft';
 import { useActionInvocation } from '../../../src/hooks/useActionInvocation';
 import { NavigationGuardScope, useNavigationAttempt, useNavigationGuard } from '../../../src/core/Navigation/Guard';
@@ -98,6 +99,38 @@ test('host navigation asks the mounted dirty editor and cancellation prevents de
         await act(async () => guard.confirm());
         assert.equal(departures, 1);
         assert.equal(guard.asking, false);
+    } finally {
+        await act(async () => root.unmount());
+        Object.assign(globalThis, { window: previousWindow, document: previousDocument });
+        dom.window.close();
+    }
+});
+
+
+test('clearing validation preserves the exact draft values and File identity', async () => {
+    const dom = new JSDOM('<div id="root"></div>');
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
+    const file = new File(['first'], 'a.txt');
+    type Values = { name: string; file: File };
+    let form!: ReturnType<typeof useForm<Values, void>>;
+    function Probe() {
+        form = useForm<Values, void>({ scope: 'contact', preset: 'default', initial: { name: '', file },
+            validate: value => value.name ? {} : { name: 'Required' }, submit: () => undefined });
+        return null;
+    }
+    const root = createRoot(document.getElementById('root')!);
+    try {
+        await act(async () => root.render(<Probe />));
+        assert.equal(form.fieldError('name'), undefined);
+        await act(async () => { await form.submit(); });
+        assert.equal(form.fieldError('name'), 'Required');
+        const values = form.values;
+        await act(async () => form.clearErrors());
+        assert.equal(form.fieldError('name'), undefined);
+        assert.equal(form.values, values);
+        assert.equal(form.values.file, file);
     } finally {
         await act(async () => root.unmount());
         Object.assign(globalThis, { window: previousWindow, document: previousDocument });

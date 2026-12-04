@@ -1,4 +1,4 @@
-import { MOTION_CONFIG } from '../motion-config';
+import { MOTION_CONFIG } from '#frontend-generated/motion-config';
 import {
     MOTION_DEFAULTS,
     SCROLL_DEFAULTS,

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const OUTPUT = fileURLToPath(new URL('../src/core/inline-icons.ts', import.meta.url));
+const OUTPUT = fileURLToPath(new URL('../.delba/frontend/inline-icons.ts', import.meta.url));
 
 /** Folder presence identifies local source ownership, not an obsolete asset cache. */
 export function iconSourceNotices(root: string) {

@@ -63,7 +63,11 @@ export function CalendarHeader({
 
       <Flex
           align={['center', 'center', 'center']}
-          gap={[16, 16, 16]}
+          justify={['center', 'center', 'center']}
+          wrap={['wrap', 'wrap', 'wrap']}
+          column_gap={[16, 16, 16]}
+          row_gap={[4, 4, 4]}
+          min_w={[0, 0, 0]}
       >
         <Button
             type="button"

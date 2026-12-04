@@ -29,8 +29,8 @@ import {
 } from '../src/core/base/easing';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT = path.join(KIT, 'src', 'core', '_motion.scss');
-const OUTPUT_TS = path.join(KIT, 'src', 'core', 'motion-config.ts');
+const OUTPUT = path.join(KIT, '.delba', 'frontend', '_motion.scss');
+const OUTPUT_TS = path.join(KIT, '.delba', 'frontend', 'motion-config.ts');
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -272,10 +272,12 @@ function writeIfChanged(file: string, content: string): boolean {
 }
 
 /** Write the kit-owned partial only when its generated contents changed. */
-export function generateMotion(motion?: UiMotion): boolean {
+export function generateMotion(motion?: UiMotion, output = OUTPUT, runtimeOutput = OUTPUT_TS): boolean {
     const css = motionScss(motion);
-    const runtime = motionTs(motion);
-    return [writeIfChanged(OUTPUT, css), writeIfChanged(OUTPUT_TS, runtime)].some(Boolean);
+    const runtime = motionTs(motion).replace("'./base/motion-defaults'", "'@delba/frontend/generated-types'");
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.mkdirSync(path.dirname(runtimeOutput), { recursive: true });
+    return [writeIfChanged(output, css), writeIfChanged(runtimeOutput, runtime)].some(Boolean);
 }
 
 /** Write a generated partial to a target path (also used to test write-if-changed behavior). */

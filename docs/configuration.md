@@ -82,7 +82,7 @@ export const broadcasts = frontend.navigation.define<{
 ```
 
 Обычная `prepareFrontendSources` выводит типизированный registry из этих
-деклараций в `src/core/Navigation/Registry.generated.d.ts` библиотеки. Переключение
+деклараций в `<root>/.delba/frontend/Navigation/Registry.generated.d.ts`. Переключение
 на standalone config без navigation очищает прежний registry. Полный config и
 серверные настройки не импортируются в эту browser-safe проекцию. Enum alternatives
 задаются metadata явно: начальный `'live'` сам не описывает вариант `'history'`.
@@ -142,7 +142,7 @@ Padding допускает число, две или четыре стороны
 
 `prepareFrontendSources({ root, settings })` создаёт производные CSS, Sass
 и TypeScript для темы, responsive, typography, skin, motion, images, messages,
-scrollbar и icons. Это подготовка импортируемых исходников. Одновременные
+scrollbar и icons в `<root>/.delba/frontend`. Это подготовка импортируемых исходников. Одновременные
 вызовы с тем же root и identity settings объединяются до завершения.
 `prepareFrontend` вызывает эту подготовку и дополнительно генерирует sparse
 utilities. `watchFrontend` возвращает `close()`, host пересоздаёт подписку при
@@ -156,6 +156,13 @@ UI entrypoints импортируют основу стилей автомати
 Приложение не добавляет ручной импорт generated CSS и не переписывает layout
 для доставки стилей. Для других native hosts есть `styles.scss` и `theme.css`.
 Производные файлы игнорируются Git, их создаёт bootstrap.
+
+Общий checkout не хранит конфиг приложения. Next aliases и Sass loadPaths
+выбирает `withFrontend`. Другие TypeScript hosts добавляют
+`frontendTypeScriptPaths(root)` из `@delba/frontend/module`; Node host после
+TS loader и до runtime imports вызывает `registerFrontendRuntime(root)`.
+Смена root в одном module graph запрещена; независимые приложения используют
+workers/processes. Детали и текущая приёмка — в [ledger консолидации](consolidation-dx-2.1.md).
 
 `@delba/frontend/theme` экспортирует `theme` и типы
 `Fill`, `Border`, `TextColor`, `IconColor`, `Radius`, `Size`, `Pad`, `FontName`.

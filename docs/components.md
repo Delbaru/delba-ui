@@ -240,8 +240,8 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | --- | --- |
 | Text | Семантика через `as`, именованная типографика через адаптивный `font` и текстовые эффекты через `frontend.motion`, включая timeline. |
 | LexicalText | Вывод HTML или Lexical document. Общие стили форматированного текста доступны через `richTextClasses`. |
-| RichEditor | Общее ядро Lexical с подключаемыми узлами, историей и плагинами редактора. |
-| RichEditorContent | Редактируемая поверхность Lexical внутри RichEditor. |
+| RichEditor | Общее ядро Lexical с подключаемыми узлами, историей и плагинами. `afterPlugins` монтирует consumer plugins после общей истории/списков/ссылок. Тип — `frontend.editor.Props`. |
+| RichEditorContent | Редактируемая поверхность Lexical: `document={false}` использует существующего block parent, `unstyled` сохраняет typography потребителя, `placeholder` принадлежит RichTextPlugin. `editable['data-ui-form-field']` связывает документ с именованным Form field. Тип — `frontend.editor.ContentProps`. |
 | Icon | Inline SVG из `src`, `component` или проектного `name`. Размеры SVG и корня задаются отдельно, paint управляется props SVG. |
 | Img | Next Image с адаптивным `src`, сменой изображения, loading и доступным `alt`. |
 | Skeleton | Сохраняет геометрию ожидаемого контента. |
@@ -459,7 +459,7 @@ export function OrderStatus({ status }: { status: string }) {
 | Tooltip | Краткое пояснение. Действие сохраняет собственное доступное имя. Активация триггера убирает подсказку до нового hover/focus; смена подписи не возвращает уже закрытую focus-подсказку. |
 | TooltipScope | Подключает подсказки со scoped-настройкой к области интерфейса. |
 | ActionInvocationProvider | Область обработки pending, ошибок и отмены прикладного действия. |
-| ToastProvider | Очередь уведомлений через `useToast` или `toast`. `ToastOptions.content?: ReactNode` передаёт прикладное содержимое в `renderToast`; обязательный `title` остаётся читаемым fallback стандартной карточки. Очередь, dismiss и таймеры остаются у Provider. |
+| ToastProvider | Очередь уведомлений через `useToast` или `toast`. `ToastOptions.content?: ReactNode` передаёт прикладное содержимое в `renderToast`; обязательный `title` остаётся читаемым fallback стандартной карточки. `viewport` задаёт top/right/bottom/left/align/z_index/gap/p/max_w существующего portal host; тип — `frontend.toast.provider.Props`. Очередь, dismiss и таймеры остаются у Provider. |
 | TabTrack | `value` и `thumb` для индикатора у активного дочернего элемента. |
 | InteractionScope | Контекст активности без дополнительной DOM-обёртки. |
 
@@ -546,7 +546,7 @@ confirmed baseline when a product command owns the transaction. `snapshot()` kee
 File identity while copying plain containers. `receive()` refreshes untouched
 paths, `commit(submitted, saved)` acknowledges the submitted snapshot without
 erasing later edits, and `reset(value)` changes the owner identity's baseline.
-`sameDraftValue`, `snapshotDraftValue` and `reconcileDraftValue` expose the same
+`frontend.form.draft.equal`, `.snapshot` and `.reconcile` expose the same
 value semantics. The full `frontend.form.use` retains its existing field and submit API.
 
 `frontend.navigation.guard.Scope` groups mounted editors without adding DOM.

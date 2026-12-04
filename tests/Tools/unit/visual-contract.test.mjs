@@ -10,6 +10,20 @@ const { responsiveScaleCss } = await import('../../../src/core/base/responsive-d
 
 const fixture = () => structuredClone(starterFrontend);
 
+test('font subsets keep explicit unicode ranges and reject empty descriptors', () => {
+    const config = fixture();
+    config.fonts.primary.faces = [
+        { src: '/fonts/latin.woff2', weight: '100 900', style: 'normal', display: 'swap', unicodeRange: 'U+0000-00FF' },
+        { src: '/fonts/cyrillic.woff2', weight: '100 900', style: 'normal', display: 'swap', unicodeRange: 'U+0400-04FF' },
+    ];
+    validateFrontend(config);
+    const { css } = renderFrontendTheme(config);
+    assert.match(css, /unicode-range: U\+0000-00FF;/);
+    assert.match(css, /unicode-range: U\+0400-04FF;/);
+    config.fonts.primary.faces[0].unicodeRange = ' ';
+    assert.throws(() => validateFrontend(config), /unicodeRange.*nonempty/);
+});
+
 test('preset delivery defaults to canonical and surface delivery is an explicit validated choice', async () => {
     const { frontendUtilityOptions } = await import('../../../tools/configuration.mjs');
     const config = fixture();

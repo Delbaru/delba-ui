@@ -31,8 +31,8 @@ export function renderNavigationRegistry(registrations: readonly NavigationRegis
     validateNavigationRegistrations(registrations);
     const lines = [
         '// AUTO-GENERATED from FrontendConfig.navigation. Do not edit.',
-        "import type {} from './Definition';",
-        "declare module './Definition' {",
+        "import type {} from '@delba/frontend/navigation';",
+        "declare module '@delba/frontend/navigation' {",
         '    interface Registry {',
     ];
     for (const registration of registrations) {
@@ -53,8 +53,7 @@ export function renderNavigationRegistry(registrations: readonly NavigationRegis
 }
 
 /** Part of normal source preparation; generation never imports the host's complete config. */
-export function generateNavigationRegistry(registrations: readonly NavigationRegistration[] = []): boolean {
-    const output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/core/Navigation/Registry.generated.d.ts');
+export function generateNavigationRegistry(registrations: readonly NavigationRegistration[] = [], output = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.delba/frontend/Navigation/Registry.generated.d.ts')): boolean {
     const source = renderNavigationRegistry(registrations);
     if (fs.existsSync(output) && fs.readFileSync(output, 'utf8') === source) return false;
     fs.mkdirSync(path.dirname(output), { recursive: true });
