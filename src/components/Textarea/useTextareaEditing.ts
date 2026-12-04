@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
-import type { TextareaProps } from './Textarea.types';
+import type { Props } from './Textarea.types';
 import { scheduleLayoutRead } from '../../core/base/layout-read';
 import { useSurfaceVisible } from '../../core/Surface';
 
@@ -8,8 +8,8 @@ import { useSurfaceVisible } from '../../core/Surface';
 export function useTextareaEditing(
     target: RefObject<HTMLTextAreaElement | null>,
     options: Pick<
-        TextareaProps,
-        'autoGrow' | 'autoContinue' | 'rows' | 'disabled' | 'readOnly' | 'loading'
+        Props,
+        'auto_grow' | 'autoContinue' | 'rows' | 'disabled' | 'readOnly' | 'loading'
     >,
     value: string,
 ) {
@@ -24,7 +24,7 @@ export function useTextareaEditing(
     const measure = useCallback(() => {
         const element = target.current;
         const view = element?.ownerDocument.defaultView;
-        if (!options.autoGrow || !element || !view || pending.current || !visibility.current) return;
+        if (!options.auto_grow || !element || !view || pending.current || !visibility.current) return;
         const measurable = () => target.current === element && element.isConnected &&
             visibility.current && !element.ownerDocument.hidden && !element.closest('[hidden]');
         if (!measurable()) return;
@@ -41,12 +41,12 @@ export function useTextareaEditing(
             prepared = true;
             element.style.height = 'auto';
         });
-    }, [options.autoGrow, target]);
+    }, [options.auto_grow, target]);
 
     useLayoutEffect(() => {
         const element = target.current;
         const view = element?.ownerDocument.defaultView;
-        if (!options.autoGrow || !element || !view) return;
+        if (!options.auto_grow || !element || !view) return;
         const previousHeight = element.style.height;
         view.addEventListener('resize', measure);
         return () => {
@@ -54,7 +54,7 @@ export function useTextareaEditing(
             view.removeEventListener('resize', measure);
             element.style.height = previousHeight;
         };
-    }, [measure, cancelMeasure, options.autoGrow, options.loading, target]);
+    }, [measure, cancelMeasure, options.auto_grow, options.loading, target]);
 
     useLayoutEffect(() => {
         measure();

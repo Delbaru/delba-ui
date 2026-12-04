@@ -6,7 +6,7 @@ import type { TextAnimate } from '../../../../src/components/Text/animations/typ
 
 test('counter intent preserves seconds and named timing', () => {
   const animation = {
-    appearance: { when: 'inView', effect: 'counter', duration: 'slow', start: 10, grouped: true },
+    appearance: { when: 'in_view', effect: 'counter', duration: 'slow', start: 10, grouped: true },
     hover: { effect: 'rise' },
   } satisfies TextAnimate;
   const resolved = resolveAnimation(animation, '3 000');
@@ -41,14 +41,14 @@ test('counter change intent delegates to the retargeting counter owner', () => {
 
 test('textSlide change intent selects the existing swap renderer', () => {
   const slide = resolveAnimation(
-    { change: { effect: 'textSlide', duration: 'fast' } },
+    { change: { effect: 'text_slide', duration: 'fast' } },
     '00:07',
   );
   assert.equal(slide.active, true);
   assert.deepEqual(slide.options, { mode: 'swap', duration: 'fast' });
   assert.deepEqual(
     resolveAnimation(
-      { change: { effect: 'textSlide', by: 'text', duration: 'normal' } },
+      { change: { effect: 'text_slide', by: 'text', duration: 'normal' } },
       'Подвески',
     ).options,
     { mode: 'swap', duration: 'normal', by: 'text' },
@@ -56,32 +56,32 @@ test('textSlide change intent selects the existing swap renderer', () => {
 });
 
 test('change step sequences pass selection and timing to the renderer', () => {
-  for (const effect of ['textSlide', 'textClip'] as const) {
+  for (const effect of ['text_slide', 'text_clip'] as const) {
     const resolved = resolveAnimation(
-      { change: { effect, steps: ['First', 'Second'], currentStep: 1, duration: 'fast' } },
+      { change: { effect, steps: ['First', 'Second'], current_step: 1, duration: 'fast' } },
       'First',
     );
     assert.equal(resolved.active, true);
     assert.deepEqual(resolved.options, {
       steps: ['First', 'Second'],
-      currentStep: 1,
+      current_step: 1,
       duration: 'fast',
-      ...(effect === 'textClip' ? { clipHeight: undefined } : {}),
+      ...(effect === 'text_clip' ? { clip_height: undefined } : {}),
     });
   }
 });
 
 test('text hover works alongside host appearance', () => {
   const hover = resolveAnimation({
-    appearance: { when: 'inView', effect: 'fade' },
-    hover: { effect: 'textSlide', duration: 'fast', hoverColor: 'var(--primary)' },
+    appearance: { when: 'in_view', effect: 'fade' },
+    hover: { effect: 'text_slide', duration: 'fast', hover_color: 'var(--primary)' },
   }, 'Read');
-  assert.deepEqual(hover.options, { duration: 'fast', hoverColor: 'var(--primary)' });
+  assert.deepEqual(hover.options, { duration: 'fast', hover_color: 'var(--primary)' });
 });
 
 test('text reveal receives change timing and character options', () => {
   const reveal = resolveAnimation({
-    change: { effect: 'textReveal', duration: 'fast', stagger: 'veryFast', shift: 0.2 },
+    change: { effect: 'text_reveal', duration: 'fast', stagger: 'veryFast', shift: 0.2 },
   }, 'Updated');
   assert.equal(reveal.active, true);
   assert.deepEqual(reveal.options, { duration: 'fast', stagger: 'veryFast', shift: 0.2 });

@@ -1,4 +1,4 @@
 export { Video } from './Video';
-export type { VideoAnimate, VideoProps, VideoSrcTuple } from './Video.types';
+export type { Animate, SrcTuple } from './Video.types';
 
-export type { VideoPresets } from './Video.types';
+export type { Props } from './Video.types';

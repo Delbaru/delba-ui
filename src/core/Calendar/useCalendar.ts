@@ -2,12 +2,12 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defineCollection, useCollection } from '#core/Collection';
-import { calendar, type CalendarGridOptions } from './Calendar';
+import { calendar, type GridOptions } from './Calendar';
 
 const datesCollection = defineCollection<string>('calendar', (date) => date);
 const EMPTY: readonly never[] = [];
 
-export interface CalendarOptions<T = never> extends CalendarGridOptions {
+export interface Options<T = never> extends GridOptions {
   /** Controlled visible month in `YYYY-MM` format. */
   month?: string;
   defaultMonth?: string;
@@ -30,7 +30,7 @@ export interface CalendarOptions<T = never> extends CalendarGridOptions {
   disabled?: boolean;
 }
 
-export interface CalendarDay<T = never> {
+export interface Day<T = never> {
   date: string;
   number: number;
   inMonth: boolean;
@@ -59,7 +59,7 @@ export function useCalendar<T = never>({
   minValue,
   maxValue,
   disabled = false,
-}: CalendarOptions<T> = {}) {
+}: Options<T> = {}) {
   const selectedDate = calendar.parseDate(value);
   const initialDate = calendar.parseDate(defaultValue);
   const minimum = calendar.parseDate(minValue);
@@ -121,7 +121,7 @@ export function useCalendar<T = never>({
     if (!disabled) selection.clear();
   }
 
-  const days: CalendarDay<T>[] = dates.map((date) => ({
+  const days: Day<T>[] = dates.map((date) => ({
     date,
     number: Number(date.slice(-2)),
     inMonth: calendar.monthOf(date) === currentMonth,

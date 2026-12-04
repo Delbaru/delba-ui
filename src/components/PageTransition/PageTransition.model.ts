@@ -7,7 +7,7 @@ import { motionDistanceCss } from '../../core/base/distance';
 import { readMotionTimeMs } from '../../core/base/timing';
 import { prefersReducedMotion } from '../../core/base/motion';
 import { motionEasing } from '../../core/base/easing';
-import type { PageTransitionAnimate } from './PageTransition.types';
+import type { Animate as PageTransitionAnimate } from './PageTransition.types';
 import { snapshotSelector } from './snapshot';
 
 export function usePageTransition(location: string, change: PageTransitionAnimate) {

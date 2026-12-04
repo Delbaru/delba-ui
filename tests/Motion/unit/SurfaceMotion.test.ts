@@ -4,7 +4,7 @@ import test from 'node:test';
 import { compileString } from 'sass';
 
 import { resolveSurfaceMotion } from '../../../src/core/Motion/SurfaceMotion';
-import type { SurfaceAnimate } from '../../../src/core/Motion/SurfaceMotion.types';
+import type { Animate } from '../../../src/core/Motion/SurfaceMotion.types';
 
 test('surface motion opts in through named channels', () => {
   for (const animate of [
@@ -13,7 +13,7 @@ test('surface motion opts in through named channels', () => {
     { when: 'hover', effect: 'rise' },
     { when: 'idle', effect: 'glow' },
   ]) {
-    assert.deepEqual(resolveSurfaceMotion(animate as SurfaceAnimate | undefined), {
+    assert.deepEqual(resolveSurfaceMotion(animate as Animate | undefined), {
       appearance: undefined,
       hover: undefined,
       attributes: undefined,
@@ -27,9 +27,9 @@ test('appearance, rise, glow and keyed content can be configured together', () =
   const animate = {
     appearance: { when: 'load', effect: 'up' },
     hover: { effect: 'rise', fill: 'var(--hover-gradient)', duration: 'normal' },
-    idle: { effect: 'glow', color: 'var(--primary)', colorTo: 'var(--secondary)', strength: 1.2, duration: 6 },
+    idle: { effect: 'glow', color: 'var(--primary)', color_to: 'var(--secondary)', strength: 1.2, duration: 6 },
     change: { effect: 'fade', key: 0 },
-  } satisfies SurfaceAnimate;
+  } satisfies Animate;
 
   assert.deepEqual(resolveSurfaceMotion(animate), {
     appearance: animate.appearance,
@@ -66,7 +66,7 @@ test('standalone rise and glow use the surface channels independently', () => {
 
 test('the shared transform can run alone or alongside appearance and glow', () => {
   const hover = { effect: 'transform', source: 'parent', scale: 1.05 } as const;
-  const appearance = { when: 'inView', effect: 'up' } as const;
+  const appearance = { when: 'in_view', effect: 'up' } as const;
 
   assert.deepEqual(resolveSurfaceMotion({ hover }).hover, hover);
   assert.deepEqual(resolveSurfaceMotion({ appearance, hover, idle: { effect: 'glow' } }), {

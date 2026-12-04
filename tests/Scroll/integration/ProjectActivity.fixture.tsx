@@ -1,6 +1,6 @@
 'use client';
 
-import { Flex, ui, type FeedScrollOptions } from '@delba/frontend';
+import { Flex, frontend } from '@delba/frontend';
 import { useCallback } from 'react';
 
 function divHost(node: HTMLElement | null): HTMLDivElement | null {
@@ -11,7 +11,7 @@ function divHost(node: HTMLElement | null): HTMLDivElement | null {
 }
 
 type Activity = { readonly id: string; readonly description: string };
-type ActivityRead = Pick<FeedScrollOptions, 'edges' | 'target' | 'onTargetCancel'> & {
+type ActivityRead = Pick<frontend.scroll.feed.Options, 'edges' | 'target' | 'onTargetCancel'> & {
     readonly items: readonly Activity[];
 };
 
@@ -21,7 +21,7 @@ export function ProjectActivity({ project, activity, newestFirst = true }: {
     activity: ActivityRead;
     newestFirst?: boolean;
 }) {
-    const feed = ui.scroll.feed.resource.use({
+    const feed = frontend.scroll.feed.resource.use({
         ...activity,
         scope: project,
         enabled: true,
@@ -38,7 +38,7 @@ export function ProjectActivity({ project, activity, newestFirst = true }: {
             ref={viewportRef}
             h={240}
             dir="column"
-            ui={{ scroll: { preset: 'feed' } }}
+            frontend={{ scroll: { preset: 'feed' } }}
             role="region"
             aria-label={`Project activity — ${project}`}
             tabIndex={0}

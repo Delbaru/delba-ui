@@ -16,18 +16,18 @@ import {
     boxLayout,
     visibilityClasses,
     createLayoutClasses,
-    cx,
+    classes as cx,
     MOTION_END_BUFFER_MS,
     prefersReducedMotion,
     readMotionMs,
     type WithRef,
 } from '#core';
-import { beginPointerGesture } from '../../../core/base/pointer-gesture';
+import { beginGesture as beginPointerGesture } from '../../../core/base/pointer-gesture';
 import { isOpenAnimate } from '../../../core/reveal/reveal';
 import { useModalRuntime } from '../ModalProvider';
 import { scrollbarProps } from '../../ScrollArea/scrollbar';
 import { MODAL_DEFAULTS } from '../Modal.config';
-import type { ModalSurfaceProps } from '../Modal.types';
+import type { SurfaceProps as ModalSurfaceProps } from '../Modal.types';
 import styles from './ModalSurface.module.scss';
 
 const FOCUSABLE =
@@ -221,59 +221,58 @@ const c = createLayoutClasses(styles);
 
 export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement>) {
     const {
+        frontend,
         ref,
         id,
         drag,
         children,
         controls,
         className = '',
-        rootClassName,
-        overlayClassName,
+        root_class_name,
+        overlay_class_name,
         style: panelStyle,
-        rootStyle,
-        overlayStyle,
+        root_style,
+        overlay_style,
         layout = MODAL_DEFAULTS.layout,
         state,
         closeOnOverlayClick = true,
         closeOn,
         scroll,
-        overflowVisible = false,
-        rootP,
-        rootPt,
-        rootPr,
-        rootPb,
-        rootPl,
-        rootM,
-        rootMt,
-        rootMr,
-        rootMb,
-        rootMl,
+        overflow_visible = false,
+        root_p,
+        root_pt,
+        root_pr,
+        root_pb,
+        root_pl,
+        root_m,
+        root_mt,
+        root_mr,
+        root_mb,
+        root_ml,
         grow,
-        perspective3d,
-        parallax,
-        animate,
-        alignItems,
-        justifyContent,
+        align,
+        justify,
         'aria-label': ariaLabel,
         'aria-labelledby': ariaLabelledby,
         'data-point-events': dataPointEvents,
-        linkState,
+        link_state,
         ...panelBox
     } = usePresetProps(input);
+    const { animate } = frontend?.motion ?? {};
     const { open, active, closing, suspended, dismiss: onClose, exitAfter } = useModalRuntime();
     const closeOnEscape = closeOn?.escape ?? true;
     // Коробка делится на две: отступы root* и grow — у слоя-подложки, остальное — у панели диалога.
     const root = boxLayout(c, {
-        p: rootP,
-        pt: rootPt,
-        pr: rootPr,
-        pb: rootPb,
-        pl: rootPl,
-        m: rootM,
-        mt: rootMt,
-        mr: rootMr,
-        mb: rootMb,
-        ml: rootMl,
+        p: root_p,
+        pt: root_pt,
+        pr: root_pr,
+        pb: root_pb,
+        pl: root_pl,
+        m: root_m,
+        mt: root_mt,
+        mr: root_mr,
+        mb: root_mb,
+        ml: root_ml,
         grow,
     });
     const panel = visibilityClasses(c, panelBox.hide);
@@ -361,9 +360,9 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
     return {
         root: {
             ref,
-            linkState,
+            link_state,
             'data-point-events': dataPointEvents,
-            className: cx(styles.ModalSurface, rootClassName, ...root),
+            className: cx(styles.ModalSurface, root_class_name, ...root),
             'data-open': open,
             'data-entered': open,
             'data-closing': closing,
@@ -371,13 +370,13 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
             role: 'presentation' as const,
             'aria-hidden': !open || !active,
             inert: !open || !active,
-            align: alignItems ?? MODAL_DEFAULTS.align,
-            justify: justifyContent ?? MODAL_DEFAULTS.justify,
-            style: rootStyle,
+            align: align ?? MODAL_DEFAULTS.align,
+            justify: justify ?? MODAL_DEFAULTS.justify,
+            style: root_style,
         },
         overlay: {
-            className: cx(styles.Overlay, overlayClassName),
-            style: overlayStyle,
+            className: cx(styles.Overlay, overlay_class_name),
+            style: overlay_style,
             onMouseDown: () => {
                 overlayPressed.current = true;
             },
@@ -397,17 +396,20 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
             className: cx(
                 styles.Panel,
                 Boolean(controls) && styles.withControls,
-                overflowVisible && styles.overflowVisible,
+                overflow_visible && styles.overflowVisible,
                 ...c.value('preset', layout),
                 ...panel,
                 className,
             ),
             style: { ...panelStyle, ...(drag ? { translate: `${offset.x}px ${offset.y}px` } : {}) },
             onPointerDown: move,
-            animate,
-            perspective3d,
-            parallax,
-            ui: { motion: { open } },
+            frontend: {
+                ...frontend,
+                motion: {
+                    ...frontend?.motion,
+                    open,
+                },
+            },
             onMouseDown: () => {
                 overlayPressed.current = false;
             },
@@ -420,7 +422,7 @@ export function useModalSurface(input: WithRef<ModalSurfaceProps, HTMLDivElement
             className: cx(
                 'ui-scrollbar',
                 styles.inner,
-                overflowVisible && styles.innerOverflowVisible,
+                overflow_visible && styles.innerOverflowVisible,
                 scroll?.gutter === false && styles.noGutter,
                 ...boxLayout(c, scroll ?? {}),
             ),

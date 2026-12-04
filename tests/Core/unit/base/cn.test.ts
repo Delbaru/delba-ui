@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { css, cx } from '../../../../src/core/base/cn';
+import { css, classes as cx } from '../../../../src/core/base/cn';
 
 test('cx склеивает классы и пропускает пустое', () => {
     assert.equal(cx('a', undefined, null, false, 'b', ''), 'a b');

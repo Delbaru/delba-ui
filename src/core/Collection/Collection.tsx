@@ -3,12 +3,12 @@
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { changeSelection, emptySelection, pruneSelection, rangeKeys, selectedItems, type Selection } from './Selection';
 
-export type CollectionDefinition<T> = {
+export type Definition<T> = {
   readonly token: symbol;
   readonly key: (item: T) => string;
 };
 
-export interface CollectionItem {
+export interface Item {
   checked: boolean;
   collectionId?: string;
   key?: string;
@@ -19,13 +19,13 @@ export interface CollectionItem {
   onKeyDown(event: KeyboardEvent<HTMLElement>): void;
 }
 
-export interface CollectionScope {
+export interface Scope {
   token: symbol;
   domId?: string;
-  item(id: string): CollectionItem;
+  item(id: string): Item;
 }
 
-export interface CollectionOptions {
+export interface Options {
   /** A new owner/query key resets local selection and the range anchor. */
   scope?: string;
   retainMissing?: boolean;
@@ -40,7 +40,7 @@ export interface CollectionOptions {
   onValueChange?: (ids: readonly string[]) => void;
 }
 
-export interface CollectionController<T> extends CollectionScope {
+export interface Controller<T> extends Scope {
   items: readonly T[];
   selected: readonly T[];
   ids: readonly string[];
@@ -52,9 +52,9 @@ export interface CollectionController<T> extends CollectionScope {
   clear(): void;
 }
 
-export function defineCollection<T extends { id: string }>(name: string): CollectionDefinition<T>;
-export function defineCollection<T>(name: string, key: (item: T) => string): CollectionDefinition<T>;
-export function defineCollection<T>(name: string, key?: (item: T) => string): CollectionDefinition<T> {
+export function defineCollection<T extends { id: string }>(name: string): Definition<T>;
+export function defineCollection<T>(name: string, key: (item: T) => string): Definition<T>;
+export function defineCollection<T>(name: string, key?: (item: T) => string): Definition<T> {
   return { token: Symbol(name), key: key ?? (item => (item as { id: string }).id) };
 }
 
@@ -78,9 +78,9 @@ function normalizeIds(ids: readonly string[], mode: 'single' | 'multiple'): read
 
 /** Selection is owned by the local instance; the definition never holds user data. */
 export function useCollection<T>(
-  definition: CollectionDefinition<T>, items: readonly T[],
-  options: CollectionOptions = {},
-): CollectionController<T> {
+  definition: Definition<T>, items: readonly T[],
+  options: Options = {},
+): Controller<T> {
   const { scope = '', retainMissing = false, mode = 'multiple', activation = 'plain', value, defaultValue, onValueChange } = options;
   const controlled = value !== undefined;
   const domId = useId();
@@ -116,7 +116,7 @@ export function useCollection<T>(
     visible: ReadonlyMap<string, T>;
     retainMissing: boolean;
     mode: typeof mode;
-    onValueChange: CollectionOptions['onValueChange'];
+    onValueChange: Options['onValueChange'];
   } | null>(null);
   const inputIds = value === undefined ? state.selection.ids : normalizeIds(value, mode);
   let input = state.selection;
@@ -173,7 +173,7 @@ export function useCollection<T>(
     if (changed) current.onValueChange?.(next.ids);
   };
   const toggle = (id: string) => change('toggle', [id]);
-  const item = (id: string): CollectionItem => ({
+  const item = (id: string): Item => ({
     checked: ids.includes(id), collectionId: domId, key: id,
     toggle: () => toggle(id),
     selectRange: () => mode === 'single' ? change('select', [id]) : change('range', [id]),
@@ -239,13 +239,13 @@ export function useCollection<T>(
   };
 }
 
-type ContextEntry = { collection: CollectionScope; parent: ContextEntry | null };
+type ContextEntry = { collection: Scope; parent: ContextEntry | null };
 const Context = createContext<ContextEntry | null>(null);
-export function CollectionContext({ collection, children }: { collection: CollectionScope; children: ReactNode }) {
+export function CollectionContext({ collection, children }: { collection: Scope; children: ReactNode }) {
   const parent = useContext(Context);
   return <Context.Provider value={{ collection, parent }}>{children}</Context.Provider>;
 }
-export function useCollectionItem<T>(definition: CollectionDefinition<T>, id: string): CollectionItem | undefined {
+export function useCollectionItem<T>(definition: Definition<T>, id: string): Item | undefined {
   let entry = useContext(Context);
   while (entry) {
     if (entry.collection.token === definition.token) return entry.collection.item(id);

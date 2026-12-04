@@ -2,14 +2,9 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { bindDurationWheel, DurationSession } from './DurationSession';
-import type {
-    DurationController,
-    DurationInputProps,
-    DurationOptions,
-    DurationUnit,
-} from './Duration.types';
+import type { Controller, InputProps, Options, Unit } from './Duration.types';
 
-export function useDuration(options: DurationOptions): DurationController {
+export function useDuration(options: Options): Controller {
     const [session] = useState(() => new DurationSession(options));
     const draft = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
     const wheelCleanup = useRef<(() => void) | undefined>(undefined);
@@ -27,7 +22,7 @@ export function useDuration(options: DurationOptions): DurationController {
         [session],
     );
 
-    function inputProps(unit: DurationUnit): DurationInputProps {
+    function inputProps(unit: Unit): InputProps {
         const step = unit === 'hours' ? 60 : 1;
         return {
             value: draft[unit],

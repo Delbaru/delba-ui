@@ -1,7 +1,8 @@
 'use client';
 
 import { useContext, useInsertionEffect, useMemo } from 'react';
-import type { PresetOptions } from './Preset.types';
+import type { Options } from './Preset.types';
+import type { ComponentStateValue } from '../component-state';
 import { presetStylesRootClass } from './PresetPrograms';
 import { compiledPresetVersion } from './Preset.generated';
 import { resolveCanonicalPresetProps, resolveComponentPresetProps } from './PresetResolver';
@@ -9,11 +10,15 @@ import { PresetStyleContext } from './PresetStyleContext';
 import styles, { componentPresetDelivery } from './ComponentStyles.generated';
 
 /** Components and the public pure facade share the same planner/executor. */
-export function usePresetProps<P extends object>(input: P, options: PresetOptions = {}) {
+export function usePresetProps<P extends object>(
+    input: P,
+    options: Options = {},
+    derivedState?: ComponentStateValue,
+) {
     const owner = useContext(PresetStyleContext);
     const resolution = componentPresetDelivery === 'surface'
-        ? resolveComponentPresetProps(input, options, styles)
-        : { props: resolveCanonicalPresetProps(input, options, styles), resource: undefined };
+        ? resolveComponentPresetProps(input, options, styles, derivedState)
+        : { props: resolveCanonicalPresetProps(input, options, styles, derivedState), resource: undefined };
     if (componentPresetDelivery === 'surface' && !owner) {
         throw new Error('Surface Preset delivery requires PresetStyles from @delba/frontend/next-styles at the application root');
     }

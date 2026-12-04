@@ -1,12 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { Flex } from '../../Flex';
 import { CollapseWrap } from '../../Collapse/CollapseWrap';
 import type { useDropdown } from '../Dropdown.model';
 import { DropdownBackdrop } from '../DropdownBackdrop/DropdownBackdrop';
-import type { DropdownBackdropOptions } from '../Dropdown.types';
+import type { BackdropOptions as DropdownBackdropOptions } from '../Dropdown.types';
 import styles from './DropdownPanel.module.scss';
 
 type PanelModel = ReturnType<typeof useDropdown>['panel'];
@@ -30,7 +30,10 @@ export function DropdownPanel({
 
   return (
     <>
-      {backdrop && <DropdownBackdrop {...backdrop} open={model.open} />}
+      {backdrop && <DropdownBackdrop
+          {...backdrop}
+          open={model.open}
+      />}
       <Flex
           display={['block', 'block', 'block']}
           {...model.props}

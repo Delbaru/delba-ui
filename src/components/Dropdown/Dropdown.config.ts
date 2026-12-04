@@ -1,4 +1,4 @@
-import type { OpenMotionChannels } from '#core/Motion';
+import type { OpenChannels as OpenMotionChannels } from '#core/Motion';
 
 export const DROPDOWN_DEFAULTS = {
   offset: 8,

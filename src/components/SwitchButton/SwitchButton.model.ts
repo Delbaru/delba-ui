@@ -3,8 +3,8 @@
 import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useId, type LabelHTMLAttributes } from 'react';
 import {
-    composeEventHandlers,
-    cx,
+    compose as composeEventHandlers,
+    classes as cx,
     createLayoutClasses,
     stateProps,
     visibilityClasses,
@@ -15,27 +15,26 @@ import {
 import { useElement } from '#core/Element';
 import { useFormField } from '#core/Form';
 import { switchButtonDefaults } from './SwitchButton.config';
-import type { SwitchButtonProps } from './SwitchButton.types';
+import type { Props } from './SwitchButton.types';
 import styles from './SwitchButton.module.scss';
 
 const classes = createLayoutClasses();
 
-export function useSwitchButton(input: WithRef<SwitchButtonProps, HTMLInputElement>) {
+export function useSwitchButton(input: WithRef<Props, HTMLInputElement>) {
     const {
+        frontend,
         ref,
         className = '',
         style,
         children,
         gap,
-        perspective3d,
-        parallax,
-        animate,
         id: idProp,
         state,
-        linkState,
+        link_state,
         'data-point-events': dataPointEvents,
         ...layoutProps
     } = usePresetProps(input);
+    const { perspective_3d, parallax, animate } = frontend?.motion ?? {};
     const { box, rest } = splitBoxLayout(layoutProps);
     const { rootProps, elementProps } = splitRootDomProps(
         rest as typeof rest & Record<string, unknown>,
@@ -67,9 +66,9 @@ export function useSwitchButton(input: WithRef<SwitchButtonProps, HTMLInputEleme
         : props;
     const isDisabled = Boolean(inputProps.disabled);
     const element = useElement<HTMLLabelElement>({
-        motion: { perspective3d, parallax, animate, disabled: isDisabled },
+        motion: { perspective_3d, parallax, animate, disabled: isDisabled },
         style,
-        linkState: isDisabled ? undefined : linkState,
+        linkState: isDisabled ? undefined : link_state,
     });
 
     const invalid = inputProps['aria-invalid'];

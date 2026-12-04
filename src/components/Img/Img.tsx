@@ -1,14 +1,14 @@
 'use client';
 
 import type { WithRef } from '#core';
-import type { ImgProps } from './Img.types';
+import type { Props } from './Img.types';
 import { useImg } from './Img.model';
 import { ImgContent } from './ImgContent/ImgContent';
 import { ImgBlur } from './ImgBlur/ImgBlur';
 import { useImgSwap } from './swap/useImgSwap';
 import styles from './Img.module.scss';
 
-export function Img(props: WithRef<ImgProps, HTMLSpanElement>) {
+export function Img(props: WithRef<Props, HTMLSpanElement>) {
   const image = useImg(props);
   const { host: Root, resource, lightbox } = image;
   const content = useImgSwap(image.change, resource.identity, settled => (
@@ -16,7 +16,11 @@ export function Img(props: WithRef<ImgProps, HTMLSpanElement>) {
   ));
   const media = (
     <>
-      {image.blur && <ImgBlur resource={resource} ready={image.loaded} className={image.imageClassName} />}
+      {image.blur && <ImgBlur
+          resource={resource}
+          ready={image.loaded}
+          className={image.imageClassName}
+      />}
       {content}
     </>
   );

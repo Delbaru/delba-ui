@@ -1,49 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import ts from 'typescript';
 
 import { position } from './ast.mjs';
 
 const docs = 'docs/development.md';
-const fixHint = 'Запустите `npm run ui:test -- --fix`.';
-const configCache = new Map();
-
-function matchesOverride(fileName, configDir, patterns) {
-  const relative = path.relative(configDir, fileName).split(path.sep).join('/');
-  return [patterns].flat().some((pattern) => typeof pattern === 'string' && path.posix.matchesGlob(
-    pattern.includes('/') ? relative : path.posix.basename(relative),
-    pattern,
-  ));
-}
-
-function configFor(fileName, options = {}) {
-  const absolute = path.resolve(fileName);
-  let dir = path.dirname(absolute);
-  let resolved = { printWidth: 100, tabWidth: 4 };
-  while (true) {
-    const candidate = ['.prettierrc', '.prettierrc.json'].map((name) => path.join(dir, name)).find(fs.existsSync);
-    if (candidate) {
-      try {
-        if (!configCache.has(candidate)) configCache.set(candidate, JSON.parse(fs.readFileSync(candidate, 'utf8')));
-        const config = configCache.get(candidate);
-        resolved = { ...resolved, ...config };
-        for (const override of config.overrides ?? []) {
-          if (matchesOverride(absolute, dir, override.files) && !matchesOverride(absolute, dir, override.excludeFiles)) {
-            resolved = { ...resolved, ...override.options };
-          }
-        }
-      } catch { /* Keep defaults for unreadable JSON configs. */ }
-      break;
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return {
-    printWidth: Number.isFinite(options.printWidth) ? options.printWidth : resolved.printWidth,
-    tabWidth: Number.isFinite(options.tabWidth) ? options.tabWidth : resolved.tabWidth,
-  };
-}
+const fixHint = 'Разместите несколько JSX props на отдельных строках, сохранив смысловые отступы.';
 
 function lineIndent(source, pos) {
   const lineStart = source.text.lastIndexOf('\n', pos - 1) + 1;
@@ -68,8 +28,7 @@ function hasComments(source, node) {
 function openingText(source, node, printWidth, tabWidth) {
   const attrs = node.attributes.properties;
   const attrTexts = attrs.map((attribute) => attribute.getText(source));
-  // Preserve multiline object values and nested templates for the native parser/printer.
-  if (attrTexts.some((text) => /[\r\n]/.test(text))) return undefined;
+  // Preserve authored indentation inside multiline values; only arrange prop boundaries.
   const tag = node.tagName.getText(source);
   const typeArguments = node.typeArguments?.length
     ? `<${node.typeArguments.map((argument) => argument.getText(source)).join(', ')}>`
@@ -77,7 +36,8 @@ function openingText(source, node, printWidth, tabWidth) {
   const terminator = ts.isJsxSelfClosingElement(node) ? ' />' : '>';
   const compact = `<${tag}${typeArguments}${attrs.length ? ` ${attrTexts.join(' ')}` : ''}${terminator}`;
   const indent = lineIndent(source, node.getStart(source));
-  if (linePrefix(source, node.getStart(source)).length + compact.length <= printWidth) return compact;
+  if (attrs.length <= 1 && (attrTexts.some(text => /[\r\n]/.test(text))
+      || linePrefix(source, node.getStart(source)).length + compact.length <= printWidth)) return compact;
   if (!attrs.length) return compact;
   const newline = source.text.includes('\r\n') ? '\r\n' : '\n';
   const attrIndent = `${indent}${' '.repeat(tabWidth)}`;
@@ -104,7 +64,8 @@ function safeInlineChild(source, element, printWidth) {
 
 function formatting(source, options = {}) {
   if (/\.(?:typecheck|type-test)\.tsx$/.test(source.fileName)) return { diagnostics: [], edits: [] };
-  const { printWidth, tabWidth } = configFor(source.fileName, options);
+  const printWidth = Number.isFinite(options.printWidth) ? options.printWidth : 100;
+  const tabWidth = 4;
   const diagnostics = [];
   const edits = [];
   const visit = (node) => {
@@ -112,7 +73,7 @@ function formatting(source, options = {}) {
       if (!hasComments(source, node)) {
         const expected = openingText(source, node, printWidth, tabWidth);
         if (expected !== undefined && node.getText(source) !== expected) {
-          diagnostics.push({ ...position(source, node), message: 'Короткий JSX-тег оставляйте в строке; длинный тег переносите по одному пропу на строку.', fix: fixHint });
+          diagnostics.push({ ...position(source, node), message: 'При нескольких JSX props размещайте каждый на отдельной строке; один короткий prop оставляйте компактным.', fix: fixHint });
           edits.push({ start: node.getStart(source), end: node.end, text: expected });
         }
       }

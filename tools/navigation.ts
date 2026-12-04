@@ -5,9 +5,9 @@ import {
     defineNavigation,
     navigationFieldFor,
     navigationKeys,
-    type NavigationDefinition,
-    type NavigationRegistration,
-    type NavigationValue,
+    type Definition as NavigationDefinition,
+    type Registration as NavigationRegistration,
+    type Value as NavigationValue,
 } from '../src/core/Navigation/Definition';
 
 type ScalarState = Record<string, NavigationValue>;
@@ -33,7 +33,7 @@ export function renderNavigationRegistry(registrations: readonly NavigationRegis
         '// AUTO-GENERATED from FrontendConfig.navigation. Do not edit.',
         "import type {} from './Definition';",
         "declare module './Definition' {",
-        '    interface NavigationRegistry {',
+        '    interface Registry {',
     ];
     for (const registration of registrations) {
         const definition = registration as NavigationDefinition<ScalarState>;

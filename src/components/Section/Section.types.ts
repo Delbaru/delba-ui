@@ -1,6 +1,6 @@
-import type { FlexProps } from '../Flex';
+import type { Props as FlexProps } from '../Flex';
 
-export type SectionProps = Omit<FlexProps,
+export type Props = Omit<FlexProps,
   | 'as' | 'href' | 'target' | 'rel' | 'download'
   | 'newTab' | 'nofollow' | 'noreferrer'
 >;

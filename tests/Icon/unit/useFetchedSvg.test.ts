@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { fetchSvgCached, preloadIcon, registerInlineIcons } from '../../../src/components/Icon/useFetchedSvg';
+import { fetchSvgCached, preload, register } from '../../../src/components/Icon/useFetchedSvg';
 
 const SVG = '<svg viewBox="0 0 24 24"><path fill="#fff" d="M0 0"/></svg>';
 
@@ -23,29 +23,29 @@ function stubFetch(): { calls: string[]; restore: () => void } {
     };
 }
 
-test('preloadIcon на сервере (нет window) не зовёт fetch и не падает', () => {
+test('preload на сервере (нет window) не зовёт fetch и не падает', () => {
     const g = globalThis as Record<string, unknown>;
     const prev = g.fetch;
     let called = 0;
     g.fetch = () => { called += 1; return Promise.reject(new Error('no')); };
     try {
-        preloadIcon('/icons/server.svg');
-        preloadIcon(null);
-        preloadIcon(undefined);
+        preload('/icons/server.svg');
+        preload(null);
+        preload(undefined);
     } finally {
         g.fetch = prev;
     }
     assert.equal(called, 0);
 });
 
-test('preloadIcon греет оба ключа одним запросом на ключ и не повторяет запрос', async () => {
+test('preload греет оба ключа одним запросом на ключ и не повторяет запрос', async () => {
     const stub = stubFetch();
     try {
-        preloadIcon('/icons/warm.svg');
-        preloadIcon('/icons/warm.svg');
+        preload('/icons/warm.svg');
+        preload('/icons/warm.svg');
         assert.deepEqual(stub.calls, ['/icons/warm.svg', '/icons/warm.svg']);
         await Promise.all([fetchSvgCached('/icons/warm.svg'), fetchSvgCached('/icons/warm.svg', true)]);
-        preloadIcon('/icons/warm.svg');
+        preload('/icons/warm.svg');
         assert.equal(stub.calls.length, 2);
     } finally {
         stub.restore();
@@ -59,7 +59,7 @@ test('inline manifest generation wins over an already pending older request', as
     g.fetch = () => new Promise<Response>((resolve) => { complete = resolve; });
     try {
         const pending = fetchSvgCached('/icons/generation-race.svg');
-        registerInlineIcons({ '/icons/generation-race.svg': '<svg><path d="M1 1"/></svg>' });
+        register({ '/icons/generation-race.svg': '<svg><path d="M1 1"/></svg>' });
         complete?.(new Response('<svg><path d="M0 0"/></svg>'));
         const parsed = await pending;
         assert.match(parsed.content, /M1 1/);
@@ -76,7 +76,7 @@ test('a stale failed request does not hide a replacement inline icon', async () 
     g.fetch = () => new Promise<Response>((_resolve, reject) => { fail = reject; });
     try {
         const pending = fetchSvgCached('/icons/generation-error.svg', true);
-        registerInlineIcons({ '/icons/generation-error.svg': SVG });
+        register({ '/icons/generation-error.svg': SVG });
         fail?.(new Error('Old request failed'));
         assert.match((await pending).content, /--icon-fill/);
     } finally {
@@ -84,16 +84,29 @@ test('a stale failed request does not hide a replacement inline icon', async () 
     }
 });
 
-test('preloadIcon не грузит инлайн-иконку и глотает ошибку сети', async () => {
+test('preload не грузит инлайн-иконку и глотает ошибку сети', async () => {
     const stub = stubFetch();
     const g = globalThis as Record<string, unknown>;
     try {
-        registerInlineIcons({ '/icons/inline.svg': SVG });
-        preloadIcon('/icons/inline.svg');
+        register({ '/icons/inline.svg': SVG });
+        preload('/icons/inline.svg');
         assert.equal(stub.calls.length, 0);
         g.fetch = () => Promise.resolve(new Response('', { status: 404 }));
-        preloadIcon('/icons/missing.svg');
+        preload('/icons/missing.svg');
         await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+        stub.restore();
+    }
+});
+
+test('named inline and component preloads stay synchronous without network work', () => {
+    const stub = stubFetch();
+    try {
+        register({ 'test/preload-inline': SVG, 'test/preload-component': () => null });
+        preload({ name: 'test/preload-inline' });
+        preload({ name: 'test/preload-component' });
+        preload({ name: 'test/preload-unknown' });
+        assert.deepEqual(stub.calls, []);
     } finally {
         stub.restore();
     }

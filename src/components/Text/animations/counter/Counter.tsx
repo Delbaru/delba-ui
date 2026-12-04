@@ -48,7 +48,12 @@ export function Counter({ options, content }: TextAnimationContext<CounterOption
     text,
   );
 
-  return <CounterValue ref={rootRef} valueRef={valueRef} finalText={text(to)} currentText={text(start)} />;
+  return <CounterValue
+      ref={rootRef}
+      valueRef={valueRef}
+      finalText={text(to)}
+      currentText={text(start)}
+  />;
 }
 
 /** The final value reserves space for the count on both standalone and timeline paths. */
@@ -59,9 +64,18 @@ export function CounterValue({ ref, valueRef, finalText, currentText }: {
   currentText: string;
 }) {
   return (
-    <span ref={ref} className={styles.CounterValue}>
-      <span aria-hidden className={styles.Reserve}>{finalText}</span>
-      <span ref={valueRef} className={styles.Value}>{currentText}</span>
+    <span
+        ref={ref}
+        className={styles.CounterValue}
+    >
+      <span
+          aria-hidden
+          className={styles.Reserve}
+      >{finalText}</span>
+      <span
+          ref={valueRef}
+          className={styles.Value}
+      >{currentText}</span>
     </span>
   );
 }

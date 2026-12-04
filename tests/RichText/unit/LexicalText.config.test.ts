@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveRichTextSequence } from '../../../src/components/RichText/LexicalText.config';
-import type { LexicalTextProps } from '../../../src/components/RichText';
+import type { Props as LexicalTextProps } from '../../../src/components/RichText';
 
 test('rich HTML sequence changes compose with host appearance', () => {
   const animate = {
     appearance: { when: 'load', effect: 'up' },
-    change: { effect: 'textClip', steps: ['<p>First</p>', '<p>Second</p>'], currentStep: 1 },
-  } satisfies LexicalTextProps['animate'];
+    change: { effect: 'text_clip', steps: ['<p>First</p>', '<p>Second</p>'], current_step: 1 },
+  } satisfies NonNullable<NonNullable<LexicalTextProps['frontend']>['motion']>['animate'];
 
   assert.equal(resolveRichTextSequence('<p>Current</p>', animate), animate.change);
   assert.equal(resolveRichTextSequence(undefined, animate), animate.change);

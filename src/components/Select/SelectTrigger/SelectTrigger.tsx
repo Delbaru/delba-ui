@@ -1,11 +1,11 @@
 'use client';
-import { assetUrl, cx, composeEventHandlers, useMergedRefs, type WithRef } from '#core';
-import { Flex, type FlexProps } from '../../Flex';
+import { assetUrl, classes as cx, compose as composeEventHandlers, useMergedRefs, type WithRef } from '#core';
+import { Flex, type Props as FlexProps } from '../../Flex';
 import { Text } from '../../Text';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import { Skeleton } from '../../Skeleton';
 import { Input } from '../../Input';
-import type { SelectBaseProps, SelectSearchProps } from '../Select.types';
+import type { BaseProps as SelectBaseProps, SearchProps as SelectSearchProps } from '../Select.types';
 import type { SelectController } from '../useSelect';
 import { selectContent } from '../Select.content';
 import arrowIcon from '#icons/controls/chevron-down.svg';
@@ -17,7 +17,7 @@ export function SelectTrigger<T extends string>({
     loading,
     disabled,
     required,
-    placeholderColor,
+    placeholder_color,
     hideChevron,
     ref,
     className,
@@ -32,7 +32,7 @@ export function SelectTrigger<T extends string>({
         loading: boolean;
         disabled?: boolean;
         required?: boolean;
-        placeholderColor?: string;
+        placeholder_color?: string;
         hideChevron?: boolean;
     } & Omit<FlexProps, 'children'>,
     HTMLElement
@@ -104,7 +104,7 @@ export function SelectTrigger<T extends string>({
                     nativeValidation
                     error={select.feedback.error}
                     className={styles.SearchControl}
-                    rowClassName={styles.SearchRow}
+                    row_class_name={styles.SearchRow}
                     field={{ className: styles.TriggerText }}
                     w={['100%', '100%', '100%']}
                     h={['100%', '100%', '100%']}
@@ -117,17 +117,21 @@ export function SelectTrigger<T extends string>({
                         color: select.feedback.inline.text
                             ? 'var(--error)'
                             : !select.value.hasValue
-                              ? (placeholderColor ??
+                              ? (placeholder_color ??
                                 'var(--field-placeholder-color, var(--text-muted))')
                               : undefined,
                     }}
                 >
                     <Flex
-                        animate={{
-                            change: {
-                                effect: 'fade',
-                                key: loading ? 'skeleton' : 'value',
-                                duration: 'fast',
+                        frontend={{
+                            motion: {
+                                animate: {
+                                    change: {
+                                        effect: 'fade',
+                                        key: loading ? 'skeleton' : 'value',
+                                        duration: 'fast',
+                                    },
+                                },
                             },
                         }}
                         w={['100%', null, null]}
@@ -139,7 +143,7 @@ export function SelectTrigger<T extends string>({
                                 as="div"
                                 id={select.feedback.inline.id}
                                 role="alert"
-                                variant={font ? [font, font, font] : ['body', 'body', 'body']}
+                                font={font ? [font, font, font] : ['body', 'body', 'body']}
                                 color="inherit"
                                 className={styles.TriggerText}
                             >

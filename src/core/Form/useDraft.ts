@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { reconcileDraftValue, sameDraftValue, snapshotDraftValue, type DraftEqualityOptions } from './DraftValue';
 
-export interface DraftOptions<T> extends DraftEqualityOptions {
+export interface Options<T> extends DraftEqualityOptions {
     baseline?: T | null;
     /** Product equivalence, for example rich text or a decimal input. */
     normalize?: (value: T) => unknown;
@@ -12,7 +12,7 @@ export interface DraftOptions<T> extends DraftEqualityOptions {
 /** Draft lifecycle for commands whose transaction and submission belong to the consumer.
  * Containers are snapshotted; opaque values such as File retain their identity.
  */
-export function useDraft<T>(initial: T, options: DraftOptions<T> = {}) {
+export function useDraft<T>(initial: T, options: Options<T> = {}) {
     const [value, publishValue] = useState(() => snapshotDraftValue(initial));
     const [baseline, publishBaseline] = useState<T | null>(() =>
         options.baseline == null ? null : snapshotDraftValue(options.baseline));

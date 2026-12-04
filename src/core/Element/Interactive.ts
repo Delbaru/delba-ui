@@ -1,17 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import type { CSSProperties, ElementType, HTMLAttributes, Ref } from 'react';
+import type { CSSProperties, ElementType, HTMLAttributes, Ref, SyntheticEvent } from 'react';
 import { useLinkPrefetch, type LinkPrefetchProps } from '../../hooks/useLinkPrefetch';
 import { resolveLinkProps, shouldUseNextLink } from '../base/link-utils';
-import { cx } from '../base/cn';
+import { classes as cx } from '../base/cn';
 import type { StateLinkInput } from '../component-state';
-import { resolvePopupOptions, usePopup, type PopupOptions } from '../Popup/Popup';
-import type { SurfaceMotionOptions } from '../Motion';
+import { resolvePopupOptions, usePopup, type Options as PopupOptions } from '../Popup/Popup';
+import type { Options as SurfaceMotionOptions } from '../Motion';
+import { useSurfaceAdmission } from '../Surface/Admission';
 import { useElement } from './Element';
-import { splitElementEvents, type ElementEventLayer } from './Element.events';
+import { splitElementEvents, type EventLayer } from './Element.events';
 
-export interface InteractiveRootProps extends HTMLAttributes<HTMLElement>, LinkPrefetchProps {
+export interface RootProps extends HTMLAttributes<HTMLElement>, LinkPrefetchProps {
     href?: string;
     target?: string;
     rel?: string;
@@ -21,8 +22,8 @@ export interface InteractiveRootProps extends HTMLAttributes<HTMLElement>, LinkP
     noreferrer?: boolean;
 }
 
-export interface InteractiveElementOptions {
-    root: InteractiveRootProps;
+export interface Options {
+    root: RootProps;
     as?: ElementType;
     ref?: Ref<HTMLElement>;
     refs?: readonly (Ref<HTMLElement> | undefined)[];
@@ -33,14 +34,15 @@ export interface InteractiveElementOptions {
     style?: CSSProperties;
     tailStyle?: CSSProperties;
     className?: string;
-    events?: readonly ElementEventLayer[];
-    afterEvents?: readonly ElementEventLayer[];
+    events?: readonly EventLayer[];
+    afterEvents?: readonly EventLayer[];
 }
 
 export function useInteractiveElement({
     root, as = 'div', ref, refs = [], motion, popup: popupOptions,
     disabled = false, linkState, style, tailStyle, className, events = [], afterEvents = [],
-}: InteractiveElementOptions) {
+}: Options) {
+    const admission = useSurfaceAdmission();
     const { href, target, rel, download, newTab, nofollow, noreferrer, prefetch, ...props } = root;
     const isLink = Boolean(href);
     const nextLink = isLink && shouldUseNextLink(href, newTab ? '_blank' : target, download);
@@ -78,6 +80,22 @@ export function useInteractiveElement({
         ],
     });
     const isMenu = popupInput && popupInput.preset !== 'tooltip';
+    // Native callbacks retain React semantics. Surface admission only gates the
+    // composed event chain; it does not allocate or invoke a managed action.
+    // The capability is stable across hide/reveal, so idle hosts do not subscribe.
+    const admittedEvents = Object.fromEntries(Object.entries(element.events).map(([name, handler]) => [
+        name,
+        typeof handler === 'function' ? (event: SyntheticEvent<HTMLElement>) => {
+            if (!admission.isActive()) {
+                event.preventDefault();
+                event.stopPropagation();
+                return;
+            }
+            // React dispatches the subtype belonging to this event name. The
+            // heterogeneous map needs only its shared admission event contract.
+            (handler as (event: SyntheticEvent<HTMLElement>) => void)(event);
+        } : handler,
+    ])) as typeof element.events;
     return {
         host: (isLink ? nextLink ? Link : 'a' : as) as ElementType,
         isLink,
@@ -101,7 +119,7 @@ export function useInteractiveElement({
             'aria-controls': root['aria-controls'] ?? popup.controls,
             'aria-haspopup': root['aria-haspopup'] ?? (isMenu ? 'menu' as const : undefined),
             'aria-expanded': root['aria-expanded'] ?? (isMenu ? popup.open : undefined),
-            ...element.events,
+            ...admittedEvents,
         },
     };
 }

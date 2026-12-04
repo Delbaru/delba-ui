@@ -12,7 +12,7 @@ import {
 import type { Swiper as SwiperInstance } from 'swiper';
 
 import { publishCarouselControlsSnapshot, resetCarouselControlsSnapshot } from './controls';
-import { clamp01, createLayoutClasses, cx, type ResponsiveValue, type WithRef } from '#core';
+import { clamp01, createLayoutClasses, classes as cx, type Responsive, type WithRef } from '#core';
 import { useElement } from '#core/Element';
 import {
   DEFAULT_NAVIGATION_STATE,
@@ -21,7 +21,7 @@ import {
   getPaginationState,
   hasScrollableSlides,
 } from './slides';
-import type { CarouselApi, CarouselNavigationState, CarouselProps } from './Carousel.types';
+import type { Api as CarouselApi, NavigationState as CarouselNavigationState, Props } from './Carousel.types';
 import { useMotionTime } from '../../hooks/useMotionTime';
 import { carouselLayout } from './Carousel.layout';
 import { carouselEngine } from './Carousel.engine';
@@ -32,22 +32,56 @@ const c = createLayoutClasses(styles);
 
 /** Owns layout measurement, Swiper coordination and root presentation. */
 export function useCarousel({
-  ref,
-  children,
-  carouselId: explicitCarouselId,
-  gap, slidesPerView = CAROUSEL_SLIDES_PER_VIEW,
-  aspectRatio, w, minW, maxW, h, minH, maxH, grow,
-  orientation, effect, navigation: navigationInput, pagination: paginationInput,
-  autoplay, mousewheel, drag, initialSlide: initialSlideInput, loop, centeredSlides,
-  offsetBefore, offsetAfter, peekStart, peekEnd,
-  speed, inertia, padding, justify, align,
-  slideClassName, wrapperClassName, paginationClassName, navigationClassName,
-  className, style, scrollBased = false, scrollProgress,
-  linkState, perspective3d, parallax, animate, apiRef,
-  onNavigationStateChange, onActiveIndexChange,
-  ...dom
-}: WithRef<CarouselProps, HTMLDivElement>) {
-  'use no memo';
+        frontend,
+        ref,
+        children,
+        carouselId: explicitCarouselId,
+        gap,
+        slidesPerView = CAROUSEL_SLIDES_PER_VIEW,
+        ratio,
+        w,
+        min_w,
+        max_w,
+        h,
+        min_h,
+        max_h,
+        grow,
+        orientation,
+        effect,
+        navigation: navigationInput,
+        pagination: paginationInput,
+        autoplay,
+        mousewheel,
+        drag,
+        initialSlide: initialSlideInput,
+        loop,
+        centeredSlides,
+        offsetBefore,
+        offsetAfter,
+        peekStart,
+        peekEnd,
+        speed,
+        inertia,
+        padding,
+        justify,
+        align,
+        slide_class_name,
+        wrapper_class_name,
+        pagination_class_name,
+        navigation_class_name,
+        className,
+        style,
+        scrollBased = false,
+        scrollProgress,
+        link_state,
+        apiRef,
+        onNavigationStateChange,
+        onActiveIndexChange,
+        ...dom
+    }: WithRef<Props, HTMLDivElement>) {
+    'use no memo';
+
+    const { perspective_3d, parallax, animate } = frontend?.motion ?? {};
 
   const slides = useMemo(() => Children.toArray(children), [children]);
   const generatedCarouselId = useId().replace(/:/g, '');
@@ -72,9 +106,9 @@ export function useCarousel({
   const element = useElement({
     ref,
     beforeRefs: [rootRef],
-    motion: { perspective3d, parallax, animate },
+    motion: { perspective_3d, parallax, animate },
     style,
-    linkState,
+    linkState: link_state,
     events: [{ handlers: dom }],
   });
 
@@ -280,13 +314,13 @@ export function useCarousel({
       pageCount: paginationState.pageCount,
       showNavigation: slidePlan.showNavigation,
       showDots: slidePlan.showDots,
-      paginationClassName,
-      navigationClassName,
+      pagination_class_name,
+      navigation_class_name,
     });
   }, [
     activeIndex,
-    navigationClassName,
-    paginationClassName,
+    navigation_class_name,
+    pagination_class_name,
     measurement.slidesPerView,
     slidePlan.loop,
     navigationState,
@@ -411,14 +445,14 @@ export function useCarousel({
         ...c.value('gap', gap),
         ...c.value('p', padding),
         ...c.value('w', w),
-        ...c.value('minW', minW),
-        ...c.value('maxW', maxW),
+        ...c.value('min_w', min_w),
+        ...c.value('max_w', max_w),
         ...c.value('h', h),
-        ...c.value('minH', minH),
-        ...c.value('maxH', maxH),
-        ...c.value('ratio', aspectRatio),
+        ...c.value('min_h', min_h),
+        ...c.value('max_h', max_h),
+        ...c.value('ratio', ratio),
         ...c.value('grow', grow),
-        ...c.key('slides-per-view', slidesPerViewKey as ResponsiveValue<string>, key => key),
+        ...c.key('slides-per-view', slidesPerViewKey as Responsive<string>, key => key),
         element.className,
         className,
       ),
@@ -431,8 +465,8 @@ export function useCarousel({
       ...element.events,
     },
     effects: element.effects,
-    wrapperClass: cx(styles.wrapper, wrapperClassName),
-    slideClass: cx(styles.slide, ...c.value('justify', justify), ...c.value('align', align), slideClassName),
+    wrapperClass: cx(styles.wrapper, wrapper_class_name),
+    slideClass: cx(styles.slide, ...c.value('justify', justify), ...c.value('align', align), slide_class_name),
     engine: { key: swiperKey, props: engineProps },
     slides: slidePlan.renderedSlides,
   };

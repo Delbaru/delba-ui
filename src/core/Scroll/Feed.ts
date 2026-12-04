@@ -2,7 +2,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { centeredScrollTop, historyScrollTop } from './History';
 import { useSurfaceActive } from '../Surface';
-import { createFeedEdgeRequests, type FeedBoundary, type FeedEdges } from './Edges';
+import { createFeedEdgeRequests, type Boundary, type Edges } from './Edges';
 
 type FeedAnchorCandidate = { id: string; offset: number };
 type FeedAnchorSnapshot = { candidates: readonly FeedAnchorCandidate[]; gesture: number };
@@ -98,7 +98,7 @@ export function createFeedAnchorRetention(input: {
     };
 }
 
-export type FeedTarget = {
+export type Target = {
     readonly revision: number;
     readonly id: string | null;
     readonly pending: boolean;
@@ -106,14 +106,14 @@ export type FeedTarget = {
     readonly found: boolean;
 };
 
-export type FeedScrollOptions = {
+export type Options = {
     /** Stable collection and viewport identity, independent of target and retained pages. */
     scope: string;
     enabled: boolean;
-    target?: FeedTarget;
-    onTargetCancel?: (target: FeedTarget) => void;
-    edges?: FeedEdges;
-    liveEdge?: FeedBoundary;
+    target?: Target;
+    onTargetCancel?: (target: Target) => void;
+    edges?: Edges;
+    liveEdge?: Boundary;
     itemAttribute: `data-${string}`;
     viewport: RefObject<HTMLDivElement | null>;
     content: RefObject<HTMLDivElement | null>;
@@ -123,7 +123,7 @@ const nearEdge = 100;
 const scrollIdleMs = 120;
 
 /** Load a collection's near edges and keep its reader positioned inside this viewport. */
-export function useFeedScroll(input: FeedScrollOptions) {
+export function useFeedScroll(input: Options) {
     const surfaceActive = useSurfaceActive();
     const { itemAttribute, liveEdge = 'end' } = input;
     if (!/^data-[a-z0-9-]+$/.test(itemAttribute)) throw new Error('Invalid feed item attribute');
@@ -176,7 +176,7 @@ export function useFeedScroll(input: FeedScrollOptions) {
         const usable = () => active && current.current.surfaceActive && viewport.isConnected &&
             input.viewport.current === viewport && input.content.current === content &&
             viewport.clientHeight > 0 && !viewport.closest('[hidden], [inert], [aria-hidden="true"]');
-        const distanceFrom = (edge: FeedBoundary) => Math.max(0, edge === 'start'
+        const distanceFrom = (edge: Boundary) => Math.max(0, edge === 'start'
             ? viewport.scrollTop : viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop);
         const liveReached = () => {
             const edge = current.current.edges?.[liveEdge];
@@ -227,7 +227,7 @@ export function useFeedScroll(input: FeedScrollOptions) {
             const start = distanceFrom('start');
             const end = distanceFrom('end');
             const first = start <= end ? 'start' : 'end';
-            const candidates: FeedBoundary[] = first === 'start' ? ['start', 'end'] : ['end', 'start'];
+            const candidates: Boundary[] = first === 'start' ? ['start', 'end'] : ['end', 'start'];
             const near = candidates.filter(edge => (edge === 'start' ? start : end) <= nearEdge &&
                 edgeRequests.canLoad(edge, edges[edge]));
             if (!near.length) return;

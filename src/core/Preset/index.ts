@@ -1,9 +1,2 @@
-export { resolvePresetProps } from './Preset';
-export type {
-    Preset,
-    PresetMap,
-    PresetOptions,
-    PresetProps,
-    PresetStates,
-    PresetStyle,
-} from './Preset.types';
+export { resolve } from './Preset';
+export type { Style, Map, Options, Props, States } from './Preset.types';

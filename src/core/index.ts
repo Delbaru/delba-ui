@@ -8,7 +8,7 @@ export {
     resolveResponsiveAtBreakpoint,
     resolveResponsiveWithDefaults,
 } from './base/responsive';
-export { BREAKPOINT, MEDIA_QUERY } from './base/breakpoints';
+export { BREAKPOINT, query } from './base/breakpoints';
 export { MOTION_END_BUFFER_MS, prefersReducedMotion, readMotionMs } from './base/motion';
 export {
     focusableElements,
@@ -28,10 +28,10 @@ export {
 export type {
     GroupTiming,
     MotionPart,
-    TransitionResult,
-    TransitionStatus,
-    TransitionStep,
-    TransitionTime,
+    Result,
+    Status,
+    Step,
+    Time,
 } from './base/transition';
 export { animateCollapse } from './base/collapse';
 export type {
@@ -60,7 +60,7 @@ export { pad, pluralize } from './base/text-format';
 export type { PluralForms } from './base/text-format';
 export type { WithRef } from './base/with-ref';
 export { assignRef, useMergedRefs } from './useMergedRefs';
-export { composeEventHandlers, composeInteractionHandlers } from './composeEventHandlers';
+export { compose, composeInteractionHandlers } from './composeEventHandlers';
 export type {
     FieldValueChangeDetails,
     FieldValueChangeHandler,
@@ -68,9 +68,10 @@ export type {
 } from './base/field-value';
 export { boxLayout, splitBoxLayout, visibilityClasses } from './layout/box';
 export { containerClass } from './layout/Container';
-export type { BoxLayoutKey, BoxLayoutProps, ContainerProp } from './layout/box';
-export type { ResponsiveValue } from './base/responsive';
-export { cx, css } from './base/cn';
+export type { BoxLayoutKey, ContainerProp } from './layout/box';
+export type * as box from './layout/box';
+export type { Responsive } from './base/responsive';
+export { classes, css } from './base/cn';
 export type { ClassValue } from './base/cn';
 
 // layout: построитель классов компонента — утилиты из реестра, остальное из модуля
@@ -109,7 +110,6 @@ export {
     sizeClasses,
     radiusClasses,
     borderClasses,
-    resolveRadiusInput,
 } from './base/shared-props';
 export type {
     LayoutSpaceProps,
@@ -149,7 +149,6 @@ export {
     fieldLayoutClasses,
     fieldRootLayoutClasses,
     fieldHelperPaddingLeft,
-    resolveFieldLayout,
     nativeFieldLayout,
 } from './base/field-layout';
 export type { FieldLayoutProps } from './base/field-layout';

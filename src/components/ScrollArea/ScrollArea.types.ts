@@ -1,7 +1,7 @@
-import type { FlexProps } from '../Flex';
+import type { Props as FlexProps } from '../Flex';
 import type { ScrollbarOptions } from './scrollbar';
 
-export interface ScrollAreaProps extends Omit<FlexProps, 'scrollFade'> {
+export interface Props extends Omit<FlexProps, 'scroll_fade'> {
     /** Ось нативной прокрутки. По умолчанию y. */
     axis?: 'x' | 'y';
     /** Затухание только краёв, за которыми есть содержимое. */

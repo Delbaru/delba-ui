@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -172,8 +172,8 @@ test('typed single preset counts as one object while named variants retain the s
         const directory = createComponent(root, 'DInput', anatomy('DInput'));
         fs.writeFileSync(path.join(directory, 'DInput.tsx'), `
             const presets = {
-                h: 32, p: 8, r: 4, bg: 'white', borderW: 1,
-                borderS: 'solid', borderC: 'gray', states: { disabled: { opacity: .5 } },
+                h: 32, p: 8, r: 4, bg: 'white', border_width: 1,
+                border_style: 'solid', border_color: 'gray', states: { disabled: { opacity: .5 } },
             } satisfies NonNullable<InputProps['preset']>;
             export function DInput() { return <Input preset={presets} />; }
         `);

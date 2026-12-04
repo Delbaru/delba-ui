@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo } from 'react';
 import { motionScroll } from '../../base/motion-config';
 import { cancelActiveScroll, registerScrollProvider, scrollTo, unregisterScrollProvider } from '../../base/scroll';
 import { createSmoothScroll } from './engine';
-import type { SmoothOptions, SmoothScrollApi, SmoothScrollConfig } from './types';
+import type { Options, Controller, Config } from './types';
 import { createSmoothViewport } from './viewport';
 
 function resolveConfig({
@@ -16,17 +16,17 @@ function resolveConfig({
   mobile = false,
   anchors = true,
   updateHash = true,
-}: SmoothOptions): SmoothScrollConfig {
+}: Options): Config {
   return { lerp, duration, easing, offset, wheelMultiplier, mobile, anchors, updateHash };
 }
 
-function createBinding(target: SmoothOptions['target']) {
+function createBinding(target: Options['target']) {
   let node: HTMLElement | null = null;
-  let options: SmoothOptions | undefined;
+  let options: Options | undefined;
   let connection: ReturnType<typeof connect> | undefined;
-  let pending: Parameters<SmoothScrollApi['scrollTo']> | undefined;
+  let pending: Parameters<Controller['scrollTo']> | undefined;
   const listeners = new Set<(y: number) => void>();
-  const scope: SmoothScrollApi = {
+  const scope: Controller = {
     scrollTo(...args) {
       if (connection) connection.engine.scrollTo(...args);
       else pending = args;
@@ -45,7 +45,7 @@ function createBinding(target: SmoothOptions['target']) {
     },
   };
 
-  function connect(node: HTMLElement, options: SmoothOptions) {
+  function connect(node: HTMLElement, options: Options) {
     const viewport = createSmoothViewport(node.ownerDocument, target === 'self' ? node : undefined);
     if (!viewport) return;
     const { document, view, host, events, position } = viewport;
@@ -64,7 +64,7 @@ function createBinding(target: SmoothOptions['target']) {
     return {
       engine,
       position,
-      configure(next: SmoothOptions) {
+      configure(next: Options) {
         engine.configure(resolveConfig(next));
         const changed = next.pathname !== undefined && pathname !== next.pathname;
         pathname = next.pathname;
@@ -110,7 +110,7 @@ function createBinding(target: SmoothOptions['target']) {
       node = host;
       attach();
     },
-    configure(next: SmoothOptions) {
+    configure(next: Options) {
       options = next;
       if (connection) connection.configure(next);
       else attach();
@@ -118,7 +118,7 @@ function createBinding(target: SmoothOptions['target']) {
   };
 }
 
-export function useSmoothSurface(options?: SmoothOptions) {
+export function useSmoothSurface(options?: Options) {
   const target = options?.target;
   const binding = useMemo(() => target ? createBinding(target) : undefined, [target]);
   useLayoutEffect(() => {

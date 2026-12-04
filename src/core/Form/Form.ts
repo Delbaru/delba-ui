@@ -3,18 +3,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { isAbortActionError } from '../../hooks/action-invocation.model';
 import { useActionInvocation } from '../../hooks/useActionInvocation';
-import {
-  acknowledgeDraft, createDraft, receiveDraft, resetDraft, sameValue, setField, snapshotValue,
-  type DraftSnapshot, type FieldName,
-} from './Draft';
+import { acknowledgeDraft, createDraft, receiveDraft, resetDraft, sameValue, setField, snapshotValue, type Snapshot, type FieldName } from './Draft';
 import { decodeDraft, draftStorageKey, encodeDraft } from './Storage';
 import { createBrowserDraftStorage } from './BrowserStorage';
-import type { DraftStorage, FormController, FormErrors, FormOptions } from './Form.types';
+import type { Storage as DraftStorage, Controller, Errors, Options } from './Form.types';
 import { useSurfaceActive } from '../Surface';
 
 type Entry<T extends object> = {
   initial: T;
-  draft: DraftSnapshot<T>;
+  draft: Snapshot<T>;
   discarded: boolean;
   /** Discarded durable data stays blocked until this entry makes a fresh successful write. */
   storageSuppressed: boolean;
@@ -37,7 +34,7 @@ function hasErrors(errors: object): boolean {
 }
 
 /** A hook owns its form and in-memory drafts; no module-wide user state. */
-export function useForm<T extends object, R>(options: FormOptions<T, R>): FormController<T> {
+export function useForm<T extends object, R>(options: Options<T, R>): Controller<T> {
   const surfaceActive = useSurfaceActive();
   const { scope, draft, initial } = options;
   const key = draft?.key ?? '';
@@ -202,9 +199,9 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     notify();
   };
   const set = <K extends FieldName<T>>(name: K, value: T[K]) => update(name, () => value);
-  const clientErrors: FormErrors<T> = options.validate?.(entry.draft.values) ?? {};
+  const clientErrors: Errors<T> = options.validate?.(entry.draft.values) ?? {};
   const serverErrors = entry.error === undefined ? undefined : options.errorsFrom?.(entry.error);
-  const errors: FormErrors<T> = { ...clientErrors };
+  const errors: Errors<T> = { ...clientErrors };
   if (serverErrors) {
     for (const name of Object.keys(serverErrors) as FieldName<T>[]) {
       if (serverErrors[name]) errors[name] = serverErrors[name];
@@ -284,7 +281,7 @@ export function useForm<T extends object, R>(options: FormOptions<T, R>): FormCo
     if (!sameValue(values[name], entry.draft.baseline[name])) changes[name] = values[name];
   }
   const dirty = (Object.keys(values) as FieldName<T>[]).some(name => !equal(name, values[name], entry.draft.baseline[name]));
-  const replace = (next: (current: DraftSnapshot<T>) => DraftSnapshot<T>, resetValidation = false) => {
+  const replace = (next: (current: Snapshot<T>) => Snapshot<T>, resetValidation = false) => {
     if (!canEdit()) return;
     if (storage) readStored(false);
     entry.draft = next(entry.draft);

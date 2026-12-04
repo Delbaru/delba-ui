@@ -7,18 +7,18 @@ interface Options {
   cancelable?: boolean;
 }
 
-export function composeEventHandlers<E extends { defaultPrevented: boolean }>(
+export function compose<E extends { defaultPrevented: boolean }>(
   first: Handler<E> | undefined,
   second: Handler<E>,
   options?: Options,
 ): Handler<E>;
-export function composeEventHandlers<E extends { defaultPrevented: boolean }>(
+export function compose<E extends { defaultPrevented: boolean }>(
   first: Handler<E> | undefined,
   second: Handler<E> | undefined,
   options?: Options,
 ): Handler<E> | undefined;
 /** Вызывает оба обработчика по порядку. Отменяемое действие включается явно. */
-export function composeEventHandlers<E extends { defaultPrevented: boolean }>(
+export function compose<E extends { defaultPrevented: boolean }>(
   first: Handler<E> | undefined,
   second: Handler<E> | undefined,
   { cancelable = false }: Options = {},
@@ -41,13 +41,13 @@ export function composeInteractionHandlers<E extends HTMLElement>(
   user: InteractionHandlers<E>,
 ): InteractionHandlers<E> {
   return {
-    onMouseEnter: composeEventHandlers(internal?.onMouseEnter, user.onMouseEnter),
-    onMouseMove: composeEventHandlers(internal?.onMouseMove, user.onMouseMove),
-    onMouseLeave: composeEventHandlers(internal?.onMouseLeave, user.onMouseLeave),
-    onMouseDown: composeEventHandlers(internal?.onMouseDown, user.onMouseDown),
-    onMouseUp: composeEventHandlers(internal?.onMouseUp, user.onMouseUp),
-    onClick: composeEventHandlers(internal?.onClick, user.onClick),
-    onFocus: composeEventHandlers(internal?.onFocus, user.onFocus),
-    onBlur: composeEventHandlers(internal?.onBlur, user.onBlur),
+    onMouseEnter: compose(internal?.onMouseEnter, user.onMouseEnter),
+    onMouseMove: compose(internal?.onMouseMove, user.onMouseMove),
+    onMouseLeave: compose(internal?.onMouseLeave, user.onMouseLeave),
+    onMouseDown: compose(internal?.onMouseDown, user.onMouseDown),
+    onMouseUp: compose(internal?.onMouseUp, user.onMouseUp),
+    onClick: compose(internal?.onClick, user.onClick),
+    onFocus: compose(internal?.onFocus, user.onFocus),
+    onBlur: compose(internal?.onBlur, user.onBlur),
   };
 }

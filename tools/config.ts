@@ -1,15 +1,15 @@
 import type { ScrollbarOptions } from '../src/components/ScrollArea/scrollbar';
-import type { ObserverMargin } from '../src/core/base/observer-margin';
+import type { Margin as ObserverMargin } from '../src/core/base/observer-margin';
 import type { UiMessageOverrides } from '../src/core/base/message-defaults';
 import type {
-    CarouselBehaviorDefaults,
-    MotionDefaultOverrides,
-    MotionDefaults,
+    CarouselDefaults as CarouselBehaviorDefaults,
+    Overrides as MotionDefaultOverrides,
+    Defaults as MotionDefaults,
 } from '../src/core/base/motion-defaults';
 import type {
     MotionEasingOverrides,
-    MotionEasingName,
-    MotionEasingPreset,
+    Name as MotionEasingName,
+    Preset as MotionEasingPreset,
 } from '../src/core/base/easing';
 
 export type MotionTiming = Readonly<Record<string, number>>;
@@ -45,30 +45,6 @@ export interface UiMotion {
         readonly offset?: string | number;
         readonly easing?: MotionEasingName | MotionEasingPreset;
     };
-}
-
-/** Словари осей шкур и папка компонентов проекта (см. `skin/`). */
-export interface UiSkins {
-    /**
-     * Папка компонентов: в её подпапках ищутся `*.skin.ts`, рядом пишется `_states.scss`.
-     * Не задана — генерируются только словари (`_tokens.scss`, `_classes.scss`): проект,
-     * который печатает состояния сам, берёт у кита карты и движок, но не кодоген.
-     */
-    readonly dir?: string;
-    readonly fills: Readonly<Record<string, string>>;
-    /** Линия — [толщина в rpx, цвет]. */
-    readonly lines: Readonly<Record<string, readonly [number, string]>>;
-    readonly texts: Readonly<Record<string, string>>;
-    /**
-     * Свои словари проекта рядом с осями кита: имя карты → значения. Попадают в `_tokens.scss`
-     * как `$<имя>` и доступны через `@use '@delba/frontend/skin-states'` — ими проект красит СВОИ
-     * глаголы (глиф, тень), которых в движке кита нет и быть не должно.
-     */
-    readonly maps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-    /** Модуль движка состояний в шапке `_states.scss`. По умолчанию `@delba/frontend/skin-states`. */
-    readonly states?: string;
-    /** Ключи пресета, которые генератор печатает как эффекты покоя. По умолчанию глаголы кита. */
-    readonly effects?: readonly string[];
 }
 
 /** Strict author tuple: desktop, mobile, tablet. Null preserves the base style. */
@@ -113,12 +89,12 @@ export interface FrontendColors {
 
 export interface FrontendTypography {
     /** Key of fonts, not a repeated font stack. */
-    readonly fontFamily: FrontendTuple<string>;
-    readonly fontSize: FrontendTuple<number>;
-    readonly fontWeight: FrontendTuple<number>;
-    readonly lineHeight: FrontendTuple<number | string>;
-    readonly letterSpacing: FrontendTuple<number>;
-    readonly textTransform: FrontendTuple<'none' | 'uppercase' | 'lowercase' | 'capitalize' | 'full-width'>;
+    readonly font_family: FrontendTuple<string>;
+    readonly font_size: FrontendTuple<number>;
+    readonly font_weight: FrontendTuple<number>;
+    readonly line_height: FrontendTuple<number | string>;
+    readonly letter_spacing: FrontendTuple<number>;
+    readonly text_transform: FrontendTuple<'none' | 'uppercase' | 'lowercase' | 'capitalize' | 'full-width'>;
 }
 
 export type FrontendPadding = number | readonly [number, number] | readonly [number, number, number, number];
@@ -158,7 +134,7 @@ export interface FrontendConfig {
      * Surface delivery additionally requires the Next resource owner and a certified CSS inventory. */
     readonly presetDelivery?: 'canonical' | 'surface';
     /** Registered workspace navigation definitions; runtime instances belong to their hosts. */
-    readonly navigation?: readonly import('../src/core/Navigation/Definition').NavigationRegistration[];
+    readonly navigation?: readonly import('../src/core/Navigation/Definition').Registration[];
     readonly responsive: FrontendResponsive;
     readonly fonts: Readonly<Record<string, FrontendFont>> & { readonly primary: FrontendFont };
     readonly colors: FrontendColors;

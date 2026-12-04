@@ -9,11 +9,11 @@ import styles from './CarouselDots.module.scss';
 import { useNearestCarouselControls } from '../controls';
 import { Button } from '../../Button';
 import { Flex } from '../../Flex';
-import { cx } from '#core';
+import { classes as cx } from '#core';
 
-import type { CarouselDotsProps } from './CarouselDots.types';
+import type { Props } from './CarouselDots.types';
 
-export function CarouselDots({ className, carouselId, renderItem, ...props }: CarouselDotsProps) {
+export function CarouselDots({ className, carouselId, renderItem, ...props }: Props) {
   const baseId = useId().replace(/:/g, '');
   const { setRootRef, snapshot } = useNearestCarouselControls(carouselId);
   const shouldRender = snapshot.showDots && snapshot.pageCount > 1;
@@ -25,7 +25,7 @@ export function CarouselDots({ className, carouselId, renderItem, ...props }: Ca
         align={['center', null, null]}
         justify={['center', null, null]}
         gap={[8, null, null]}
-        className={cx(styles.CarouselDots, snapshot.paginationClassName, className)}
+        className={cx(styles.CarouselDots, snapshot.pagination_class_name, className)}
         data-carousel-dots
         {...props}
     >
@@ -42,7 +42,7 @@ export function CarouselDots({ className, carouselId, renderItem, ...props }: Ca
                 id={dotId}
                 className={styles.dot}
                 state={isActive ? 'active' : undefined}
-                linkState={isActive ? undefined : dotId}
+                link_state={isActive ? undefined : dotId}
                 aria-label={formatUiMessage(UI_MESSAGES.carousel.goTo, { index: index + 1 })}
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => snapshot.api?.goTo(index)}

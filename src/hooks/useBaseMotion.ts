@@ -8,7 +8,7 @@ import { usePerspective3dMotion, type Perspective3dInput } from './usePerspectiv
 import { useReveal } from './useReveal';
 import { hoverMotionStyle, type HoverTransformOptions } from '../core/base/hover-motion';
 import { useHoverTransform } from './useHoverTransform';
-import { cx } from '../core/base/cn';
+import { classes as cx } from '../core/base/cn';
 import hoverStyles from '../core/Motion/HoverMotion.module.scss';
 
 type MotionTarget = HTMLElement | SVGElement;

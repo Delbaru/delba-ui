@@ -1,13 +1,6 @@
 'use client';
 
-import {
-    useCallback,
-    useLayoutEffect,
-    useRef,
-    useState,
-    type MutableRefObject,
-    type RefCallback,
-} from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type MutableRefObject, type RefCallback } from 'react';
 import { scheduleLayoutRead } from '../core/base/layout-read';
 import { useSurfaceVisible } from '../core/Surface';
 

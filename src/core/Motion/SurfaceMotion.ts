@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { motionTimeCss } from '../base/timing';
-import type { MotionInput, SurfaceFillHover, SurfaceIdleGlow } from './SurfaceMotion.types';
+import type { Input, FillHover, IdleGlow } from './SurfaceMotion.types';
 import { isAppearanceAnimate, isOpenAnimate } from '../reveal/reveal';
 import type { HoverTransformOptions } from '../base/hover-motion';
 
@@ -24,14 +24,14 @@ function hasEffect<Effect extends { effect: string }>(value: unknown, name: Effe
   return typeof value === 'object' && value !== null && 'effect' in value && value.effect === name;
 }
 
-export function resolveSurfaceMotion(animate: MotionInput | undefined, disabled = false) {
+export function resolveSurfaceMotion(animate: Input | undefined, disabled = false) {
   const hover = disabled ? undefined : animate?.hover;
   const idle = disabled ? undefined : animate?.idle;
   const appearanceInput = animate?.appearance;
   const appearance = isAppearanceAnimate(appearanceInput) || isOpenAnimate(appearanceInput) ? appearanceInput : undefined;
   const transform = hasEffect<HoverTransformOptions>(hover, 'transform') ? hover : undefined;
-  const rise = hasEffect<SurfaceFillHover>(hover, 'rise') ? hover : undefined;
-  const glow = hasEffect<SurfaceIdleGlow>(idle, 'glow') ? idle : undefined;
+  const rise = hasEffect<FillHover>(hover, 'rise') ? hover : undefined;
+  const glow = hasEffect<IdleGlow>(idle, 'glow') ? idle : undefined;
   const attributes: SurfaceAttributes = {};
   const style: SurfaceStyle = {};
 
@@ -44,7 +44,7 @@ export function resolveSurfaceMotion(animate: MotionInput | undefined, disabled 
   if (glow) {
     attributes['data-ui-idle'] = 'glow';
     if (glow.color !== undefined) style['--surface-glow-color'] = glow.color;
-    if (glow.colorTo !== undefined) style['--surface-glow-color-to'] = glow.colorTo;
+    if (glow.color_to !== undefined) style['--surface-glow-color-to'] = glow.color_to;
     if (glow.strength !== undefined) style['--surface-glow-strength'] = glow.strength;
     if (glow.duration !== undefined) style['--surface-glow-duration'] = motionTimeCss(glow.duration);
   }

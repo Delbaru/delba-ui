@@ -9,7 +9,7 @@ import {
   type Ref,
 } from 'react';
 import type React from 'react';
-import type { SelectSearchProps } from './Select.types';
+import type { SearchProps as SelectSearchProps } from './Select.types';
 
 import { useMergedRefs } from '#core';
 import { useFieldFeedback, type FieldMessage } from '../Field';

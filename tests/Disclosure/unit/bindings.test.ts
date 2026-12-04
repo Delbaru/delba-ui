@@ -2,14 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement, type MouseEvent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  defineDisclosure,
-  DisclosureScope,
-  useDisclosure,
-  useDisclosureItem,
-  type DisclosureItemProps,
-  type DisclosureProps,
-} from '../../../src/core/Disclosure';
+import { defineDisclosure, DisclosureScope, useDisclosure, useDisclosureItem, type ItemProps, type Props } from '../../../src/core/Disclosure';
 
 const definition = defineDisclosure({
   defaults: {
@@ -20,8 +13,8 @@ const definition = defineDisclosure({
       dir: ['column', 'column', 'column'],
       trigger: {
         w: ['100%', '100%', '100%'],
-        justifyContent: ['space_between', 'space_between', 'space_between'],
-        textAlign: ['start', 'start', 'start'],
+        justify: ['space_between', 'space_between', 'space_between'],
+        text_align: ['start', 'start', 'start'],
       },
     },
   },
@@ -30,7 +23,7 @@ const definition = defineDisclosure({
 
 type Bindings = ReturnType<typeof useDisclosureItem>;
 
-function readBindings(group: DisclosureProps, props: DisclosureItemProps): Bindings {
+function readBindings(group: Props, props: ItemProps): Bindings {
   const snapshot: { item?: Bindings } = {};
   function Item() {
     snapshot.item = useDisclosureItem(definition, props);
@@ -66,13 +59,13 @@ test('panel collapse settings inherit from the group and item overrides preserve
     collapse: { keepMounted: true },
     panelProps: { 'aria-label': 'Details panel' },
   });
-  assert.equal(item.panel.collapse.animated, false);
-  assert.equal(item.panel.collapse.fade, false);
-  assert.equal(item.panel.collapse.keepMounted, true);
-  assert.equal(item.panel.collapse.open, false);
+  assert.equal(item.panel.frontend.collapse.animated, false);
+  assert.equal(item.panel.frontend.collapse.fade, false);
+  assert.equal(item.panel.frontend.collapse.keepMounted, true);
+  assert.equal(item.panel.frontend.collapse.open, false);
   assert.equal('collapse' in item.root && item.root.collapse !== undefined, false);
   assert.equal(item.panel['aria-labelledby'], item.trigger.id);
-  item.panel.collapse.onFound();
+  item.panel.frontend.collapse.onFound();
   assert.deepEqual(intents, ['details']);
 });
 
@@ -84,8 +77,8 @@ test('trigger settings compose with disclosure and a synchronous cancellation le
     trigger: {
       content: 'Delivery',
       w: [180, null, 'auto'],
-      justifyContent: ['end', null, 'start'],
-      textAlign: ['right', null, 'left'],
+      justify: ['end', null, 'start'],
+      text_align: ['right', null, 'left'],
       onClick(event) {
         intents.push('click');
         event.preventDefault();
@@ -96,14 +89,14 @@ test('trigger settings compose with disclosure and a synchronous cancellation le
   });
 
   assert.deepEqual(item.trigger.w, [180, '100%', 'auto']);
-  assert.deepEqual(item.trigger.justifyContent, ['end', 'space_between', 'start']);
-  assert.deepEqual(item.trigger.textAlign, ['right', 'start', 'left']);
+  assert.deepEqual(item.trigger.justify, ['end', 'space_between', 'start']);
+  assert.deepEqual(item.trigger.text_align, ['right', 'start', 'left']);
   assert.deepEqual(item.panel.dir, ['row', 'column', 'row_reverse']);
   assert.equal(item.trigger.onClick(click()), callback);
   assert.deepEqual(intents, ['click']);
-  assert.equal(item.panel.collapse.keepMounted, true);
+  assert.equal(item.panel.frontend.collapse.keepMounted, true);
 
-  item.panel.collapse.onFound();
+  item.panel.frontend.collapse.onFound();
   assert.deepEqual(intents, ['click', 'delivery']);
   assert.equal(item.trigger['aria-expanded'], false);
 });

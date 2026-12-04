@@ -1,48 +1,51 @@
+import type { box as BoxContract } from '../../core/layout/box';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+
 import type { TextRole, TextVariantName } from '../../core/base/typography';
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { Style, States } from '../../core/Preset';
 import type React from 'react';
 import type { CSSProperties } from 'react';
-import type { BoxLayoutProps, ComponentStateValue, StateLinkInput, ResponsiveValue } from '#core';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
-import type { DropdownPanelOptions } from '../Dropdown';
+import type { ComponentStateValue, StateLinkInput, Responsive } from '#core';
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
+import type { PanelOptions as DropdownPanelOptions } from '../Dropdown';
 import type { SelectItem } from './options';
 import type { SelectRenderValuePayload } from './useSelect';
 import type { ScrollbarOptions } from '../ScrollArea/scrollbar';
 type VariantKey = 'primary' | 'primaryFill' | 'secondary';
 type SizeKey = 'default' | 'fullWidth';
 /** Controlled query; async requests, cancellation and option filtering belong to the caller. */
-export interface SelectSearchProps {
+export interface SearchProps {
     value: string;
     onChange(value: string): void;
     placeholder?: string;
 }
-/** Пропсы Select без значения. Обёртке: `SelectBaseProps<T> & SelectValueProps<T>`, а не `extends SelectProps`. */
-export interface SelectBaseProps<T extends string = string>
-    extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange' | 'dir' | 'rel'>,
-        BoxLayoutProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
+/** Пропсы Select без значения. Обёртке: `BaseProps<T> & ValueProps<T>`, а не `extends Props`. */
+export interface BaseProps<T extends string = string>
+    extends BoxContract.Props, Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange' | 'dir' | 'rel'> {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: MotionChannels };
+        collapse?: CollapseInput;
+    };
     /** Native visual defaults; explicit props override each preset field. */
-    preset?: Preset<SelectBaseProps<T>>;
-    states?: PresetStates<SelectBaseProps<T>>;
+    preset?: Style<BaseProps<T>>;
+    states?: States<BaseProps<T>>;
     /** Motion channels for the field frame. Use panel.animate for the option list. */
-    animate?: MotionChannels;
+
     className?: string;
 
     /** Сворачивает всё поле вместе с подписью и ошибкой; не управляет списком вариантов. */
-    collapse?: CollapseOptions;
 
     /** Класс на САМ триггер (внутренний .Select — тот, что несёт фон/рамку), а не на обёртку
      *  с label/comment, куда садится className. Нужен скин-обёрткам (SharedSelect), которые
      *  красят поле осями из components/system/_axes.scss: без этого класс-ось приземлился бы
      *  на обёртку и покрасил бы заодно подпись. */
-    fieldClassName?: string;
+    field_class_name?: string;
 
     style?: CSSProperties;
 
     options: readonly SelectItem<T>[];
     /** Editable main field with shared dropdown options. Keeps typing available while async options load. */
-    search?: SelectSearchProps;
+    search?: SearchProps;
     /** Имя поля в FormData. При multiple каждое выбранное значение отправляется отдельной записью. */
     name?: string;
     /** ID формы, когда Select расположен вне её DOM-поддерева. */
@@ -61,17 +64,17 @@ export interface SelectBaseProps<T extends string = string>
     renderValue?: (payload: SelectRenderValuePayload<T>) => React.ReactNode;
 
     placeholder?: string;
-    placeholderColor?: string;
+    placeholder_color?: string;
     /** Keep the same selection behavior without the decorative dropdown chevron. */
     hideChevron?: boolean;
 
     loading?: boolean;
     label?: string;
-    labelColor?: string;
+    label_color?: string;
     comment?: string;
 
-    variant?: ResponsiveValue<VariantKey>;
-    size?: ResponsiveValue<SizeKey>;
+    variant?: Responsive<VariantKey>;
+    size?: Responsive<SizeKey>;
 
     /** Named theme typography for the actual field surface. */
     font?: TextRole | TextVariantName;
@@ -88,11 +91,11 @@ export interface SelectBaseProps<T extends string = string>
 
     /** Оформление и движение списка через общий API панели Dropdown; состоянием управляет Select. */
     panel?: Pick<DropdownPanelOptions,
-        'animate' | 'collapse' | 'offset' | 'r' | 'side' | 'minW' | 'maxW' | 'matchTriggerWidth'>;
+        'frontend' | 'offset' | 'r' | 'side' | 'min_w' | 'max_w' | 'matchTriggerWidth'>;
 
     state?: ComponentStateValue;
 
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
 
     id?: string;
     'aria-label'?: string;
@@ -103,7 +106,7 @@ export interface SelectBaseProps<T extends string = string>
  * Значение по ветке `multiple`: одиночный выбор — `T | null`, множественный — `T[]`.
  * `defaultValue` не участвует в выводе `T`: литерал `['ru']` иначе сузил бы тип опций до `'ru'`.
  */
-export type SelectValueProps<T extends string = string> =
+export type ValueProps<T extends string = string> =
     | {
           multiple?: false;
           value?: T | null;
@@ -119,7 +122,4 @@ export type SelectValueProps<T extends string = string> =
           validate?: (value: T[]) => string | undefined;
       };
 
-export type SelectProps<T extends string = string> = SelectBaseProps<T> & SelectValueProps<T>;
-
-/** Named native visual defaults authored by the consumer. */
-export type SelectPresets = PresetMap<SelectBaseProps>;
+export type Props<T extends string = string> = BaseProps<T> & ValueProps<T>;

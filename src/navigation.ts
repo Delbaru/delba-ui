@@ -1,33 +1,27 @@
 /** Pure author entry for config-owned declarations. It deliberately imports no React or CSS. */
-import { defineNavigation, navigationField } from './core/Navigation/Definition';
+import * as NavigationContract from './core/Navigation/Definition';
 import type {} from './core/Navigation/Registry.generated';
 
-export const ui = {
-    navigation: { define: defineNavigation, field: navigationField },
-};
+export namespace frontend {
+    export namespace navigation {
+        export const define = NavigationContract.defineNavigation;
+        export const field = NavigationContract.navigationField;
+        export const decode = NavigationContract.decodeNavigationSearch;
+        export const encode = NavigationContract.encodeNavigationSearch;
+        export const validate = NavigationContract.validateNavigationPatch;
 
-export {
-    defineNavigation,
-    navigationField,
-    decodeNavigationSearch,
-    encodeNavigationSearch,
-    validateNavigationPatch,
-} from './core/Navigation/Definition';
-export type {
-    NavigationTransition,
-    NavigationInstance,
-    NavigationOutcome,
-    WorkspaceNavigationOptions,
-    NavigationRoute,
-    NavigationStorage,
-} from './core/Navigation/Store';
-export type {
-    NavigationDefinition,
-    NavigationRegistration,
-    NavigationField,
-    NavigationFields,
-    NavigationRegistry,
-    NavigationId,
-    NavigationValue,
-    RegisteredNavigation,
-} from './core/Navigation/Definition';
+    }
+}
+
+export type { Registry } from './core/Navigation/Definition';
+
+export declare namespace frontend.navigation {
+    export import Definition = NavigationContract.Definition;
+    export import Registration = NavigationContract.Registration;
+    export import Field = NavigationContract.Field;
+    export import Fields = NavigationContract.Fields;
+    export import Registry = NavigationContract.Registry;
+    export import Id = NavigationContract.Id;
+    export import Value = NavigationContract.Value;
+    export import Registered = NavigationContract.Registered;
+}

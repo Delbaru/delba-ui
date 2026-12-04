@@ -1,4 +1,4 @@
-import { resolveResponsive, type ResponsiveValue } from '../../core/base/responsive';
+import { resolveResponsive, type Responsive } from '../../core/base/responsive';
 import { imageSizes, type UiScale } from '../../core/base/scale';
 import type { SizeValue } from '../../core/layout/size';
 
@@ -10,10 +10,10 @@ interface SourceDimensions {
 }
 
 interface ImageSizingInput {
-  width?: ResponsiveValue<SizeValue>;
-  height?: ResponsiveValue<SizeValue>;
-  aspectRatio?: ResponsiveValue<string>;
-  objectFit?: ResponsiveValue<ObjectFit>;
+  width?: Responsive<SizeValue>;
+  height?: Responsive<SizeValue>;
+  ratio?: Responsive<string>;
+  object_fit?: Responsive<ObjectFit>;
   source: unknown;
   scale: UiScale;
 }
@@ -75,15 +75,15 @@ function multiplyWidth(width: SizeValue, factor: number): SizeValue {
 export function imageSourceSizes({
   width,
   height,
-  aspectRatio,
-  objectFit = 'cover',
+  ratio,
+  object_fit = 'cover',
   source,
   scale,
 }: ImageSizingInput): string {
   const widths = resolveResponsive(width ?? [null, null, null]);
   const heights = resolveResponsive(height ?? [null, null, null]);
-  const aspects = resolveResponsive(aspectRatio ?? [null, null, null]);
-  const fits = resolveResponsive(objectFit);
+  const aspects = resolveResponsive(ratio ?? [null, null, null]);
+  const fits = resolveResponsive(object_fit);
   const dimensions = sourceDimensions(source);
   const sourceAspect = dimensions ? dimensions.width / dimensions.height : null;
 

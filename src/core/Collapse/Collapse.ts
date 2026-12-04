@@ -5,7 +5,7 @@ import { useCollapseState, type CollapseStateOptions } from '../../hooks/useColl
 import type { CollapseOptions, CollapseSettings } from '../../components/Collapse/CollapseWrap';
 import type { CollapseControls } from '../../hooks/useCollapseControls';
 
-export interface CollapseDoor {
+export interface Controller {
   open: boolean;
   settings: CollapseOptions;
   trigger?: { 'aria-expanded': boolean; onClick(): void };
@@ -15,12 +15,21 @@ export interface CollapseDoor {
   toggle(): void;
 }
 
+/** A controlled surface and a command controller share the same CollapseWrap
+ * executor. Controlled owners do not need a second state hook just to bind it.
+ */
+export type Input = CollapseOptions | Controller;
+
+export function resolveCollapseOptions(input?: Input): CollapseOptions | undefined {
+  return input && 'settings' in input ? input.settings : input;
+}
+
 /** Public controller delegates open ownership to the existing state hook and
  * transitions to CollapseWrap. Commands describe intent, not a second motion engine.
  */
-export type CollapseDoorOptions = CollapseStateOptions & Omit<CollapseSettings, 'onOpenChange' | 'ref'>;
+export type Options = CollapseStateOptions & Omit<CollapseSettings, 'onOpenChange' | 'ref'>;
 
-export function useCollapse(options: CollapseDoorOptions = {}): CollapseDoor & { trigger: NonNullable<CollapseDoor['trigger']>; controls: RefObject<CollapseControls | null> } {
+export function useCollapse(options: Options = {}): Controller & { trigger: NonNullable<Controller['trigger']>; controls: RefObject<CollapseControls | null> } {
   const state = useCollapseState(options);
   const ref = useRef<CollapseControls | null>(null);
   const latest = useRef(state);

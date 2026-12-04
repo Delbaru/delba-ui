@@ -2,11 +2,12 @@ import type { MouseEventHandler, ReactElement, ReactNode, RefObject } from 'reac
 import type { ComponentStateValue } from '#core';
 import type { FloatingDismissReason } from '../../hooks/useFloatingSurface';
 import type { FloatingStrategy, FloatingPlacement } from '../../hooks/useAnchoredFloating';
-import type { OpenMotionChannels } from '#core/Motion';
-import type { FlexProps } from '../Flex';
-import type { CollapseOptions, CollapseSettings } from '../Collapse/CollapseWrap';
+import type { OpenChannels as OpenMotionChannels } from '#core/Motion';
+import type { Options as SurfaceMotionOptions } from '#core/Motion';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+import type { Props as FlexProps } from '../Flex';
 
-export interface DropdownTriggerProps {
+export interface TriggerProps {
   onClick?: MouseEventHandler<HTMLElement>;
   disabled?: boolean;
   'aria-disabled'?: boolean | 'true' | 'false';
@@ -14,13 +15,16 @@ export interface DropdownTriggerProps {
   'aria-controls'?: string;
 }
 
-type DropdownSurfaceProps = Omit<FlexProps, 'as' | 'href' | 'target' | 'rel' | 'download' | 'children' | 'collapse'>;
+type DropdownSurfaceProps = Omit<FlexProps, 'as' | 'href' | 'target' | 'rel' | 'download' | 'children' | 'frontend'>;
 
-export interface DropdownPanelOptions extends DropdownSurfaceProps {
+export interface PanelOptions extends DropdownSurfaceProps {
   /** Owning surface for the portal and fixed placement bounds; defaults to modal/document context. */
   boundaryRef?: RefObject<HTMLElement | null>;
   /** Defaults to a fast open/close appearance. Explicit effects replace it; non-open effects use collapse. */
-  animate?: FlexProps['animate'];
+  frontend?: {
+    motion?: NonNullable<FlexProps['frontend']>['motion'];
+    collapse?: CollapseInput;
+  };
   /** Geometry anchor; keyboard focus and trigger semantics remain attached to trigger. */
   anchorRef?: RefObject<HTMLElement | null>;
   /** Minimum distance from viewport edges in native pixels. Default 8. */
@@ -44,16 +48,15 @@ export interface DropdownPanelOptions extends DropdownSurfaceProps {
   /** CSS-переменные оформления, которые нужно перенести из корня в портал. */
   inheritVariables?: readonly `--${string}`[];
   /** Настройки общего collapse; открытие определяется состоянием Dropdown. */
-  collapse?: Omit<CollapseSettings, 'ref' | 'onOpenChange' | 'keepMounted' | 'onFound'>;
 }
 
-export interface DropdownBackdropOptions extends Pick<FlexProps, 'bg' | 'className' | 'style'> {
+export interface BackdropOptions extends Pick<FlexProps, 'bg' | 'className' | 'style'> {
   /** Shared enter/exit effect. Defaults to a fast fade. */
-  animate?: OpenMotionChannels;
+  frontend?: { motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: OpenMotionChannels } };
 }
 
 interface DropdownBaseProps extends DropdownSurfaceProps {
-  collapse?: CollapseOptions;
+  frontend?: { motion?: NonNullable<FlexProps['frontend']>['motion']; collapse?: CollapseInput };
   /** Dismissal rules. Outside pointer dismissal remains enabled; blur and Escape default true. */
   closeOn?: { blur?: boolean; escape?: boolean };
   /** Logical focus regions belonging to an externally anchored control. */
@@ -74,18 +77,18 @@ interface DropdownBaseProps extends DropdownSurfaceProps {
   /** Содержимое панели; функция получает команду закрытия. */
   children: ReactNode | ((close: () => void) => ReactNode);
   /** Размещение, оформление и раскрытие выпадающей панели. */
-  panel?: DropdownPanelOptions;
+  panel?: PanelOptions;
   /** Optional non-focusable scrim; uses the same portal and outside-dismiss owner as the panel. */
-  backdrop?: DropdownBackdropOptions;
+  backdrop?: BackdropOptions;
   /** Состояния оформления корня и его портальной области. */
   state?: ComponentStateValue;
 }
 
-export type DropdownChangeReason = FloatingDismissReason | 'trigger' | 'content' | 'disabled';
+export type ChangeReason = FloatingDismissReason | 'trigger' | 'content' | 'disabled';
 
 type DropdownAnchor =
   | {
-      /** Clickable opener; its handler can cancel toggling. */ trigger: ReactElement<DropdownTriggerProps>;
+      /** Clickable opener; its handler can cancel toggling. */ trigger: ReactElement<TriggerProps>;
       anchorRef?: never;
       point?: never;
     }
@@ -101,14 +104,14 @@ type DropdownAnchor =
       anchorRef?: never;
     };
 
-export type DropdownProps = DropdownBaseProps &
+export type Props = DropdownBaseProps &
   DropdownAnchor &
   (
     | {
         /** Управляемое открытие: единственный владелец — вызывающий компонент. */
         open: boolean;
         /** Запрос изменить открытие; Dropdown не хранит его вторую копию. */
-        onOpenChange: (open: boolean, reason: DropdownChangeReason) => void;
+        onOpenChange: (open: boolean, reason: ChangeReason) => void;
         defaultOpen?: never;
       }
     | {
@@ -116,6 +119,6 @@ export type DropdownProps = DropdownBaseProps &
         /** Начальное открытие в неуправляемом режиме. */
         defaultOpen?: boolean;
         /** Уведомление об открытии и закрытии в неуправляемом режиме. */
-        onOpenChange?: (open: boolean, reason: DropdownChangeReason) => void;
+        onOpenChange?: (open: boolean, reason: ChangeReason) => void;
       }
   );

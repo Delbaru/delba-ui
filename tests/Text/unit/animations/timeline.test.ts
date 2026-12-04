@@ -11,11 +11,11 @@ test('simultaneous, halfway and completed starts share the appearance clock incl
   for (const progress of [0, 0.5, 1]) {
     const timeline = resolveTextTimeline(
       {
-        when: 'inView',
+        when: 'in_view',
         delay: 0.2,
         effect: {
           up: { duration: 'slow', delay: 0.1 },
-          counter: { to: 100, duration: 'normal', startAt: { effect: 'up', progress } },
+          counter: { to: 100, duration: 'normal', start_at: { effect: 'up', progress } },
         },
       },
       time,
@@ -39,7 +39,7 @@ test('dependency order is independent of object order and supports appearance af
     {
       when: 'load',
       effect: {
-        up: { duration: 0.3, startAt: { effect: 'counter', progress: 1 } },
+        up: { duration: 0.3, start_at: { effect: 'counter', progress: 1 } },
         counter: { duration: 0.4 },
       },
     },
@@ -53,20 +53,20 @@ test('invalid dependencies and conflicting appearance effects fail with actionab
   const invalid = (effect: unknown) =>
     resolveTextTimeline({ when: 'load', effect } as TextTimelineAnimate, time);
   assert.throws(
-    () => invalid({ counter: { startAt: { effect: 'up', progress: 1 } } }),
+    () => invalid({ counter: { start_at: { effect: 'up', progress: 1 } } }),
     /Unknown.*up/,
   );
   assert.throws(
     () =>
       invalid({
-        up: { startAt: { effect: 'counter', progress: 1 } },
-        counter: { startAt: { effect: 'up', progress: 1 } },
+        up: { start_at: { effect: 'counter', progress: 1 } },
+        counter: { start_at: { effect: 'up', progress: 1 } },
       }),
     /Cyclic/,
   );
   for (const progress of [-1, 1.1, NaN])
     assert.throws(
-      () => invalid({ up: {}, counter: { startAt: { effect: 'up', progress } } }),
+      () => invalid({ up: {}, counter: { start_at: { effect: 'up', progress } } }),
       /between 0 and 1/,
     );
   assert.throws(() => invalid({ up: {}, scale: {} }), /one appearance/);

@@ -22,8 +22,8 @@ export function PreparedSurfaceFixture() {
 export function PresetHeadingFixture({ color }: { color?: string }) {
     return (
         <Text
-            preset={{ variant: 'body' }}
-            fontWeight={600}
+            preset={{ font: 'body' }}
+            font_weight={600}
             rows={2}
             color={color}
         >

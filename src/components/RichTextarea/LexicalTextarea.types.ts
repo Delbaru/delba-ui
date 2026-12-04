@@ -1,21 +1,22 @@
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { box as BoxContract } from '../../core/layout/box';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+
+import type { Style, States } from '../../core/Preset';
 import type { CSSProperties } from 'react';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
-import type { BoxLayoutProps, ComponentStateValue, StateLinkInput } from '#core';
-import type { PopupOptions } from '../../core/Popup/Popup';
-import type { LexicalTextVariant } from '../RichText';
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
+import type { ComponentStateValue, StateLinkInput } from '#core';
+import type { Options as PopupOptions } from '../../core/Popup/Popup';
+import type { Variant as LexicalTextVariant } from '../RichText';
 import type {
     LexicalTextareaChangePayload,
     LexicalTextareaContent,
     LexicalTextareaVariable,
 } from './types';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
 
-export interface LexicalTextareaProps
-    extends BoxLayoutProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
-    preset?: Preset<LexicalTextareaProps>;
-    states?: PresetStates<LexicalTextareaProps>;
+export interface Props
+    extends BoxContract.Props {
+    preset?: Style<Props>;
+    states?: States<Props>;
     /** Contenteditable identifier; generated when omitted. */
     id?: string;
     /** Additional classes on the complete editor. */
@@ -23,20 +24,24 @@ export interface LexicalTextareaProps
     /** Outer composition styles. */
     style?: CSSProperties;
     /** Shared appearance, hover and idle effects on the outer surface. */
-    animate?: MotionChannels;
+
     /** Popup attached to the outer editor surface. */
-    ui?: { popup?: PopupOptions };
+    frontend?: {
+        popup?: PopupOptions;
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: MotionChannels };
+        collapse?: CollapseInput;
+    };
 
     /** Editable text color. */
     color?: string;
     /** Hint displayed while the document is empty. */
     placeholder?: string;
     /** Hint color; defaults to the field placeholder token. */
-    placeholderColor?: string;
+    placeholder_color?: string;
     /** Accessible editor label. */
     label?: string;
     /** Label text color. */
-    labelColor?: string;
+    label_color?: string;
     /** Supporting text shown when no error is present. */
     comment?: string;
     /** Rich typography preset; defaults to style-1. */
@@ -59,7 +64,7 @@ export interface LexicalTextareaProps
     /** External error, taking priority over internal validation. */
     error?: string;
     /** Сворачивать редактор целиком, включая подпись, ошибку и комментарий. */
-    collapse?: CollapseOptions;
+
     /** Additional component states; internal validation adds error. */
     state?: ComponentStateValue;
 
@@ -71,9 +76,7 @@ export interface LexicalTextareaProps
     validate?: (payload: LexicalTextareaChangePayload) => string | undefined;
 
     /** Shared interaction state of a linked composition. */
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
     /** Optional integration marker on the outer root. */
     'data-point-events'?: string;
 }
-
-export type LexicalTextareaPresets = PresetMap<LexicalTextareaProps>;

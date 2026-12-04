@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { cx } from '#core';
-import { Button, type ButtonProps } from '../Button';
-import { Dropdown, type DropdownPanelOptions } from '../Dropdown';
+import { classes as cx } from '#core';
+import { Button, type Props as ButtonProps } from '../Button';
+import { Dropdown, type PanelOptions as DropdownPanelOptions } from '../Dropdown';
 import { Flex } from '../Flex';
-import { Input, type InputProps } from '../Input';
+import { Input, type Props as InputProps } from '../Input';
 import styles from './ColorPicker.module.scss';
 
 const defaultPalette = [
@@ -24,9 +24,9 @@ const defaultLabels = {
 
 type ButtonAppearance = Pick<ButtonProps,
     'preset' | 'states' | 'className' | 'style' | 'font' | 'w' | 'h' | 'p' | 'r' |
-    'bg' | 'color' | 'borderW' | 'borderS' | 'borderC'>;
+    'bg' | 'color' | 'border_width' | 'border_style' | 'border_color'>;
 
-export interface ColorPickerProps {
+export interface Props {
     /** Controlled sRGB color in #RRGGBB notation; null selects the caller's default. */
     value: string | null;
     onChange: (value: string | null) => void;
@@ -40,7 +40,7 @@ export interface ColorPickerProps {
     button?: ButtonAppearance;
     swatch?: ButtonAppearance;
     action?: ButtonAppearance;
-    input?: Pick<InputProps, 'preset' | 'font' | 'h' | 'p' | 'r' | 'bg' | 'color' | 'borderW' | 'borderS' | 'borderC'>;
+    input?: Pick<InputProps, 'preset' | 'font' | 'h' | 'p' | 'r' | 'bg' | 'color' | 'border_width' | 'border_style' | 'border_color'>;
     panel?: DropdownPanelOptions;
     className?: string;
 }
@@ -64,7 +64,7 @@ export function ColorPicker({
     input,
     panel,
     className,
-}: ColorPickerProps) {
+}: Props) {
     const [open, setOpen] = useState(false);
     const [draft, setDraft] = useState(value ?? '');
     const words = { ...defaultLabels, ...labels };
@@ -94,9 +94,9 @@ export function ColorPicker({
                     h={32}
                     p={4}
                     r={4}
-                    borderW={1}
-                    borderS="solid"
-                    borderC="var(--line)"
+                    border_width={1}
+                    border_style="solid"
+                    border_color="var(--line)"
                     bg="var(--surface)"
                     {...button}
                     type="button"
@@ -109,9 +109,9 @@ export function ColorPicker({
                         h="100%"
                         r={4}
                         bg={selected ?? 'var(--surface)'}
-                        borderW={1}
-                        borderS="solid"
-                        borderC="var(--line)"
+                        border_width={1}
+                        border_style="solid"
+                        border_color="var(--line)"
                         aria-hidden
                     />
                 </Button>
@@ -125,15 +125,15 @@ export function ColorPicker({
                 dir: 'column',
                 gap: 12,
                 w: 256,
-                maxW: 'calc(100vw - 16 * var(--rpx))',
-                maxH: 'var(--floating-available, calc(100dvh - 16 * var(--rpx)))',
-                overflowY: 'auto',
+                max_w: 'calc(100vw - 16 * var(--rpx))',
+                max_h: 'var(--floating-available, calc(100dvh - 16 * var(--rpx)))',
+                overflow_y: 'auto',
                 p: 12,
                 r: 8,
                 bg: 'var(--surface)',
-                borderW: 1,
-                borderS: 'solid',
-                borderC: 'var(--line)',
+                border_width: 1,
+                border_style: 'solid',
+                border_color: 'var(--line)',
                 ...panel,
                 role: 'dialog',
                 'aria-label': ariaLabel,
@@ -152,12 +152,12 @@ export function ColorPicker({
                         h={28}
                         r={4}
                         p={0}
-                        borderS="solid"
+                        border_style="solid"
                         {...swatch}
                         type="button"
                         bg={color}
-                        borderW={selected === color ? 4 : 1}
-                        borderC={selected === color ? 'var(--text)' : 'var(--line)'}
+                        border_width={selected === color ? 4 : 1}
+                        border_color={selected === color ? 'var(--text)' : 'var(--line)'}
                         disabled={disabled}
                         aria-label={color}
                         aria-pressed={selected === color}
@@ -180,7 +180,7 @@ export function ColorPicker({
                 disabled={disabled}
                 value={draft}
                 error={draft && !hex ? words.invalid : undefined}
-                errorPlacement="below"
+                error_placement="below"
                 onChange={event => setDraft(event.target.value)}
                 onKeyDown={event => {
                     if (event.key !== 'Enter') return;

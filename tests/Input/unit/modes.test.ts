@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { inputModes } from '../../../src/components/Input/Input.modes';
-import { DEFAULT_PHONE_FORMAT, maxLengthOf, type PhoneFormat } from '../../../src/core/fields/phone';
+import { DEFAULT_PHONE_FORMAT, maxLengthOf, type Format as PhoneFormat } from '../../../src/core/fields/phone';
 
 const resolve = (
   type: React.HTMLInputTypeAttribute,

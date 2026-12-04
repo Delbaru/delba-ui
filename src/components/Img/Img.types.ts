@@ -1,10 +1,12 @@
+import type { box as BoxContract } from '../../core/layout/box';
+
 import type { ComponentStateValue } from '#core';
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { Style, States } from '../../core/Preset';
 import type { ImageProps } from 'next/image';
 import type React from 'react';
 import type { CSSProperties } from 'react';
-import type { BoxLayoutProps, ResponsiveValue, SizeValue, StateLinkInput } from '#core';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { Responsive, SizeValue, StateLinkInput } from '#core';
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
 import type { ImgChangeAnimate } from './swap/types';
 
 type ObjectFitKey = 'contain' | 'cover' | 'fill' | 'none' | 'scale_down';
@@ -41,7 +43,7 @@ type ImgBaseProps = Omit<
 >;
 
 /** Один источник картинки — то, что принимает `next/image`: адрес или импорт файла. */
-export type ImgSource = ImageProps['src'];
+export type Source = ImageProps['src'];
 
 /**
  * Свой кадр на каждую полосу ширины — «art direction»: `[desktop, mobile, tablet]`, порядок
@@ -49,28 +51,29 @@ export type ImgSource = ImageProps['src'];
  * `<source>` у неё нет, и она получает то, что получила бы по каскаду (планшет без своего
  * кадра — десктопный, телефон без своего — планшетный, если он есть).
  *
- * Отдельный договор источника требует desktop-кадр; layout `ResponsiveValue`
+ * Отдельный договор источника требует desktop-кадр; layout `Responsive`
  * допускает пропуск любой полосы и не описывает каскад элементов `<source>`.
  */
-export type ImgSrcTuple = [ImgSource, ImgSource | null, ImgSource | null];
+export type SrcTuple = [Source, Source | null, Source | null];
 
 type ImgRootSizeProps = {
-    rootW?: ResponsiveValue<SizeValue>;
-    rootH?: ResponsiveValue<SizeValue>;
+    root_w?: Responsive<SizeValue>;
+    root_h?: Responsive<SizeValue>;
 };
 
 type ImgChannels = MotionChannels<{ change: ImgChangeAnimate }>;
-export type ImgAnimate = Pick<ImgChannels, 'appearance' | 'change'> & {
+export type Animate = Pick<ImgChannels, 'appearance' | 'change'> & {
     hover?: Extract<ImgChannels['hover'], { effect: 'transform' }> | false;
 };
 
-export interface ImgProps
-    extends ImgBaseProps,
-        BoxLayoutProps,
-        ImgRootSizeProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
-    preset?: Preset<ImgProps>;
-    states?: PresetStates<ImgProps>;
+export interface Props
+    extends BoxContract.Props, ImgBaseProps,
+        ImgRootSizeProps {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: Animate };
+    };
+    preset?: Style<Props>;
+    states?: States<Props>;
     state?: ComponentStateValue;
     /** Explicitly override ui.config.images.optimizeApi and the private /api/ default. Only enable optimization for sources accessible without visitor cookies. */
     unoptimized?: boolean;
@@ -86,26 +89,25 @@ export interface ImgProps
 
     /**
      * Картинка. Строка или импорт — как у `next/image`. Кортеж `[desktop, mobile, tablet]` —
-     * свой кадр на полосу ширины (`ImgSrcTuple`): внутри рисуется `<picture>`, и браузер сам
+     * свой кадр на полосу ширины (`SrcTuple`): внутри рисуется `<picture>`, и браузер сам
      * меняет кадр при смене ширины окна. Размеры и `objectFit` — общие на все кадры. Если источник
      * содержит исходные `width`/`height`, `cover` учитывает их при выборе размера после обрезки.
      */
-    src: ImgSource | ImgSrcTuple;
+    src: Source | SrcTuple;
 
     /**
      * Анимация смены картинки при смене `src`: `{ change: { effect: 'veil', direction } }`.
      * Прежняя картинка держится слоем, пока новая не загрузится и не доедет; первый показ — без хода,
-     * «меньше движения» — мгновенно. Объектный API — основной договор. См. `ImgAnimate`.
+     * «меньше движения» — мгновенно. Объектный API — основной договор. См. `Animate`.
      */
-    animate?: ImgAnimate;
 
     /** How the image fits its frame; defaults to cover. */
-    objectFit?: ResponsiveValue<ObjectFitKey>;
+    object_fit?: Responsive<ObjectFitKey>;
     /** Image alignment inside its frame; defaults to center. */
-    objectPosition?: ResponsiveValue<ObjectPositionKey>;
+    object_position?: Responsive<ObjectPositionKey>;
 
     /** Frame aspect ratio on each responsive band. */
-    aspectRatio?: ResponsiveValue<string>;
+    ratio?: Responsive<string>;
 
     /** Явная подсказка ресурса. Без неё lazy contain использует native auto с responsive fallback. */
     sizes?: string;
@@ -115,8 +117,8 @@ export interface ImgProps
      * Полезно, если контейнер должен быть 100%, но хотим подсказать оптимизатору целевую ширину.
      * Число — rpx (как у `w`): в `sizes` оно уходит долей окна по базам `scale` проекта, процент — процентом окна.
      */
-    sizesWidth?: ResponsiveValue<SizeValue>;
-    sizesHeight?: ResponsiveValue<SizeValue>;
+    sizes_width?: Responsive<SizeValue>;
+    sizes_height?: Responsive<SizeValue>;
 
     /** Размеры контейнера (wrapper). Автоматический `sizes` следует за этими фактическими границами. */
     blur?: boolean;
@@ -130,7 +132,7 @@ export interface ImgProps
     onError?: React.ComponentPropsWithoutRef<'img'>['onError'];
 
     /** Connect root interaction to the shared link-state scope. */
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
     /** Optional lightbox group; ignored when href is present. */
     fancybox?: string;
 
@@ -147,11 +149,9 @@ export interface ImgProps
     /** Native download name or flag. */
     download?: boolean | string;
     /** Open the link in a new browsing context. */
-    newTab?: boolean;
+    new_tab?: boolean;
     /** Add nofollow to the link relationship. */
     nofollow?: boolean;
     /** Suppress the link referrer. */
     noreferrer?: boolean;
 }
-
-export type ImgPresets = PresetMap<ImgProps>;

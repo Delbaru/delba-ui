@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { useAnchoredFloating, type FloatingAlign, type FloatingPlacement } from './useAnchoredFloating';
 
-export interface UseTooltipOptions {
+export interface Options {
   enabled?: boolean;
   direction?: FloatingPlacement;
   align?: FloatingAlign;
@@ -16,13 +16,13 @@ export interface UseTooltipOptions {
   /** Reset hover/timer when label identity changes; preserve undismissed keyboard focus. */
   resetKey?: unknown;
 }
-export interface TooltipBubbleProps {
+export interface Props {
   portalNode: HTMLElement | null;
   style: CSSProperties;
   placement: FloatingPlacement;
   active: boolean;
 }
-export interface UseTooltipResult<A extends Element = HTMLElement, F extends HTMLElement = HTMLElement> {
+export interface Result<A extends Element = HTMLElement, F extends HTMLElement = HTMLElement> {
   anchorRef: MutableRefObject<A | null>;
   tooltipRef: MutableRefObject<F | null>;
   isActive: boolean;
@@ -35,7 +35,7 @@ export interface UseTooltipResult<A extends Element = HTMLElement, F extends HTM
     onBlur: () => void;
     onClick: () => void;
   };
-  bubbleProps: TooltipBubbleProps;
+  bubbleProps: Props;
 }
 
 /** Single tooltip interaction model; reusable by Button/Icon/Input/DTooltip. */
@@ -43,7 +43,7 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
   enabled = true, direction = 'bottom', align = 'center', gap = 8,
   viewportPadding = 8, lazyPortal = false, keepPositionWhenInactive = true,
   hoverDelayMs = 0, resetKey,
-}: UseTooltipOptions = {}): UseTooltipResult<A,F> {
+}: Options = {}): Result<A,F> {
   const anchorRef = useRef<A | null>(null);
   const tooltipRef = useRef<F | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);

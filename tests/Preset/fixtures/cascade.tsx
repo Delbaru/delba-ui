@@ -1,7 +1,7 @@
 'use client';
 
 import type { ButtonHTMLAttributes, CSSProperties } from 'react';
-import { resolvePresetProps } from '../../../src/core/Preset';
+import { resolve } from '../../../src/core/Preset';
 import { PRESET_STATES } from '../../../src/core/Preset/Preset.config';
 import { PreparedSurfaceFixture, PresetMixedFixture } from './prepared';
 import { Text } from '../../../src/components/Text/Text';
@@ -30,7 +30,7 @@ const nativeCases: readonly [string, ButtonHTMLAttributes<HTMLButtonElement>][] 
 
 const explicitCases = [
     'none', ...PRESET_STATES, 'hover focus active', 'hover error', 'hover disabled',
-    'focusVisible checked selected', 'pressed open disabled',
+    'focus_visible checked selected', 'pressed open disabled',
 ];
 
 /** Mount through the actual Next renderer in BOTH revisions. Supply the same
@@ -65,23 +65,23 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
         color: value,
         states: upper,
     };
-    const field = resolvePresetProps({
+    const field = resolve({
         ...visual,
         gap: [11, 12, 13],
         w: [161.123, 142.234, 173.345],
         color: value,
         states: { error: { bg: value }, disabled: { opacity: 0.6 } },
     }, { target: 'field' });
-    const fieldRoot = resolvePresetProps({
+    const fieldRoot = resolve({
         ...field,
         gap: [8, 4, 9],
         w: [191.123, null, 195.345],
     });
-    const childRoot = resolvePresetProps({ color: 'rgb(240,15,20)', bg: 'rgb(5,6,7)' });
-    const old = resolvePresetProps({ w: [127.234, 128.345, 129.456], opacity: 0.731, states: { open: { color: value } } });
-    const composed = resolvePresetProps({ ...old, w: [131.567, null, 132.678], state: 'open' });
-    const invalid = resolvePresetProps({ preset: { states: { hover: { opacity: 0.25 } } }, opacity: missing, state: 'hover' });
-    const wide = resolvePresetProps({ color: 'inherit', opacity: 'inherit', overflow: 'initial', cursor: 'revert-layer' });
+    const childRoot = resolve({ color: 'rgb(240,15,20)', bg: 'rgb(5,6,7)' });
+    const old = resolve({ w: [127.234, 128.345, 129.456], opacity: 0.731, states: { open: { color: value } } });
+    const composed = resolve({ ...old, w: [131.567, null, 132.678], state: 'open' });
+    const invalid = resolve({ preset: { states: { hover: { opacity: 0.25 } } }, opacity: missing, state: 'hover' });
+    const wide = resolve({ color: 'inherit', opacity: 'inherit', overflow: 'initial', cursor: 'revert-layer' });
     const localStyle = { [runtimeVariable]: 'rgb(25,50,75)', '--rpx': '1px', '--du-runtime-width': '180px', color: 'rgb(10,20,30)' } as CSSProperties;
 
     return (
@@ -91,8 +91,8 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
             </div>
             <Text
                 data-preset-probe-node="typography-partial"
-                preset={{ variant: role }}
-                fontWeight={600}
+                preset={{ font: role }}
+                font_weight={600}
                 rows={2}
                 color={value}
             >
@@ -104,7 +104,7 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
                     key={flags}
                     type="button"
                     data-preset-probe-node={'state-' + flags}
-                    {...dom(resolvePresetProps({ ...visual, state: flags === 'none' ? undefined : flags }))}
+                    {...dom(resolve({ ...visual, state: flags === 'none' ? undefined : flags }))}
                 >
                     {flags}
                 </button>
@@ -115,23 +115,23 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
                     type="button"
                     {...attrs}
                     data-preset-probe-node={'native-' + id}
-                    {...dom(resolvePresetProps({ ...visual, ...attrs }))}
+                    {...dom(resolve({ ...visual, ...attrs }))}
                 >
                     {id}
                 </button>
             ))}
-            <details open data-preset-probe-node="native-details-open" {...dom(resolvePresetProps(visual))}>
+            <details open data-preset-probe-node="native-details-open" {...dom(resolve(visual))}>
                 <summary>Open</summary>
             </details>
-            <input type="checkbox" defaultChecked data-preset-probe-node="native-checked" {...dom(resolvePresetProps(visual))} />
-            <label data-preset-probe-node="native-label-checked" {...dom(resolvePresetProps(visual))}>
+            <input type="checkbox" defaultChecked data-preset-probe-node="native-checked" {...dom(resolve(visual))} />
+            <label data-preset-probe-node="native-label-checked" {...dom(resolve(visual))}>
                 <input type="checkbox" defaultChecked />
             </label>
-            <label data-preset-probe-node="native-label-disabled" {...dom(resolvePresetProps(visual))}>
+            <label data-preset-probe-node="native-label-disabled" {...dom(resolve(visual))}>
                 <input disabled />
             </label>
             <div {...{ state: 'selected' }}>
-                <button type="button" data-preset-probe-node="native-selected-descendant" {...dom(resolvePresetProps(visual))}>
+                <button type="button" data-preset-probe-node="native-selected-descendant" {...dom(resolve(visual))}>
                     Selected ancestor
                 </button>
             </div>
@@ -143,7 +143,7 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
                     style={{ ...childRoot.style, [runtimeVariable]: 'rgb(200,100,50)' } as CSSProperties}
                 />
             </label>
-            <label data-preset-probe-node="field-native-state" {...dom(resolvePresetProps(visual, { target: 'field' }))}>
+            <label data-preset-probe-node="field-native-state" {...dom(resolve(visual, { target: 'field' }))}>
                 <input data-ui-preset-field="" data-preset-probe-node="field-native-state-child" {...{ state: 'error' }} />
             </label>
             <div data-preset-probe-node="root-composed" {...dom(composed)} />
@@ -153,7 +153,7 @@ export function PresetCascadeFixture({ runtimeVariable }: { runtimeVariable: str
             </div>
             <div
                 data-preset-probe-node="inline-override"
-                {...dom(resolvePresetProps({ ...visual, style: { paddingTop: 1 } }))}
+                {...dom(resolve({ ...visual, style: { paddingTop: 1 } }))}
             />
         </section>
     );

@@ -1,5 +1,5 @@
 import type { EventHandler as ReactEventHandler, SyntheticEvent } from 'react';
-import { composeEventHandlers } from './composeEventHandlers';
+import { compose } from './composeEventHandlers';
 
 const STATE_ATTRIBUTE = 'state';
 
@@ -201,7 +201,7 @@ export function stateLinkProps(
     lh.onMouseDown = () => { for (const l of activeLinks) applyLinkedComponentState([l.target, l.set], true); };
     lh.onMouseUp = () => { for (const l of activeLinks) applyLinkedComponentState([l.target, l.set], false); };
     // also clean active state on mouse leave (safety — mouseup may fire outside)
-    lh.onMouseLeave = composeEventHandlers(lh.onMouseLeave, () => {
+    lh.onMouseLeave = compose(lh.onMouseLeave, () => {
       for (const l of activeLinks) applyLinkedComponentState([l.target, l.set], false);
     });
   }
@@ -218,7 +218,7 @@ export function stateLinkProps(
   // --- merge link handlers with user handlers ---
   const allKeys = new Set([...Object.keys(lh), ...Object.keys(uh)]);
   for (const key of allKeys) {
-    const merged = composeEventHandlers(lh[key], uh[key]);
+    const merged = compose(lh[key], uh[key]);
     if (merged) result[key] = merged;
   }
 

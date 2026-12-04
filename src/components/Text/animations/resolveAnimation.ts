@@ -33,26 +33,26 @@ function parse(input: TextAnimate | undefined): RendererOptions | undefined {
       options: { to, start, suffix, grouped, duration, trigger: when === 'load' ? 'onLoad' : 'onView' },
     };
   }
-  if (hover && hover.effect === 'textSlide') {
-    return { key: 'textSlide', options: { duration: hover.duration, hoverColor: hover.hoverColor } };
+  if (hover && hover.effect === 'text_slide') {
+    return { key: 'text_slide', options: { duration: hover.duration, hover_color: hover.hover_color } };
   }
   if (change?.effect === 'counter') {
     const { to, start, suffix, grouped, duration } = change;
     return { key: 'counter', options: { to, start, suffix, grouped, duration, trigger: 'onChange' } };
   }
-  if (change?.effect === 'textReveal') {
+  if (change?.effect === 'text_reveal') {
     const { effect, ...options } = change;
     return { key: effect, options };
   }
-  if (change?.steps && typeof change.currentStep === 'number') {
-    const { effect, steps, currentStep, duration, clipHeight } = change;
-    return effect === 'textSlide'
-      ? { key: 'textSlide', options: { steps, currentStep, duration } }
-      : { key: 'textClip', options: { steps, currentStep, duration, clipHeight } };
+  if (change?.steps && typeof change.current_step === 'number') {
+    const { effect, steps, current_step, duration, clip_height } = change;
+    return effect === 'text_slide'
+      ? { key: 'text_slide', options: { steps, current_step, duration } }
+      : { key: 'text_clip', options: { steps, current_step, duration, clip_height } };
   }
-  if (change?.effect === 'textSlide') {
+  if (change?.effect === 'text_slide') {
     const { by, duration } = change;
-    return { key: 'textSlide', options: { mode: 'swap', duration, ...(by ? { by } : {}) } };
+    return { key: 'text_slide', options: { mode: 'swap', duration, ...(by ? { by } : {}) } };
   }
 
   return undefined;
@@ -65,9 +65,9 @@ export function resolveTextOnlyAnimation(input: TextAnimate | undefined, content
     const counter = resolveCounterContent(content, animation.options);
     return counter.hasValue ? counter.text(counter.to) : content;
   }
-  if (animation?.key === 'textSlide' || animation?.key === 'textClip') {
-    const { steps, currentStep } = animation.options;
-    if (steps && currentStep !== undefined) return steps[currentStep] ?? content;
+  if (animation?.key === 'text_slide' || animation?.key === 'text_clip') {
+    const { steps, current_step } = animation.options;
+    if (steps && current_step !== undefined) return steps[current_step] ?? content;
   }
   return content;
 }

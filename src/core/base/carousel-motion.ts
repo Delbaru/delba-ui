@@ -1,6 +1,6 @@
 import { createTransition, Transition } from './transition';
 import { prefersReducedMotion } from './motion';
-import { motionEasing, type MotionEasingPreset } from './easing';
+import { motionEasing, type Preset as MotionEasingPreset } from './easing';
 
 /** Track-only movement: the root keeps independent reveal/parallax transforms. */
 export function moveCarouselTrack(track: HTMLElement, from: number, to: number, duration: number, easing: MotionEasingPreset = motionEasing.easeOutCubic, orientation: 'horizontal' | 'vertical' = 'horizontal') {

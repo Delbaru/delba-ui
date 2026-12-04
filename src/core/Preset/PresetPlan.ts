@@ -3,7 +3,7 @@ import { resolveResponsive } from '../base/responsive';
 import { resolveUtility, UTILITIES } from '../utilities/registry';
 import type { UtilityEntry } from '../utilities/keys';
 import { presetValueKey, type CompiledAtoms } from './PresetPrograms';
-import { PRESET_BANDS, PRESET_STATES, PRESET_NATIVE_VISUAL, PRESET_PROPERTIES } from './Preset.config';
+import { PRESET_BANDS, PRESET_STATES, PRESET_NATIVE_VISUAL, PRESET_PROPERTIES, PRESET_STYLE_PROPERTIES } from './Preset.config';
 
 export type VisualProps = Record<string, unknown>;
 type Props = VisualProps;
@@ -12,33 +12,22 @@ type Declarations = Map<string, string>;
 
 const nativeVisual = new Set<string>(PRESET_NATIVE_VISUAL);
 const declarationOrder = new Map<string, number>();
-for (const name of ['variant', 'font', ...UTILITIES.map(utility => utility.name)]) {
+for (const name of ['font', ...UTILITIES.map(utility => utility.name)]) {
     if (!declarationOrder.has(name)) declarationOrder.set(name, declarationOrder.size);
 }
 const declarationNames = [...declarationOrder.keys()];
-const ordinaryProperties: Readonly<Record<string, string>> = {
-    opacity: 'opacity',
-    cursor: 'cursor',
-    overflow: 'overflow',
-    overflowX: 'overflow-x',
-    overflowY: 'overflow-y',
-    zIndex: 'z-index',
-    boxShadow: 'box-shadow',
-};
 const ordinaryProperty = (name: string): string | undefined =>
-    Object.prototype.hasOwnProperty.call(ordinaryProperties, name)
-        ? ordinaryProperties[name]
+    Object.prototype.hasOwnProperty.call(PRESET_STYLE_PROPERTIES, name)
+        ? PRESET_STYLE_PROPERTIES[name as keyof typeof PRESET_STYLE_PROPERTIES]
         : undefined;
 
 export const isObject = (value: unknown): value is Props =>
     value !== null && typeof value === 'object' && !Array.isArray(value);
-const visualUtility = (name: string) =>
-    resolveUtility(name === 'alignItems' ? 'align' : name === 'justifyContent' ? 'justify' : name);
 export const definedProps = (value: object): Props =>
     Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined));
 
 export function isPresetVisualProperty(name: string): boolean {
-    return Boolean(visualUtility(name) || ordinaryProperty(name) || nativeVisual.has(name));
+    return Boolean(resolveUtility(name) || ordinaryProperty(name) || nativeVisual.has(name));
 }
 
 export function visualProps(value: Props): Props {
@@ -52,7 +41,7 @@ export function visualProps(value: Props): Props {
 function declarations(name: string, entry: unknown, band: Band): Declarations {
     const result: Declarations = new Map();
     if (entry === undefined || entry === null) return result;
-    if (name === 'text' || name === 'variant' || name === 'font') {
+    if (name === 'font') {
         if (entry === 'inherit') {
             result.set('font', 'inherit');
             result.set('text-transform', 'inherit');
@@ -68,11 +57,9 @@ function declarations(name: string, entry: unknown, band: Band): Declarations {
         }
         return result;
     }
-    const utility = visualUtility(name);
+    const utility = resolveUtility(name);
     if (utility) {
         let value = typeof entry === 'boolean' ? String(entry) : entry;
-        if ((name === 'dir' || name === 'wrap') && typeof value === 'string')
-            value = value.replaceAll('-', '_');
         if (typeof value !== 'number' && typeof value !== 'string' && !Array.isArray(value))
             return result;
         // Formatting stays with the utility registry, including shorthand, RPX and enum values.
@@ -116,7 +103,7 @@ function declarationBands(props: Props, rawState: boolean, omitted: readonly str
         if (omitted.includes(name) || name === 'states' || name === 'preset') continue;
         const value = props[name];
         if (value === undefined) continue;
-        if (name !== 'variant' && name !== 'font' && !visualUtility(name) && !ordinaryProperty(name)) continue;
+        if (!resolveUtility(name) && !ordinaryProperty(name)) continue;
         const key = atoms ? presetValueKey(name, value) : undefined;
         const compiled = key === undefined ? undefined : atoms?.[key];
         if (compiled !== undefined) {
@@ -126,7 +113,7 @@ function declarationBands(props: Props, rawState: boolean, omitted: readonly str
             continue;
         }
         const entries = resolveResponsive(value);
-        const typography = name === 'text' || name === 'variant' || name === 'font';
+        const typography = name === 'font';
         const same = !typography && entries[0] === entries[1] && entries[0] === entries[2];
         const common = same ? declarations(name, entries[0], 'd') : undefined;
         PRESET_BANDS.forEach((band, index) => {

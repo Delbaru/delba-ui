@@ -1,22 +1,22 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { FormContext, type FormScope } from '../Form';
-import { CollectionContext, type CollectionScope } from '../Collection';
-import { DisclosureScope, type DisclosureController } from '../Disclosure';
-import { SmoothScope, type SmoothScrollApi } from '../Scroll/Smooth';
+import { FormContext, type Scope } from '../Form';
+import { CollectionContext, type Scope as CollectionScope } from '../Collection';
+import { DisclosureScope, type Controller } from '../Disclosure';
+import { SmoothScope, type Controller as SmoothScrollApi } from '../Scroll/Smooth';
 
-export interface ElementScopeProps {
+export interface Props {
     scope?: {
-        form?: FormScope;
+        form?: Scope;
         collection?: CollectionScope;
-        disclosure?: DisclosureController;
+        disclosure?: Controller;
         smooth?: SmoothScrollApi;
     };
     children: ReactNode;
 }
 
-export function ElementScope({ scope, children }: ElementScopeProps) {
+export function ElementScope({ scope, children }: Props) {
     let content = children;
     if (scope?.form) content = <FormContext form={scope.form}>{content}</FormContext>;
     if (scope?.collection) content = <CollectionContext collection={scope.collection}>{content}</CollectionContext>;

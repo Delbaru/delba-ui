@@ -1,4 +1,4 @@
-import type { ResponsiveValue } from '../base/responsive';
+import type { Responsive } from '../base/responsive';
 
 /**
  * Значение отступа: число — дизайн-пиксели (× `--rpx`, отрицательное тоже), строка — CSS как
@@ -15,4 +15,4 @@ export type SpaceShorthandValue =
 
 type SpaceEntry = SpaceValue | SpaceShorthandValue;
 
-export type ResponsiveSpaceValue = ResponsiveValue<SpaceEntry>;
+export type ResponsiveSpaceValue = Responsive<SpaceEntry>;

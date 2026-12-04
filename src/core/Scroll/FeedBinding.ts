@@ -1,15 +1,15 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useFeedScroll, type FeedScrollOptions } from './Feed';
+import { useFeedScroll, type Options as FeedScrollOptions } from './Feed';
 
 /** Structural collection port. No dependency on Backend, SDK transport, or a
  * specific application's cache. The collection still owns requests and target
  * cancellation; Scroll owns only the mounted viewport and its geometry.
  */
-export type FeedResource = Pick<FeedScrollOptions, 'scope' | 'enabled' | 'edges' | 'target' | 'onTargetCancel'>;
+export type Resource = Pick<FeedScrollOptions, 'scope' | 'enabled' | 'edges' | 'target' | 'onTargetCancel'>;
 
-export type FeedBindingOptions = {
+export type Options = {
     /** Keep a product's existing item attribute for receipts and accessibility. */
     itemAttribute?: FeedScrollOptions['itemAttribute'];
     liveEdge?: FeedScrollOptions['liveEdge'];
@@ -21,12 +21,12 @@ export type FeedBindingOptions = {
  * these same nodes. Each invocation owns independent scroll intentions.
  *
  * @example
- * const feed = ui.scroll.feed.resource.use(activity);
- * <Flex ref={feed.viewportRef} ui={{ scroll: { preset: 'feed' } }}>
+ * const feed = frontend.scroll.feed.resource.use(activity);
+ * <Flex ref={feed.viewportRef} frontend={{ scroll: { preset: 'feed' } }}>
  *   <Flex ref={feed.contentRef}>{rows}</Flex>
  * </Flex>
  */
-export function useFeedBinding(resource: FeedResource, options: FeedBindingOptions = {}) {
+export function useFeedBinding(resource: Resource, options: Options = {}) {
     const [viewportNode, viewportRef] = useState<HTMLDivElement | null>(null);
     const [contentNode, contentRef] = useState<HTMLDivElement | null>(null);
     // The low-level engine must see changed ref identity when a DOM node

@@ -1,4 +1,4 @@
-import { borderClass, fillClass, textClass } from '../src/skin/index';
+import { borderClass, fillClass, textClass } from '../src/core/theme-classes';
 
 export interface SkinAxes {
     fills: Readonly<Record<string, string>>;

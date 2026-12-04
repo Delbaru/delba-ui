@@ -1,2 +1,3 @@
 export { DurationPicker } from './DurationPicker';
-export type { DurationPickerProps } from './DurationPicker.types';
+
+export type { Props } from './DurationPicker.types';

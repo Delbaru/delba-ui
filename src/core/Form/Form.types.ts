@@ -1,10 +1,11 @@
-import type { ActionInvocationController } from '../../hooks/useActionInvocation';
-import type { FieldName, FieldEquality, DraftConflicts } from './Draft';
+import type { Binding, Controller as ActionInvocationController } from '../../hooks/useActionInvocation';
+export type { Binding } from '../../hooks/useActionInvocation';
+import type { FieldName, FieldEquality, Conflicts } from './Draft';
 
-export type FormErrors<T extends object> = Partial<Record<FieldName<T>, string>>;
+export type Errors<T extends object> = Partial<Record<FieldName<T>, string>>;
 
 /** Optional consumer-owned persistence transport; it must be scoped and notify all readers. */
-export interface DraftStorage {
+export interface Storage {
   read(): { raw: string | null; persisted: boolean; revision?: number };
   /** Optional owner-guarded compare-and-write after a confirmed message outlives its form. */
   acknowledge?(expectedRevision: number, raw: string): boolean;
@@ -12,7 +13,7 @@ export interface DraftStorage {
   subscribe(listener: () => void): () => void;
 }
 
-export type FormOptions<T extends object, R> = {
+export type Options<T extends object, R> = {
   /** Stable owner identity supplied by the consumer. Never infer a user or session. */
   scope: string;
   preset: 'default' | 'message';
@@ -22,11 +23,11 @@ export type FormOptions<T extends object, R> = {
   /** Domain-specific equivalence (e.g. normalized decimal input). */
   equal?: FieldEquality<T>;
   /** An empty persist list keeps per-key drafts in memory without storage I/O. */
-  draft?: { key: string; persist: readonly FieldName<T>[]; storage?: DraftStorage };
+  draft?: { key: string; persist: readonly FieldName<T>[]; storage?: Storage };
   disabled?: boolean;
   /** Called for actual local field edits, not refresh, restore or acknowledgement. */
   onChange?: (name: FieldName<T>, values: T) => void;
-  validate?: (values: T) => FormErrors<T>;
+  validate?: (values: T) => Errors<T>;
   /** The captured acknowledgement may settle the exact submission after a confirmed explicit retry. */
   submit: (values: T, settlement: { acknowledge(result: R): void }) => R | Promise<R>;
   /** Consumer-owned abort request; not a server rollback. */
@@ -37,10 +38,10 @@ export type FormOptions<T extends object, R> = {
   consume?: readonly FieldName<T>[];
   onSuccess?: (result: R, submitted: T, current: T) => void;
   /** Optional adaptation of a rejected command into addressed field errors. */
-  errorsFrom?: (error: unknown) => FormErrors<T>;
+  errorsFrom?: (error: unknown) => Errors<T>;
 };
 
-export interface FormScope {
+export interface Scope {
   ready: boolean;
   disabled: boolean;
   /** Optional for compatibility with custom scopes; distinguishes an undefined field from an unknown name. */
@@ -53,19 +54,15 @@ export interface FormScope {
   submit: ActionInvocationController<[]>['invoke'];
 }
 
-export type ActionOptions =
-  | { preset: 'default'; run: () => unknown; controller?: never; disabled?: boolean; identity?: string; admissionKey?: string; onSuccess?: () => void; onCancel?: () => void }
-  | { preset: 'default'; controller: ActionInvocationController<[]>; run?: never; disabled?: boolean };
-
-export interface FormController<T extends object> extends FormScope {
+export interface Controller<T extends object> extends Scope {
   values: T;
   changes: Partial<T>;
   /** Refresh conflicts preserve local values and expose the incoming server values. */
-  conflicts: DraftConflicts<T>;
+  conflicts: Conflicts<T>;
   dirty: boolean;
   valid: boolean;
   /** Complete validation state, including errors on pristine fields. */
-  errors: FormErrors<T>;
+  errors: Errors<T>;
   error: unknown;
   loading: boolean;
   persisted: boolean;
@@ -80,5 +77,5 @@ export interface FormController<T extends object> extends FormScope {
   clear(): void;
   receive(initial: T): void;
   cancel?: () => boolean;
-  action: ActionOptions;
+  action: Binding;
 }

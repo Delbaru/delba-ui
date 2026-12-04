@@ -1,4 +1,5 @@
 'use client';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 
 import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useLayoutEffect, useState, type ReactNode } from 'react';
@@ -6,14 +7,14 @@ import {
     visibilityClasses,
     buildClampStyle,
     createLayoutClasses,
-    cx,
+    classes as cx,
     normalizeComponentState,
     splitBoxLayout,
     type WithRef,
 } from '#core';
 import { useInteractiveElement } from '#core/Element';
-import type { TextProps } from './Text.types';
-import { DEFAULT_TEXT_VARIANT, TEXT_ONLY_HOSTS, TEXT_PHRASING_HOSTS } from './Text.config';
+import type { Props } from './Text.types';
+import { DEFAULT_TEXT_FONT, TEXT_ONLY_HOSTS, TEXT_PHRASING_HOSTS } from './Text.config';
 import { resolveAnimation, resolveTextOnlyAnimation } from './animations/resolveAnimation';
 import { isTextTimeline } from './animations/timeline';
 import { useTextTimeline } from './animations/useTextTimeline';
@@ -26,7 +27,7 @@ function hasTextContent(value: ReactNode) {
     return value != null && value !== '' && value !== false;
 }
 
-function useRetainedText(children: ReactNode, collapse: TextProps['collapse']) {
+function useRetainedText(children: ReactNode, collapse: ReturnType<typeof resolveCollapseOptions>) {
     const hasChildren = hasTextContent(children);
     const canCollapse = Boolean(collapse);
     const remember = canCollapse && collapse?.open !== false && hasChildren;
@@ -43,39 +44,38 @@ function useRetainedText(children: ReactNode, collapse: TextProps['collapse']) {
     return hasChildren ? children : canCollapse ? previous : null;
 }
 
-export function useText(input: WithRef<TextProps, HTMLElement>) {
+export function useText(input: WithRef<Props, HTMLElement>) {
     const {
         ref,
         as = 'div',
-        variant: _variant,
+        new_tab,
+        font: _font,
         format,
         children,
         required,
         rows,
         ellipsis,
-        animate,
-        perspective3d,
-        parallax,
-        collapse,
-        ui,
-        linkState,
-        fontSize: _fontSize,
-        fontWeight: _fontWeight,
-        lineHeight: _lineHeight,
-        fontFamily: _fontFamily,
+        frontend,
+        link_state,
+        font_size: _fontSize,
+        font_weight: _fontWeight,
+        line_height: _lineHeight,
+        font_family: _fontFamily,
         color: _color,
-        textTransform: _textTransform,
-        letterSpacing: _letterSpacing,
-        textAlign: _textAlign,
-        whiteSpace: _whiteSpace,
+        text_transform: _textTransform,
+        letter_spacing: _letterSpacing,
+        text_align: _textAlign,
+        white_space: _whiteSpace,
         state,
         className,
         style,
         ...props
     } = usePresetProps(input, {
-        defaults: { variant: DEFAULT_TEXT_VARIANT },
+        defaults: { font: DEFAULT_TEXT_FONT },
         nativeOnly: ['rows'],
     });
+    const { animate, perspective_3d, parallax } = frontend?.motion ?? {};
+    const collapse = resolveCollapseOptions(frontend?.collapse);
     const { box, rest } = splitBoxLayout(props);
     const hostTag = rest.href ? 'a' : as;
     const allowsPhrasing = TEXT_PHRASING_HOSTS.has(hostTag);
@@ -97,18 +97,18 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
     const count = clampStyle['--text-rows-d'];
     const staticClamp = count && clampStyle['--text-rows-m'] === count &&
         clampStyle['--text-rows-t'] === count ? styles['Clamp_' + count] : undefined;
-    const popup = collapse?.open === false ? undefined : ui?.popup;
+    const popup = collapse?.open === false ? undefined : frontend?.popup;
     const element = useInteractiveElement({
         as,
         ref,
         refs: [timeline.ref],
         motion: {
-            perspective3d,
+            perspective_3d,
             parallax,
             animate: allowsPhrasing ? animate : { ...animate, idle: undefined },
         },
         popup,
-        linkState,
+        linkState: link_state,
         style: {
             ...(staticClamp ? {} : clampStyle),
             ...timeline.style,
@@ -127,6 +127,7 @@ export function useText(input: WithRef<TextProps, HTMLElement>) {
         root: {
             ...timeline.attrs,
             ...rest,
+            newTab: new_tab,
             ...(textarea ? { defaultValue: rest.defaultValue ?? nativeText } : undefined),
             style,
             tabIndex:

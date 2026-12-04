@@ -6,7 +6,7 @@ import { JSDOM } from 'jsdom';
 import { SurfaceScope } from '../../../src/core/Surface';
 import { useTextareaEditing } from '../../../src/components/Textarea/useTextareaEditing';
 
-test('autoGrow batches resets, preserves caret and height while hidden, and remeasures on reveal', async () => {
+test('auto_grow batches resets, preserves caret and height while hidden, and remeasures on reveal', async () => {
     const dom = new JSDOM('<div id="root"></div>', { pretendToBeVisual: true });
     const view = dom.window;
     const globals = { React, window: view, document: view.document, IS_REACT_ACT_ENVIRONMENT: true };
@@ -35,23 +35,23 @@ test('autoGrow batches resets, preserves caret and height while hidden, and reme
             return sizes[this.id as keyof typeof sizes];
         },
     });
-    function Probe({ id, value, readOnly, autoGrow }: {
-        id: string; value: string; readOnly: boolean; autoGrow: boolean;
+    function Probe({ id, value, readOnly, auto_grow }: {
+        id: string; value: string; readOnly: boolean; auto_grow: boolean;
     }) {
         const target = useRef<HTMLTextAreaElement>(null);
         const editing = useTextareaEditing(target, {
-            autoGrow, readOnly, rows: 2,
+            auto_grow, readOnly, rows: 2,
             autoContinue: (text, caret) => ({ value: text.slice(0, caret) + '\n- ', caret: caret + 3 }),
         }, value);
         editors.set(id, editing);
         return <textarea id={id} ref={target} defaultValue={value} readOnly={readOnly} style={{ height: '17px' }} />;
     }
     const root = createRoot(view.document.getElementById('root')!);
-    const render = (visible = true, value = 'draft', autoGrow = true) => act(async () => {
+    const render = (visible = true, value = 'draft', auto_grow = true) => act(async () => {
         root.render(<StrictMode><SurfaceScope active={visible}>
             <div hidden={!visible}>
-                <Probe id="first" value={value} readOnly={false} autoGrow={autoGrow} />
-                <Probe id="second" value={value} readOnly autoGrow={autoGrow} />
+                <Probe id="first" value={value} readOnly={false} auto_grow={auto_grow} />
+                <Probe id="second" value={value} readOnly auto_grow={auto_grow} />
             </div>
         </SurfaceScope></StrictMode>);
     });
@@ -76,7 +76,7 @@ test('autoGrow batches resets, preserves caret and height while hidden, and reme
         await render(true, 'shorter');
         assert.equal(first().style.height, '80px', 'value update keeps measured height until the shared frame');
         await flush();
-        assert.equal(first().style.height, '24px', 'autoGrow also shrinks');
+        assert.equal(first().style.height, '24px', 'auto_grow also shrinks');
         assert.equal(second().style.height, '35px', 'readonly values still measure while visible');
 
         const retained = first();

@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react';
-import { normalizeObserverMargin, type ObserverMargin } from './base/observer-margin';
+import { normalizeObserverMargin, type Margin } from './base/observer-margin';
 import { motionInView } from './base/motion-config';
 
 export interface UseInViewOptions {
   threshold?: number | number[];
-  rootMargin?: ObserverMargin;
+  rootMargin?: Margin;
   root?: Element | null;
   /**
    * Что считать ДО первого отчёта наблюдателя. По умолчанию `false` — «ещё не видели»,

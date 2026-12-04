@@ -1,4 +1,4 @@
-import type { DraftStorage } from './Form.types';
+import type { Storage as DraftStorage } from './Form.types';
 import { versionDraft } from './Storage';
 
 type Subscriber = { owner: symbol; notify(): void };

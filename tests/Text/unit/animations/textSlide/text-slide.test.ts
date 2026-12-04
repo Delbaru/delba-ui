@@ -13,7 +13,7 @@ test('sequence entries with repeated labels render as distinct keyed steps', () 
     const html = renderToStaticMarkup(
       createElement(TextSlide, {
         content: 'Repeated step',
-        options: { steps: ['Repeated step', 'Repeated step'], currentStep: 0 },
+        options: { steps: ['Repeated step', 'Repeated step'], current_step: 0 },
       }),
     );
     assert.equal((html.match(/Repeated step/g) ?? []).length, 2);

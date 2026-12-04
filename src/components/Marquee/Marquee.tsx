@@ -2,13 +2,13 @@
 
 import { Children, type ReactElement } from 'react';
 import { Flex } from '../Flex';
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { MARQUEE_DEFAULTS } from './Marquee.config';
 import { useMarquee } from './Marquee.model';
-import type { MarqueeProps } from './Marquee.types';
+import type { Props } from './Marquee.types';
 import styles from './Marquee.module.scss';
 
-export type { MarqueeProps } from './Marquee.types';
+export type { Props } from './Marquee.types';
 
 /** Continuous, draggable content. Only the original copy participates in accessibility. */
 export function Marquee({
@@ -22,7 +22,7 @@ export function Marquee({
   fade = MARQUEE_DEFAULTS.fade,
   className,
   ...props
-}: MarqueeProps): ReactElement {
+}: Props): ReactElement {
   const marquee = useMarquee({ speed, reverse, paused, draggable });
   const items = Children.toArray(children);
 
@@ -32,10 +32,15 @@ export function Marquee({
         className={cx(styles.Marquee, className)}
         data-fade={fade || undefined}
         data-draggable={draggable || undefined}
-        minW={[0, 0, 0]}
+        min_w={[0, 0, 0]}
         {...props}
     >
-      <Flex ref={marquee.trackRef} gap={gap} w={['max-content', 'max-content', 'max-content']} className={styles.track}>
+      <Flex
+          ref={marquee.trackRef}
+          gap={gap}
+          w={['max-content', 'max-content', 'max-content']}
+          className={styles.track}
+      >
         {Array.from({ length: marquee.copies }, (_, i) => (
           <Flex
               key={i}

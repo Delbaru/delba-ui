@@ -1,12 +1,15 @@
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { box as BoxContract } from '../../core/layout/box';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+
+import type { Style, States } from '../../core/Preset';
 import type React from 'react';
-import type { BoxLayoutProps, ContainerProp, ResponsiveValue, StateLinkInput } from '#core';
+import type { flow, GapProps, JUSTIFY_ITEMS, ALIGN_CONTENT, AUTO_FLOW } from '../../core/layout/flow';
+import type { ContainerProp, Responsive, StateLinkInput } from '#core';
 import type { RevealScopeProps } from '../../core/reveal/reveal';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { Channels as MotionChannels, Options as MotionOptions } from '#core/Motion';
 import type { MotionTime } from '../../core/base/timing';
 import type { MotionDistance } from '../../core/base/distance';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
-import type { GridItemLayout } from './GridItem';
+import type { Layout } from './GridItem';
 
 export type Track =
     | 1
@@ -62,53 +65,36 @@ export type Track =
     | 51
     | 52;
 
-type JustifyItemsKey = 'start' | 'end' | 'center' | 'stretch';
-type AlignItemsKey = 'start' | 'end' | 'center' | 'stretch';
-
-type AlignContentKey =
-    | 'start'
-    | 'end'
-    | 'center'
-    | 'stretch'
-    | 'space_between'
-    | 'space_around'
-    | 'space_evenly';
-type AutoFlowKey = 'row' | 'column' | 'dense' | 'row_dense' | 'column_dense';
-
-export interface GridProps
-    extends React.HTMLAttributes<HTMLDivElement>,
-        BoxLayoutProps,
+export interface Props
+    extends BoxContract.Props,
+        React.HTMLAttributes<HTMLDivElement>,
+        GapProps,
         ContainerProp,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'>,
         RevealScopeProps {
     /** Native visual defaults; explicit props override each preset field. */
-    preset?: Preset<GridProps>;
-    states?: PresetStates<GridProps>;
+    preset?: Style<Props>;
+    states?: States<Props>;
+    frontend?: {
+        motion?: Omit<MotionOptions, 'animate'> & { animate?: MotionChannels<{ change: LayoutAnimate }> };
+        collapse?: CollapseInput;
+    };
     children?: React.ReactNode;
-    /** Перестроение по стабильным ключам прямых GridItem. */
-    animate?: MotionChannels<{ change: GridLayoutAnimate }>;
-    /** Сворачивает весь Grid по высоте; `open` управляется состоянием снаружи. */
-    collapse?: CollapseOptions;
 
-    columns?: ResponsiveValue<Track>;
-    rows?: ResponsiveValue<Track>;
-    gap?: ResponsiveValue<number>;
-    rowGap?: ResponsiveValue<number>;
-    columnGap?: ResponsiveValue<number>;
-
-    justifyItems?: ResponsiveValue<JustifyItemsKey>;
-    alignItems?: ResponsiveValue<AlignItemsKey>;
-    alignContent?: ResponsiveValue<AlignContentKey>;
-    autoFlow?: ResponsiveValue<AutoFlowKey>;
+    columns?: Responsive<Track>;
+    rows?: Responsive<Track>;
+    justify_items?: Responsive<keyof typeof JUSTIFY_ITEMS>;
+    align?: flow.Props['align'];
+    align_content?: Responsive<keyof typeof ALIGN_CONTENT>;
+    auto_flow?: Responsive<keyof typeof AUTO_FLOW>;
 
     areas?: string[];
-    items?: Array<GridItemLayout>;
-    renderItem?: (item: GridItemLayout, index: number) => React.ReactNode;
+    items?: Array<Layout>;
+    renderItem?: (item: Layout, index: number) => React.ReactNode;
 
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
 }
 
-export interface GridLayoutAnimate {
+export interface LayoutAnimate {
     /** Сохраняет DOM оставшихся элементов, а вход и выход запускает для изменившихся. */
     effect: 'layout';
     /** Длительность входа, выхода и перемещения. */
@@ -118,6 +104,3 @@ export interface GridLayoutAnimate {
     /** Интервал появления новых элементов. */
     stagger?: MotionTime;
 }
-
-/** Named native visual defaults authored by the consumer. */
-export type GridPresets = PresetMap<GridProps>;

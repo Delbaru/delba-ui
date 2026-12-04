@@ -2,7 +2,7 @@
 
 import type { AnimationEventHandler, CSSProperties, ReactNode } from 'react';
 
-import { composeEventHandlers } from '../core';
+import { compose as composeEventHandlers } from '../core';
 import { contentAnimationClass, type ContentAnimation, type ContentKey } from './contentMotion';
 import { motionTimeCss, type MotionTime } from '../core/base/timing';
 import { useSwapTransition } from './useSwapTransition';

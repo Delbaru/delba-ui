@@ -1,6 +1,6 @@
 export type {
-  DisclosureHeading as AccordionHeading,
-  DisclosureMultipleProps as AccordionMultipleProps,
-  DisclosureProps as AccordionProps,
-  DisclosureSingleProps as AccordionSingleProps,
+  Heading,
+  MultipleProps,
+  Props,
+  SingleProps,
 } from '#core/Disclosure';

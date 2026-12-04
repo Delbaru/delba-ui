@@ -8,7 +8,7 @@ test('layout mode server-renders visible keyed content without a presence wrappe
   const html = renderToString(
     createElement(
       Grid,
-      { animate: { change: { effect: 'layout' } } },
+      { frontend: { motion: { animate: { change: { effect: 'layout' } } } } },
       createElement(GridItem, { key: 'product-id' }, 'Published product'),
     ),
   );

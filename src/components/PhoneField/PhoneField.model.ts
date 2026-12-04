@@ -7,10 +7,10 @@ import { scheduleCaretRestore } from '../../core/base/restore-caret';
 import { getPhoneCountries, isAllowedPhoneCountry } from './countries';
 import { phoneNumbers } from './phone-number';
 import { phoneFieldDefaults } from './PhoneField.config';
-import type { PhoneFieldProps } from './PhoneField.types';
+import type { Props } from './PhoneField.types';
 
 /** Country selection and international formatting share one controlled model value. */
-export function usePhoneField(props: WithRef<PhoneFieldProps, HTMLInputElement>) {
+export function usePhoneField(props: WithRef<Props, HTMLInputElement>) {
   const {
     country,
     value,

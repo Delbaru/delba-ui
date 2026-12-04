@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
-import { ui as author } from '../../../src/navigation';
+import { frontend as author } from '../../../src/navigation';
 import { navigation } from '../../../src/core/Navigation/Workspace';
-import type { NavigationController } from '../../../src/core/Navigation/Scope';
+import type { Controller } from '../../../src/core/Navigation/Scope';
 
 export interface BroadcastNavigation {
     broadcastId: string | null;
@@ -10,7 +10,7 @@ export interface BroadcastNavigation {
 }
 
 declare module '../../../src/core/Navigation/Definition' {
-    interface NavigationRegistry {
+    interface Registry {
         'navigation.fixture.broadcasts': BroadcastNavigation;
     }
 }
@@ -24,7 +24,7 @@ export const broadcastNavigation = author.navigation.define<BroadcastNavigation>
 
 function BroadcastSelection({ label, onRead }: {
     label: string;
-    onRead?: (label: string, value: NavigationController<BroadcastNavigation>) => void;
+    onRead?: (label: string, value: Controller<BroadcastNavigation>) => void;
 }) {
     const state = navigation('navigation.fixture.broadcasts').use();
     onRead?.(label, state);
@@ -42,7 +42,7 @@ function BroadcastSelection({ label, onRead }: {
 export function BroadcastsFixture({ portal, guard, onRead }: {
     portal?: Element;
     guard?: () => boolean | Promise<boolean>;
-    onRead?: (label: string, value: NavigationController<BroadcastNavigation>) => void;
+    onRead?: (label: string, value: Controller<BroadcastNavigation>) => void;
 }) {
     return (
         <>

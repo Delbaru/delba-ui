@@ -26,7 +26,7 @@ test('resolveReveal: ключ — умолчания, опции — в мс', (
   assert.deepEqual(resolveReveal({ effect: 'up' }), {
     key: 'up', stagger: 0, delay: 0, duration: null, distance: null, once: true, threshold: motionInView.threshold, rootMargin: motionInView.rootMargin, fade: true, start: 'view',
   });
-  assert.deepEqual(resolveReveal({ effect: 'fade', stagger: 0.08, delay: 0.1, duration: 0.6, distance: -48, once: false, threshold: 2, rootMargin: '0px 0px -10% 0px' }), {
+  assert.deepEqual(resolveReveal({ effect: 'fade', stagger: 0.08, delay: 0.1, duration: 0.6, distance: -48, once: false, threshold: 2, root_margin: '0px 0px -10% 0px' }), {
     key: 'fade', stagger: 80, delay: 100, duration: 600, distance: 48, once: false, threshold: 1, rootMargin: '0px 0px -10% 0px', fade: true, start: 'view',
   });
   const load = resolveReveal({ effect: 'up', fade: false, start: 'load' });
@@ -38,11 +38,11 @@ test('resolveReveal: ключ — умолчания, опции — в мс', (
 });
 
 test('horizontal expansion is an appearance effect and keeps an observable starting extent', () => {
-  const reveal = resolveReveal({ effect: 'expandX', fade: false });
-  assert.equal(reveal?.key, 'expandX');
-  assert.deepEqual(revealAttrs(reveal), { 'data-reveal': 'expandX' });
+  const reveal = resolveReveal({ effect: 'expand_x', fade: false });
+  assert.equal(reveal?.key, 'expand_x');
+  assert.deepEqual(revealAttrs(reveal), { 'data-reveal': 'expand_x' });
   const css = compile(path.join(import.meta.dirname, '../../../../src/core/reveal/Reveal.module.scss')).css;
-  assert.match(css, /data-reveal=expandX/);
+  assert.match(css, /data-reveal=expand_x/);
   assert.match(css, /--reveal-s: 0\.001 1/);
   assert.match(css, /transform-origin: left center/);
 });
@@ -59,7 +59,7 @@ test('resolveReveal: object API normalizes effect and preserves option semantics
 });
 
 test('appearance intent selects its trigger without a parallel reveal door', () => {
-  const animate = { when: 'inView', effect: 'up', delay: 0.16, stagger: 0.08 } satisfies InViewAnimate;
+  const animate = { when: 'in_view', effect: 'up', delay: 0.16, stagger: 0.08 } satisfies InViewAnimate;
   assert.equal(isInViewAnimate(animate), true);
   assert.equal(isAppearanceAnimate(animate), true);
   assert.equal(isOpenAnimate({ when: 'open', effect: 'down' }), true);
@@ -71,7 +71,7 @@ test('appearance intent selects its trigger without a parallel reveal door', () 
   assert.equal(resolveAppearanceAnimate('fadeIn'), undefined);
   assert.equal(resolveReveal(resolveAppearanceAnimate({ when: 'load', effect: 'fade' } satisfies AppearanceAnimate))?.start, 'load');
   // The event is authoritative even for untyped JavaScript passing an extra start.
-  assert.equal(resolveReveal(resolveAppearanceAnimate({ when: 'inView', effect: 'fade', start: 'load' }))?.start, 'view');
+  assert.equal(resolveReveal(resolveAppearanceAnimate({ when: 'in_view', effect: 'fade', start: 'load' }))?.start, 'view');
 });
 
 test('resolveReveal: нет пропа, чужой ключ, мусор в числах', () => {
@@ -156,7 +156,7 @@ test('ключ наблюдателя и подпись опций', () => {
   assert.ok(a && b);
   assert.equal(revealSignature(a), revealSignature(b));
   assert.equal(revealObserverKey(a), revealObserverKey(resolveReveal({ effect: 'fade' }) ?? a));
-  assert.notEqual(revealObserverKey(a), revealObserverKey(resolveReveal({ effect: 'up', rootMargin: '-10%' }) ?? a));
+  assert.notEqual(revealObserverKey(a), revealObserverKey(resolveReveal({ effect: 'up', root_margin: '-10%' }) ?? a));
   assert.notEqual(revealSignature(a), revealSignature(resolveReveal({ effect: 'up', stagger: 0.08, start: 'load' })));
   assert.equal(revealSignature(null), '');
 });

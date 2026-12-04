@@ -111,10 +111,7 @@ test('required search marks the native combobox while optional search stays opti
 
 test('motion on the Select frame does not alter repeated values from grouped options', () => {
   const options = [{ label: 'Group', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }];
-  const render = (disabled: boolean) => renderToStaticMarkup(createElement(Select<string>, {
-    options, multiple: true, value: ['a', 'b'], name: 'tags', form: 'editor', disabled,
-    animate: { hover: { effect: 'rise' } },
-  }));
+  const render = (disabled: boolean) => renderToStaticMarkup(createElement(Select<string>, { options, multiple: true, value: ['a', 'b'], name: 'tags', form: 'editor', disabled, frontend: { motion: { animate: { hover: { effect: 'rise' } } },  } }));
   const html = render(false);
   assert.match(html, /^<div[^>]*data-ui-hover="rise"/);
   const values = (markup: string) => (markup.match(/<input[^>]*>/g) ?? [])

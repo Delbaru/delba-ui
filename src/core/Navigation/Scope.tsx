@@ -1,18 +1,18 @@
 'use client';
 
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { createNavigationInstance, type NavigationInstance, type WorkspaceNavigationOptions } from './Store';
-import type { NavigationValue } from './Definition';
+import { createNavigationInstance, type Instance, type HostOptions } from './Store';
+import type { Value } from './Definition';
 
 interface ScopeNode {
     readonly id: string;
-    readonly instance: NavigationInstance<object>;
+    readonly instance: Instance<object>;
     readonly parent: ScopeNode | null;
 }
 
 const NavigationContext = createContext<ScopeNode | null>(null);
 
-export interface NavigationScopeProps<State extends object> extends WorkspaceNavigationOptions<State> {
+export interface Props<State extends object> extends HostOptions<State> {
     readonly children?: ReactNode;
     /** Reconcile a deferred target or revoked access when product-owned directory data changes. */
     readonly revision?: unknown;
@@ -21,7 +21,7 @@ export interface NavigationScopeProps<State extends object> extends WorkspaceNav
 /** One real host owns one instance. The provider adds no DOM and React portals retain its scope.
  * Session/window changes synchronously expose a new initial snapshot, invalidating old commands.
  */
-export function NavigationScope<State extends object>(props: NavigationScopeProps<State>) {
+export function NavigationScope<State extends object>(props: Props<State>) {
     const parent = useContext(NavigationContext);
     const instance = useMemo(
         () => createNavigationInstance(props),
@@ -29,11 +29,11 @@ export function NavigationScope<State extends object>(props: NavigationScopeProp
     );
     const node = useMemo<ScopeNode>(() => ({
         id: props.definition.id,
-        instance: instance as unknown as NavigationInstance<object>,
+        instance: instance as unknown as Instance<object>,
         parent,
     }), [instance, parent, props.definition.id]);
     const synchronized = useRef<{
-        instance: NavigationInstance<State>;
+        instance: Instance<State>;
         search: string | undefined;
         routeRevision: number | undefined;
         revision: unknown;
@@ -94,20 +94,20 @@ export function NavigationScope<State extends object>(props: NavigationScopeProp
 }
 
 /** Nearest matching workspace, not the first instance in a process-global registry. */
-export function useNavigationInstance<State extends object>(id: string): NavigationInstance<State> {
+export function useNavigationInstance<State extends object>(id: string): Instance<State> {
     let node = useContext(NavigationContext);
     while (node && node.id !== id) node = node.parent;
     if (!node) throw new Error(`Navigation scope is missing for "${id}". Mount its workspace host first.`);
-    return node.instance as unknown as NavigationInstance<State>;
+    return node.instance as unknown as Instance<State>;
 }
 
-export type NavigationController<State extends object> = Readonly<State> & {
-    readonly set: NavigationInstance<State>['set'];
+export type Controller<State extends object> = Readonly<State> & {
+    readonly set: Instance<State>['set'];
     /** Explicit address for commands crossing the component scope boundary. */
-    readonly instance: NavigationInstance<State>;
+    readonly instance: Instance<State>;
 };
 
-export function useWorkspaceNavigation<State extends object>(id: string): NavigationController<State> {
+export function useWorkspaceNavigation<State extends object>(id: string): Controller<State> {
     const instance = useNavigationInstance<State>(id);
     const state = useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getServerSnapshot);
     return useMemo(() => ({ ...state, set: instance.set, instance }), [instance, state]);
@@ -116,7 +116,7 @@ export function useWorkspaceNavigation<State extends object>(id: string): Naviga
 /** A leaf reads only its scalar projection; commands still belong to the same
  * nearest navigation instance. No duplicate state or subscription to the full
  * controller is necessary. A scalar snapshot is stable across unrelated commits. */
-export function useWorkspaceNavigationSelection<State extends object, Selected extends NavigationValue | undefined>(
+export function useWorkspaceNavigationSelection<State extends object, Selected extends Value | undefined>(
     id: string, select: (state: Readonly<State>) => Selected,
 ) {
     const instance = useNavigationInstance<State>(id);

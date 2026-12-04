@@ -10,7 +10,7 @@ export type ClassValue = string | undefined | null | false;
  * Пример:
  * `cx(styles.Button, isActive && styles.active, className)`
  */
-export const cx = (...classes: ClassValue[]) => classes.filter(Boolean).join(' ');
+export const classes = (...classes: ClassValue[]) => classes.filter(Boolean).join(' ');
 
 /**
  * Достаёт класс из CSS Modules по ключу.

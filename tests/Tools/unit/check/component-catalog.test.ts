@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +17,7 @@ test('component inventory includes subpath-only exports and DOM-free public prov
   for (const name of ['ModalProvider', 'CarouselProgress', 'CarouselTimer', 'ScrollbarActivity']) {
     assert.ok(components.some((item: { name: string }) => item.name === name), name);
   }
-  assert.ok(!components.some((item: { name: string }) => item.name === 'InputProps' || item.name === 'Transition'));
+  assert.ok(!components.some((item: { name: string }) => item.name === 'Props' || item.name === 'Transition'));
 });
 
 test('catalog diagnostics identify missing public component rows', () => {
@@ -30,8 +30,8 @@ test('catalog diagnostics identify missing public component rows', () => {
   try {
     write('package.json', JSON.stringify({ exports: { '.': './src/index.ts', './special': './src/special/index.ts' } }));
     write('tsconfig.json', JSON.stringify({ compilerOptions: { moduleResolution: 'Bundler', module: 'ESNext', jsx: 'preserve' }, include: ['src'] }));
-    write('src/index.ts', `export { Panel } from './Panel'; export type { PanelProps } from './Panel'; export { Utility } from './utility';`);
-    write('src/Panel.tsx', `export interface PanelProps { title: string }; export function Panel() { return <div />; }`);
+    write('src/index.ts', `export { Panel } from './Panel'; export type { Props } from './Panel'; export { Utility } from './utility';`);
+    write('src/Panel.tsx', `export interface Props { title: string }; export function Panel() { return <div />; }`);
     write('src/utility.ts', 'export function Utility() { return 2; }');
     write('src/special/index.ts', `export { Panel } from '../Panel'; export { Special } from './Special';`);
     write('src/special/Special.tsx', 'export function Special() { return null; }');

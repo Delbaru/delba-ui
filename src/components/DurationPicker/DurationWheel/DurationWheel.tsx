@@ -9,8 +9,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { clamp, cx } from '#core';
-import { beginPointerGesture, type PointerGestureSession } from '../../../core/base/pointer-gesture';
+import { clamp, classes as cx } from '#core';
+import { beginGesture as beginPointerGesture, type Session as PointerGestureSession } from '../../../core/base/pointer-gesture';
 import { readMotionTimeMs } from '../../../core/base/timing';
 import { Flex } from '../../Flex';
 import { Text } from '../../Text';
@@ -174,8 +174,8 @@ export function DurationWheel({ value, max, label, disabled, onChange }: WheelPr
           state={isSelected ? 'selected' : undefined}
       >
         <Text
-            variant="caption"
-            fontWeight={isSelected ? [600, 600, 600] : undefined}
+            font="caption"
+            font_weight={isSelected ? [600, 600, 600] : undefined}
             color={isSelected ? 'var(--text)' : 'var(--text-muted)'}
         >
           {nextValue < 0 || nextValue > max ? '\u00a0' : String(nextValue).padStart(2, '0')}

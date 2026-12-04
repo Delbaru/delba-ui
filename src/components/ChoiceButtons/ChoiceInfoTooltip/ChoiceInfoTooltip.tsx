@@ -1,9 +1,9 @@
 'use client';
 
 import { Flex } from '../../Flex';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import { Text } from '../../Text';
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { resolveSvgAssetSource } from '../../../core/base/svg-asset';
 import UpIcon from '../assets/up.svg';
 import styles from './ChoiceInfoTooltip.module.scss';
@@ -26,12 +26,17 @@ export function ChoiceInfoTooltip({
                 p={[16, null, null]}
                 r={[16, null, null]}
                 bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
-                maxW={[400, null, null]}
-                minW={[264, null, null]}
-                border={['calc(1 * var(--rpx)) solid var(--line)', null, null]}
+                max_w={[400, null, null]}
+                min_w={[264, null, null]}
+                border_width={1}
+                border_style="solid"
+                border_color="var(--line)"
                 className={styles.card}
             >
-                <Text as="span" variant={['caption', null, null]}>{description}</Text>
+                <Text
+                    as="span"
+                    font={['caption', null, null]}
+                >{description}</Text>
             </Flex>
             <Icon
                 src={tooltipArrowIconSrc}

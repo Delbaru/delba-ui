@@ -66,15 +66,15 @@ test('interactive colors are complete; additional roles and inherited color rema
 
 test('typography uses exact per-field triples; null does not leak desktop into mobile', () => {
     const config = fixture();
-    config.typography.body.fontSize = [13, null, 19];
-    config.typography.body.letterSpacing = [0.2, 0, -0.1];
+    config.typography.body.font_size = [13, null, 19];
+    config.typography.body.letter_spacing = [0.2, 0, -0.1];
     validateFrontend(config);
     const result = renderFrontendTheme(config);
     const mobile = result.css.split('@media (max-width: 767px)')[2]?.split('@media')[0];
     assert.match(result.css, /--type-body-font-size: calc\(13 \* var\(--rpx\)\)/);
     assert.match(result.css, /--type-body-font-size: calc\(19 \* var\(--rpx\)\)/);
     assert.ok(mobile && !mobile.includes('--type-body-font-size:'));
-    config.typography.body.fontSize = [13, 19];
+    config.typography.body.font_size = [13, 19];
     assert.throws(() => validateFrontend(config), /exactly/);
     assert.match(result.typographyScss, /@mixin typography-device/);
     assert.match(result.typographyScss, /@mixin breakpoint/);
@@ -90,7 +90,7 @@ test('typography uses exact per-field triples; null does not leak desktop into m
 test('font stacks and custom role token names never collide', () => {
     const config = fixture();
     config.fonts.body = { family: 'Example', fallback: 'serif', faces: [] };
-    config.typography.body.fontFamily = ['body', 'body', 'body'];
+    config.typography.body.font_family = ['body', 'body', 'body'];
     config.typography.subHeading = structuredClone(config.typography.body);
     config.typography['card-title'] = structuredClone(config.typography.title);
     validateFrontend(config);
@@ -106,7 +106,7 @@ test('geometry has no upper ceiling; four-RPX rule excludes type and border micr
     const config = fixture();
     config.geometry.dimensions.canvas = 4444;
     config.geometry.lines.hair = [0.5, 'var(--line)'];
-    config.typography.body.fontSize = [13, 13, 13];
+    config.typography.body.font_size = [13, 13, 13];
     config.scrollbar.width = 3;
     validateFrontend(config);
     assert.match(renderFrontendTheme(config).css, /--size-canvas: calc\(4444 \* var\(--rpx\)\)/);

@@ -2,23 +2,30 @@ export {
     motionEasing,
     cubicBezier,
     type Easing,
-    type MotionEasingName,
-    type MotionEasingPreset,
-    type MotionEasingRole,
+    type Name,
+    type Preset,
+    type Role,
 } from './core/base/easing';
 export {
-    type MotionDefaultOverrides,
-    type MotionDefaults,
-    type CarouselBehaviorDefaults,
+    type Overrides,
+    type Defaults,
+    type CarouselDefaults,
 } from './core/base/motion-defaults';
 export { motionDefaults, motionCarousel } from './core/base/motion-config';
 export type {
-    ObserverMargin,
-    ObserverMargins,
-    ObserverMarginValue,
+    Margin,
+    Margins,
+    MarginValue,
 } from './core/base/observer-margin';
 import { motionEasing } from './core/base/easing';
-export type { PageTransitionAnimate } from './components/PageTransition/PageTransition.types';
+export type {
+    Options,
+    Animate,
+    Channels,
+    OpenChannels,
+    Input,
+    State,
+} from './core/Motion';
 
 /** Кривые скролла: публичный словарь с автодополнением, без React и стилей. */
 export const scrollEasing = {

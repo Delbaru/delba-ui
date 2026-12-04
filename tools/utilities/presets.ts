@@ -1,10 +1,11 @@
-﻿import { createHash } from 'node:crypto';
+import { TYPOGRAPHY_PROPERTIES } from '../../src/core/layout/typography';
+import { resolveUtility } from '../../src/core/utilities/registry';
+import { createHash } from 'node:crypto';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_FIELD_PROPERTIES, PRESET_STATES, PRESET_TIERS } from '../../src/core/Preset/Preset.config';
 import { definedProps, isObject, visualProps, presetSlots, presetTierSlots, type PresetSlot } from '../../src/core/Preset/PresetPlan';
 import { presetSlotKey, presetValueKey, presetBundleKey, presetFallbackMarkers, ownsPresetMarker, selectPresetPrograms, compiledPresetClass, presetProgramBlockLane, type CompiledBundle, type CompiledBundles, type CompiledProgram, type CompiledAtoms, type CompiledSurface } from '../../src/core/Preset/PresetPrograms';
 import type { PresetCandidate } from './extract';
 import { TYPOGRAPHY_FIELDS } from '../../src/core/base/typography';
-import { resolveUtility } from '../../src/core/utilities/registry';
 import { emitPresetStyles, emitPresetStylesProof, presetMedia } from './preset-css';
 import type { ResponsiveDefinition } from '../../src/core/base/responsive-definition';
 
@@ -45,10 +46,7 @@ export function createPresetCompiler() {
     const broadcastOwners = new Set<string>();
     const typographyOverrides = new Set<string>();
     const typographyVectors: PresetSlot[][] = [];
-    const metricProperties: Readonly<Record<string, string>> = {
-        fontSize: 'font-size', fontWeight: 'font-weight', lineHeight: 'line-height',
-        fontFamily: 'font-family', textTransform: 'text-transform', letterSpacing: 'letter-spacing',
-    };
+    const metricProperties: Readonly<Record<string, string>> = TYPOGRAPHY_PROPERTIES;
     const rememberTypographyOverrides = (props: Record<string, unknown>) => {
         for (const name of Object.keys(props)) {
             const property = metricProperties[name];
@@ -68,11 +66,11 @@ export function createPresetCompiler() {
             };
             probe(value);
             if (!properties.size) {
-                const utility = resolveUtility(name === 'alignItems' ? 'align' : name === 'justifyContent' ? 'justify' : name);
+                const utility = resolveUtility(name);
                 for (const entry of utility?.domain ?? []) probe(entry);
                 probe(0);
                 probe('var(--ui-demand)');
-                if (name === 'variant' || name === 'font' || name === 'text')
+                if (name === 'font')
                     for (const role of Object.keys(TYPOGRAPHY_FIELDS)) probe(role);
             }
             for (const property of properties) broadcast.add(tier + '\u001f' + property);
@@ -220,7 +218,7 @@ export function createPresetCompiler() {
     const render = (responsive: ResponsiveDefinition) => {
         const media = presetMedia(responsive);
         // A finite theme role can supply exact residuals independently of
-        // its whole-tier program: fontWeight must not force five known
+        // its whole-tier program: font_weight must not force five known
         // neighbouring fields into inline style.
         // Generate only O(roles × observed metric properties) complements.
         // Single-property vectors remain available for arbitrary combinations.
@@ -347,9 +345,9 @@ export function createPresetCompiler() {
         const samples = new Map<string, unknown>();
         const sample = (name: string): unknown => {
             if (samples.has(name)) return samples.get(name);
-            const utility = resolveUtility(name === 'alignItems' ? 'align' : name === 'justifyContent' ? 'justify' : name);
+            const utility = resolveUtility(name);
             const probes = ['var(--du-shape-probe)', 173.271829, ...(utility?.domain ?? []),
-                ...((name === 'variant' || name === 'font' || name === 'text') ? Object.keys(TYPOGRAPHY_FIELDS) : [])];
+                ...((name === 'font') ? Object.keys(TYPOGRAPHY_FIELDS) : [])];
             for (const value of probes) {
                 try {
                     if (presetTierSlots('explicit', { [name]: value }).length) {
@@ -582,10 +580,9 @@ export function createPresetCompiler() {
         // Keep the historical whole-role emission for mixed broadcast and
         // band-specific fields (including its behaviour in fractional gaps).
         // Exact per-property vectors and residuals cover partial admission.
-        for (const name of ['variant', 'font', 'text'])
-            collect({ tiers: ['base', 'explicit'], props: { [name]: role }, complete: true });
+        collect({ tiers: ['base', 'explicit'], props: { font: role }, complete: true });
         for (const tier of ['base', 'explicit']) {
-            const slots = presetTierSlots(tier, { variant: role });
+            const slots = presetTierSlots(tier, { font: role });
             const members = new Map<string, PresetSlot[]>();
             for (const slot of slots) {
                 const values = members.get(slot.property) ?? [];

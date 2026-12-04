@@ -1,4 +1,5 @@
 'use client';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 
 import {
   createContext,
@@ -17,7 +18,7 @@ import {
   type MouseEvent,
 } from 'react';
 import {
-  composeEventHandlers,
+  compose as composeEventHandlers,
   preserveFocus as keepFocus,
   stateProps,
   useMergedRefs,
@@ -32,7 +33,7 @@ import { dropdownKeyboard } from './Dropdown.keyboard';
 import { dropdownLayout } from './Dropdown.layout';
 import { composeDropdownTriggerClick } from './trigger';
 import { useInteractionActivity } from '../../core/InteractionScope';
-import type { DropdownProps, DropdownChangeReason } from './Dropdown.types';
+import type { Props, ChangeReason as DropdownChangeReason } from './Dropdown.types';
 import { DROPDOWN_DEFAULTS } from './Dropdown.config';
 import { useSurfaceActive } from '../../core/Surface';
 import { useSurfaceAdmission } from '../../core/Surface/Admission';
@@ -44,32 +45,33 @@ const focusVisible = (target: HTMLElement | null | undefined) => {
 export const DropdownAncestors = createContext<readonly string[]>([]);
 
 export function useDropdown({
-  ref,
-  trigger,
-  anchorRef: externalAnchorRef,
-  point,
-  initialFocus,
-  focusRegions = [],
-  closeOn,
-  keyboard = 'menu',
-  preserveFocus = false,
-  returnFocus,
-  surfaceRef: externalSurfaceRef,
-  children,
-  panel = {},
-  backdrop,
-  open: controlledOpen,
-  defaultOpen = false,
-  onOpenChange,
-  className,
-  style,
-  collapse,
-  state,
-  onKeyDown,
-  onBlur,
-  blockOutsideClick = false,
-  ...rootProps
-}: WithRef<DropdownProps, HTMLDivElement>) {
+        frontend,
+        ref,
+        trigger,
+        anchorRef: externalAnchorRef,
+        point,
+        initialFocus,
+        focusRegions = [],
+        closeOn,
+        keyboard = 'menu',
+        preserveFocus = false,
+        returnFocus,
+        surfaceRef: externalSurfaceRef,
+        children,
+        panel = {},
+        backdrop,
+        open: controlledOpen,
+        defaultOpen = false,
+        onOpenChange,
+        className,
+        style,
+        state,
+        onKeyDown,
+        onBlur,
+        blockOutsideClick = false,
+        ...rootProps
+    }: WithRef<Props, HTMLDivElement>) {
+    const collapse = resolveCollapseOptions(frontend?.collapse);
   const admission = useSurfaceAdmission();
   const external = !trigger;
   const {
@@ -79,8 +81,7 @@ export function useDropdown({
     matchTriggerWidth = false,
     keepMounted = true,
     inheritVariables = NO_VARIABLES,
-    collapse: panelCollapse,
-    animate: panelAnimate = DROPDOWN_DEFAULTS.panel,
+    frontend: panelFrontend,
     anchorRef: geometryAnchorRef,
     viewportPadding = DROPDOWN_DEFAULTS.viewportPadding,
     strategy = 'document',
@@ -88,6 +89,8 @@ export function useDropdown({
     boundaryRef,
     ...panelProps
   } = panel;
+  const panelCollapse = resolveCollapseOptions(panelFrontend?.collapse);
+  const panelAnimate = panelFrontend?.motion?.animate ?? DROPDOWN_DEFAULTS.panel;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const requestedOpen = controlledOpen ?? internalOpen;
   const rootCollapse = useCollapseState(collapse ?? { open: true });
@@ -370,9 +373,16 @@ export function useDropdown({
       props: {
         ...rootProps,
         ref: setRootRef,
-        collapse: collapse
-          ? { ...collapseSettings, open: rootCollapse.open, onOpenChange: rootCollapse.changeOpen }
-          : undefined,
+        frontend: {
+            ...frontend,
+            collapse: collapse
+                ? {
+                    ...collapseSettings,
+                    open: rootCollapse.open,
+                    onOpenChange: rootCollapse.changeOpen,
+                }
+                : undefined,
+        },
         style,
         ...stateProps(state),
         onKeyDown: composeEventHandlers(onKeyDown, handleKeyDown, { cancelable: true }),
@@ -396,8 +406,8 @@ export function useDropdown({
       props: {
         ...(external ? rootProps : {}),
         ...(external ? stateProps(state) : {}),
-        ...(panelProps.minW !== undefined ? { minW: panelProps.minW } : {}),
-        ...(panelProps.maxW !== undefined ? { maxW: panelProps.maxW } : {}),
+        ...(panelProps.min_w !== undefined ? { min_w: panelProps.min_w } : {}),
+        ...(panelProps.max_w !== undefined ? { max_w: panelProps.max_w } : {}),
         ref: setPanelRef,
         id,
         tabIndex: rootProps.tabIndex ?? (initialFocus ? -1 : undefined),
@@ -436,6 +446,7 @@ export function useDropdown({
         ...panelCollapse,
         open,
         fade: panelCollapse?.fade ?? true,
+        overflowVisibleWhenOpen: panelCollapse?.overflowVisibleWhenOpen,
         keepMounted,
         onTransition: (
           transition: Parameters<NonNullable<CollapseSettings['onTransition']>>[0],
@@ -462,8 +473,15 @@ export function useDropdown({
             preserveFocus ? keepFocus : undefined,
           ),
         ),
-        animate: panelAnimate,
-        ui: openAnimate ? { ...panelProps.ui, motion: { open } } : panelProps.ui,
+        frontend: {
+            ...panelFrontend,
+            collapse: undefined,
+            motion: {
+                ...panelFrontend?.motion,
+                animate: panelAnimate,
+                ...(openAnimate ? { open } : {}),
+            },
+        },
         hidden: openAnimate ? !presence.present : panelProps.hidden,
       },
     },

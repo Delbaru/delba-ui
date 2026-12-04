@@ -13,7 +13,7 @@ for (const search of [undefined, { value: '', onChange() {} }]) {
             const field = useSelectField({
                 options: [{ value: 'a', label: 'A' }],
                 search,
-                panel: { minW: 120, matchTriggerWidth: false },
+                panel: { min_w: 120, matchTriggerWidth: false },
             });
             const dropdown = useDropdown({
                 ...field.dropdown,
@@ -24,7 +24,7 @@ for (const search of [undefined, { value: '', onChange() {} }]) {
             // by DropdownPanel, including on the animated/Collapse path.
             assert.equal(dropdown.panel.surface.display, 'flex');
             assert.equal(dropdown.panel.surface.dir, 'column');
-            assert.equal(dropdown.panel.surface.minW, 120);
+            assert.equal(dropdown.panel.surface.min_w, 120);
             assert.equal(dropdown.panel.props['data-match-width'], undefined);
             assert.equal(dropdown.panel.props['data-strategy'], 'document');
             return null;

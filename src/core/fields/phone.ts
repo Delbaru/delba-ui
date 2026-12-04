@@ -9,7 +9,7 @@ import { formatUiMessage, UI_MESSAGES } from '../base/messages';
  */
 
 /** Что маска знает о номере выбранной страны. */
-export interface PhoneFormat {
+export interface Format {
   /** Код страны с плюсом. Он же префикс, который поле рисует отдельным узлом слева. */
   dial: string;
   /**
@@ -25,12 +25,12 @@ export interface PhoneFormat {
   sample?: string;
 }
 
-export interface PhoneMaskPart {
+export interface MaskPart {
   text: string;
   dim?: boolean;
 }
 
-export const DEFAULT_PHONE_FORMAT: PhoneFormat = {
+export const DEFAULT_PHONE_FORMAT: Format = {
   dial: '+7',
   digits: 10,
   groups: [3, 3, 2, 2],
@@ -46,10 +46,10 @@ const MIN_UNKNOWN_DIGITS = 4;
 
 const digitsOf = (value: string): string => (value.match(/\d/g) ?? []).join('');
 
-const dialDigits = (format: PhoneFormat): string => digitsOf(format.dial);
+const dialDigits = (format: Format): string => digitsOf(format.dial);
 
 /** Сколько цифр помещается в национальную часть: известная длина либо остаток от E.164. */
-const nationalDigitCapacity = (format: PhoneFormat): number =>
+const nationalDigitCapacity = (format: Format): number =>
   format.digits ?? E164_DIGITS - dialDigits(format).length;
 
 const phoneDigitMessage = (count: number): string => {
@@ -65,7 +65,7 @@ const phoneDigitMessage = (count: number): string => {
 };
 
 /** Извлекает «чистые» цифры национального номера. */
-export const extractDigits = (raw: string, format: PhoneFormat = DEFAULT_PHONE_FORMAT): string => {
+export const extractDigits = (raw: string, format: Format = DEFAULT_PHONE_FORMAT): string => {
   const countryCode = dialDigits(format);
   const maximumNationalDigits = nationalDigitCapacity(format);
   // СВОЙ префикс маски снимаем явно и ДО подсчёта цифр. Контролируемое поле возвращает сюда
@@ -91,7 +91,7 @@ export const extractDigits = (raw: string, format: PhoneFormat = DEFAULT_PHONE_F
 };
 
 /** Форматирует строку по группам формата: `+7 (916) 123 - 45 - 67`. */
-export const formatPhone = (raw: string, format: PhoneFormat = DEFAULT_PHONE_FORMAT): string => {
+export const formatPhone = (raw: string, format: Format = DEFAULT_PHONE_FORMAT): string => {
   const digits = extractDigits(raw, format);
 
   if (digits.length === 0) return `${format.dial} `;
@@ -131,7 +131,7 @@ export function normalizePhoneInput(
   rawValue: string,
   selectionStart: number | null,
   selectionEnd: number | null,
-  format: PhoneFormat = DEFAULT_PHONE_FORMAT,
+  format: Format = DEFAULT_PHONE_FORMAT,
 ) {
   const formatted = formatPhone(rawValue, format);
   const displayValue = stripPrefix(formatted, format);
@@ -181,17 +181,17 @@ export function normalizePhoneInput(
 /** Убирает префикс кода страны — его поле рисует отдельным узлом. */
 export const stripPrefix = (
   formatted: string,
-  format: PhoneFormat = DEFAULT_PHONE_FORMAT,
+  format: Format = DEFAULT_PHONE_FORMAT,
 ): string => formatted.replace(new RegExp(`^\\+${dialDigits(format)}\\s?`), '');
 
 /** true если пользователь не ввёл ни одной цифры. */
-export const isEmpty = (raw: string, format: PhoneFormat = DEFAULT_PHONE_FORMAT): boolean =>
+export const isEmpty = (raw: string, format: Format = DEFAULT_PHONE_FORMAT): boolean =>
   extractDigits(raw, format).length === 0;
 
 /** Валидация: undefined = ок, строка = сообщение об ошибке. */
 export const validate = (
   raw: string,
-  format: PhoneFormat = DEFAULT_PHONE_FORMAT,
+  format: Format = DEFAULT_PHONE_FORMAT,
 ): string | undefined => {
   const d = extractDigits(raw, format);
 
@@ -209,7 +209,7 @@ export const validate = (
 };
 
 /** Пустое значение поля — один префикс. */
-export const emptyValue = (format: PhoneFormat = DEFAULT_PHONE_FORMAT): string => `${format.dial} `;
+export const emptyValue = (format: Format = DEFAULT_PHONE_FORMAT): string => `${format.dial} `;
 
 /**
  * Подсказка для нативного `placeholder`.
@@ -217,7 +217,7 @@ export const emptyValue = (format: PhoneFormat = DEFAULT_PHONE_FORMAT): string =
  * У `type='tel'` её гасит слой-маска (он же рисует части разным цветом и весом), но фолбэк
  * обязан совпадать с ним по символам — иначе в одном поле живут два вида одной подсказки.
  */
-export function placeholderText(format: PhoneFormat = DEFAULT_PHONE_FORMAT): string {
+export function placeholderText(format: Format = DEFAULT_PHONE_FORMAT): string {
   const { sample } = format;
   if (!sample) return '';
 
@@ -237,7 +237,7 @@ export function placeholderText(format: PhoneFormat = DEFAULT_PHONE_FORMAT): str
 }
 
 /** Потолок длины для `<input>`: полностью набранный номер плюс его разделители. */
-export function maxLengthOf(format: PhoneFormat = DEFAULT_PHONE_FORMAT): number {
+export function maxLengthOf(format: Format = DEFAULT_PHONE_FORMAT): number {
   const maximumLengthValue = formatPhone('9'.repeat(nationalDigitCapacity(format)), format);
   return maximumLengthValue.length;
 }
@@ -250,12 +250,12 @@ export function maxLengthOf(format: PhoneFormat = DEFAULT_PHONE_FORMAT): number 
  * группами ровно 4, а ширина пробела зависит от гарнитуры и кегля — то есть плоский список
  * давал бы «почти то» на каждом размере. Внутри группы «(999)» зазора нет вовсе.
  */
-export const maskGroups = (format: PhoneFormat = DEFAULT_PHONE_FORMAT): PhoneMaskPart[][] => {
+export const maskGroups = (format: Format = DEFAULT_PHONE_FORMAT): MaskPart[][] => {
   const { sample, groups } = format;
 
   if (!sample || !groups?.length) return [];
 
-  const parts: PhoneMaskPart[][] = [];
+  const parts: MaskPart[][] = [];
   let sampleOffset = 0;
 
   groups.forEach((groupLength, groupIndex) => {

@@ -1,21 +1,22 @@
 'use client';
 
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { useOpenPresence } from '../../../hooks/useOpenPresence';
 import { Flex } from '../../Flex';
 import { DROPDOWN_DEFAULTS } from '../Dropdown.config';
-import type { DropdownBackdropOptions } from '../Dropdown.types';
+import type { BackdropOptions as DropdownBackdropOptions } from '../Dropdown.types';
 import styles from './DropdownBackdrop.module.scss';
 
 /** Decorative outside-dismiss target in the same layer as its dropdown panel. */
 export function DropdownBackdrop({
   open,
-  animate = DROPDOWN_DEFAULTS.backdrop,
+  frontend,
   className,
   style,
   ...props
 }: DropdownBackdropOptions & { open: boolean }) {
   const presence = useOpenPresence(open);
+  const animate = frontend?.motion?.animate ?? DROPDOWN_DEFAULTS.backdrop;
   if (!presence.present) return null;
   return (
     <Flex
@@ -24,8 +25,14 @@ export function DropdownBackdrop({
         ref={presence.ref}
         className={cx(styles.DropdownBackdrop, className)}
         style={style}
-        animate={animate}
-        ui={{ motion: { open } }}
+        frontend={{
+            ...frontend,
+            motion: {
+                ...frontend?.motion,
+                open,
+                animate,
+            },
+        }}
         data-open={open || undefined}
         aria-hidden="true"
         inert={!open}

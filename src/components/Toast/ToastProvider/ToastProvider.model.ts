@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { TOAST_DEFAULTS } from '../Toast.config';
 import { appendToast } from '../Toast.queue';
-import type { ToastApi, ToastItem, ToastOptions } from '../Toast.types';
+import type { Api as ToastApi, Item as ToastItem, Options as ToastOptions } from '../Toast.types';
 import { toastChannel } from '../Toast.channel';
 
 export const ToastContext = createContext<ToastApi | null>(null);

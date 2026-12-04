@@ -5,7 +5,8 @@ import { TEXT_ROLES } from '../../../../src/core/base/typography';
 
 test('configured typography uses six independent longhands and the generated viewport bands', () => {
     assert.deepEqual(Object.keys(TEXT_ROLES), ['body', 'caption', 'micro']);
-    const declaration = resolveUtility('text')?.declare('body');
+    assert.equal(resolveUtility('text'), undefined, 'removed typography aliases are not admitted');
+    const declaration = resolveUtility('font')?.declare('body');
     assert.ok(declaration);
     assert.match(declaration, /@media/);
     assert.match(declaration, /font-size: var\(--type-body-font-size\)/);

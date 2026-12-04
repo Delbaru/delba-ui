@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { createSmoothScroll, SMOOTH_SCROLL_IGNORE } from '../../../src/core/Scroll/Smooth/engine';
 import { createSmoothViewport } from '../../../src/core/Scroll/Smooth/viewport';
-import type { SmoothScrollConfig } from '../../../src/core/Scroll/Smooth/types';
+import type { Config as SmoothScrollConfig } from '../../../src/core/Scroll/Smooth/types';
 
 const config: SmoothScrollConfig = {
   lerp: 0.5, wheelMultiplier: 1, duration: 0.2, easing: value => value,

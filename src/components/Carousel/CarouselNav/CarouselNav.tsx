@@ -7,13 +7,13 @@ import styles from './CarouselNav.module.scss';
 import { useNearestCarouselControls } from '../controls';
 import { Flex } from '../../Flex';
 import { Button } from '../../Button';
-import { Icon } from '../../Icon';
-import { assetUrl, cx } from '#core';
+import { Icon } from '../../Icon/Icon';
+import { assetUrl, classes as cx } from '#core';
 import arrowIcon from '#icons/controls/arrow-up.svg';
 
-import type { CarouselNavProps } from './CarouselNav.types';
+import type { Props } from './CarouselNav.types';
 
-export function CarouselNav({ className, carouselId }: CarouselNavProps) {
+export function CarouselNav({ className, carouselId }: Props) {
     const { setRootRef, snapshot } = useNearestCarouselControls(carouselId);
     const shouldRender = snapshot.showNavigation && snapshot.slideCount > 1;
     const prevDisabled = snapshot.navigationState.prevDisabled;
@@ -26,7 +26,7 @@ export function CarouselNav({ className, carouselId }: CarouselNavProps) {
             align={['center', 'center', null]}
             justify={['end', null, null]}
             gap={[8, 4, null]}
-            className={cx(styles.CarouselNav, snapshot.navigationClassName, className)}
+            className={cx(styles.CarouselNav, snapshot.navigation_class_name, className)}
             data-carousel-navigation
         >
             {shouldRender ? (
@@ -44,7 +44,12 @@ export function CarouselNav({ className, carouselId }: CarouselNavProps) {
                         aria-label={UI_MESSAGES.carousel.previous}
                         data-carousel-nav-button='prev'
                     >
-                        <Icon src={assetUrl(arrowIcon)} w={[70, 36, null]} h={[40, 20, null]} aria-hidden />
+                        <Icon
+                            src={assetUrl(arrowIcon)}
+                            w={[70, 36, null]}
+                            h={[40, 20, null]}
+                            aria-hidden
+                        />
                     </Button>
 
                     <Button
@@ -60,7 +65,12 @@ export function CarouselNav({ className, carouselId }: CarouselNavProps) {
                         aria-label={UI_MESSAGES.carousel.next}
                         data-carousel-nav-button='next'
                     >
-                        <Icon src={assetUrl(arrowIcon)} w={[70, 36, null]} h={[40, 20, null]} aria-hidden />
+                        <Icon
+                            src={assetUrl(arrowIcon)}
+                            w={[70, 36, null]}
+                            h={[40, 20, null]}
+                            aria-hidden
+                        />
                     </Button>
                 </>
             ) : null}

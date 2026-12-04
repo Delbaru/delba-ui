@@ -1,6 +1,7 @@
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 import { usePresetProps } from '../../core/Preset/usePresetProps';
 import {
-    cx,
+    classes as cx,
     createLayoutClasses,
     mergeComponentStates,
     stateProps,
@@ -17,7 +18,7 @@ import {
     editorLayout,
     NO_VARIABLES,
 } from './LexicalTextarea.config';
-import type { LexicalTextareaProps } from './LexicalTextarea.types';
+import type { Props } from './LexicalTextarea.types';
 import type { LexicalTextareaHandle } from './types';
 import { useLexicalTextarea } from './useLexicalTextarea';
 import styles from './LexicalTextarea.module.scss';
@@ -25,7 +26,7 @@ import styles from './LexicalTextarea.module.scss';
 const c = createLayoutClasses();
 
 export function useLexicalTextareaSurface(
-    input: WithRef<LexicalTextareaProps, LexicalTextareaHandle>,
+    input: WithRef<Props, LexicalTextareaHandle>,
 ) {
     const {
         ref,
@@ -33,9 +34,9 @@ export function useLexicalTextareaSurface(
         className,
         style,
         placeholder,
-        placeholderColor = DEFAULT_EDITOR_PLACEHOLDER_COLOR,
+        placeholder_color = DEFAULT_EDITOR_PLACEHOLDER_COLOR,
         label,
-        labelColor,
+        label_color,
         comment,
         variant = DEFAULT_EDITOR_VARIANT,
         content,
@@ -45,16 +46,12 @@ export function useLexicalTextareaSurface(
         minLength,
         maxLength,
         error,
-        collapse,
         state,
         required,
         emptyMessage = UI_MESSAGES.richTextarea.required,
         validate,
-        perspective3d,
-        parallax,
-        animate,
-        linkState,
-        ui,
+        link_state,
+        frontend,
         'data-point-events': dataPointEvents,
         ...props
     } = usePresetProps(input, {
@@ -62,6 +59,8 @@ export function useLexicalTextareaSurface(
         nativeOnly: ['variant'],
         defaults: { position: 'relative' },
     });
+    const { perspective_3d, parallax, animate } = frontend?.motion ?? {};
+    const collapse = resolveCollapseOptions(frontend?.collapse);
     const field = useLexicalTextarea(ref, {
         id,
         content,
@@ -77,11 +76,11 @@ export function useLexicalTextareaSurface(
     });
     const { box } = splitBoxLayout(props);
     const layout = editorLayout(box);
-    const popup = collapse?.open === false ? undefined : ui?.popup;
+    const popup = collapse?.open === false ? undefined : frontend?.popup;
     const element = useInteractiveElement({
-        motion: { perspective3d, parallax, animate },
+        motion: { perspective_3d, parallax, animate },
         popup,
-        linkState,
+        linkState: link_state,
         className: cx(
             styles.LexicalTextarea,
             ...typographyClasses(c, layout.root),
@@ -104,7 +103,7 @@ export function useLexicalTextareaSurface(
         },
         collapse,
         label: label
-            ? { id: `${field.id}-label`, color: labelColor, required, children: label }
+            ? { id: `${field.id}-label`, color: label_color, required, children: label }
             : undefined,
         feedback: field.feedback,
         field: {
@@ -113,7 +112,7 @@ export function useLexicalTextareaSurface(
             label,
             required,
             placeholder,
-            placeholderColor,
+            placeholder_color,
             variant,
             allowLink,
             state: mergeComponentStates(state, field.feedback.error && 'error'),

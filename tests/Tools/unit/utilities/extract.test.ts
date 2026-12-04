@@ -102,8 +102,8 @@ test('GradientBorder generates its default thickness and forwarded gradient/widt
   for (const name of ['p_1', 'bg_--frame', 'p_4', 'm_p_8']) assert.ok(classes.has(name), name);
 });
 
-test('fontSize accepts CSS lengths for layouts constrained by viewport height', () => {
-  const rules = extractUtilityRules([{ file: 'hero.tsx', text: `export const Hero = () => <Text fontSize={['min(calc(var(--rpx) * 92), 10svh)', 40, 64]} />;` }]);
+test('font_size accepts CSS lengths for layouts constrained by viewport height', () => {
+  const rules = extractUtilityRules([{ file: 'hero.tsx', text: `export const Hero = () => <Text font_size={['min(calc(var(--rpx) * 92), 10svh)', 40, 64]} />;` }]);
   assert.ok(rules.some((rule) => rule.declaration === 'font-size: min(calc(var(--rpx) * 92), 10svh)'));
 });
 
@@ -172,11 +172,11 @@ test('проброс пропа компонентом: size у Checkbox рож�
 test('общая коробка поля сохраняет padding и классы helper после отделения пропсов', () => {
   const classes = classesOf([
     { file: 'field.tsx', text: `
-      import { splitBoxLayout as split, resolveFieldLayout as resolve, fieldLayoutClasses } from './core';
+      import { splitBoxLayout as split, fieldLayoutClasses } from './core';
       export function Field(props) {
         const { box, rest: fieldProps } = split(props);
         const { value: text } = fieldProps;
-        const layoutProps = resolve({ ...box });
+        const layoutProps = box;
         const classes = fieldLayoutClasses(c, layoutProps);
         return <><input className={classes} value={text} /><Text pl={helper(layoutProps.p, layoutProps.pl)} /></>;
       }
@@ -206,9 +206,9 @@ test('параметр props поддерживает проброс поля, �
 test('ключ данных: значение из объекта доходит до утилиты через поле', () => {
   const classes = classesOf([
     { file: 'data.ts', text: "export const STATS = [{ value: '∞', valueFontSize: [80, 44, 44] }];" },
-    { file: 'stats.tsx', text: 'export const Stats = ({ items }) => items.map((item) => <Text fontSize={item.valueFontSize} />);' },
+    { file: 'stats.tsx', text: 'export const Stats = ({ items }) => items.map((item) => <Text font_size={item.valueFontSize} />);' },
   ]);
-  assert.ok(classes.has('fontSize_80') && classes.has('n_fontSize_44'));
+  assert.ok(classes.has('font_size_80') && classes.has('n_font_size_44'));
 });
 
 test('ключ с большим набором значений — данные, а не токен: не берётся', () => {
@@ -221,10 +221,14 @@ test('ключ с большим набором значений — данны�
 });
 
 test('шаблонная строка с условием вычисляется в обе стороны', () => {
-  const classes = classesOf([
+  const rules = extractUtilityRules([
     { file: 'a.tsx', text: "export const A = ({ on }) => <Flex border={[`calc(1.5 * var(--rpx)) solid ${on ? 'var(--primary)' : 'var(--line)'}`, null, null]} />;" },
-  ]);
-  assert.equal([...classes].filter((name) => name.startsWith('d_border_')).length, 2);
+  ]).filter(rule => rule.utility.name === 'border' && rule.breakpoint === 'd');
+  assert.equal(rules.length, 2);
+  assert.deepEqual(new Set(rules.map(rule => rule.declaration)), new Set([
+    'border: calc(1.5 * var(--rpx)) solid var(--primary)',
+    'border: calc(1.5 * var(--rpx)) solid var(--line)',
+  ]));
 });
 
 test('поле конфига — база и все брейкпоинты', () => {
@@ -237,7 +241,7 @@ test('затравка печатает и парные padding-значения
   assert.ok(classes.has('r_24') && classes.has('m_r_24'));
   assert.ok(classes.has('p_0_12_0_12') && classes.has('n_p_0_12_0_12'));
   assert.ok(classes.has('p_12_16_12_16') && classes.has('d_p_12_16_12_16'));
-  assert.ok(classes.has('dir_column') && classes.has('n_text_body') && classes.has('grow_1'));
+  assert.ok(classes.has('dir_column') && classes.has('n_font_body') && classes.has('grow_1'));
 });
 
 test('file facts are reused only for identical source and imports are re-evaluated after edits', () => {

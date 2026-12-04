@@ -5,7 +5,7 @@ import type { HoverTransformOptions } from '../base/hover-motion';
 import type { MotionTime } from '../base/timing';
 import type { AppearanceAnimate, OpenAnimate } from '../reveal/reveal';
 
-export interface MotionChannelExtensions {
+export interface ChannelExtensions {
   appearance?: object;
   hover?: object;
   idle?: object;
@@ -15,27 +15,27 @@ export interface MotionChannelExtensions {
 type Extension<Effects, Channel extends PropertyKey> = Channel extends keyof Effects ? Effects[Channel] : never;
 type TriggeredEffect<Effect> = Effect & { when?: never };
 
-export type MotionChannels<Effects extends MotionChannelExtensions = {}> = {
+export type Channels<Effects extends ChannelExtensions = {}> = {
   appearance?: AppearanceAnimate | Extension<Effects, 'appearance'>;
-  hover?: TriggeredEffect<HoverTransformOptions | SurfaceFillHover | Extension<Effects, 'hover'>> | false;
-  idle?: TriggeredEffect<SurfaceIdleGlow | Extension<Effects, 'idle'>> | false;
+  hover?: TriggeredEffect<HoverTransformOptions | FillHover | Extension<Effects, 'hover'>> | false;
+  idle?: TriggeredEffect<IdleGlow | Extension<Effects, 'idle'>> | false;
   change?: TriggeredEffect<Extension<Effects, 'change'>>;
 };
 
-export interface MotionInput {
+export interface Input {
   appearance?: unknown;
   hover?: unknown;
   idle?: unknown;
   change?: unknown;
 }
 
-export type OpenMotionChannels = MotionChannels<{ appearance: OpenAnimate }>;
+export type OpenChannels = Channels<{ appearance: OpenAnimate }>;
 
-export interface MotionState {
+export interface State {
   open?: boolean;
 }
 
-export interface SurfaceFillHover {
+export interface FillHover {
   /** Background fill rises inside the surface on hover or keyboard focus. */
   effect: 'rise';
   /** CSS color or gradient. Defaults to the theme's primary foreground. */
@@ -43,25 +43,25 @@ export interface SurfaceFillHover {
   duration?: MotionTime;
 }
 
-export interface SurfaceIdleGlow {
+export interface IdleGlow {
   /** The halo blends between colors while keeping its size. */
   effect: 'glow';
   color?: string;
-  colorTo?: string;
+  color_to?: string;
   strength?: number;
   duration?: MotionTime;
 }
 
-export type SurfaceAnimate = MotionChannels<{ change: FlexContentAnimate }>;
+export type Animate = Channels<{ change: FlexContentAnimate }>;
 
-export interface SurfaceMotionOptions {
-  animate?: MotionInput;
-  perspective3d?: Perspective3dInput;
+export interface Options {
+  animate?: Input;
+  perspective_3d?: Perspective3dInput;
   parallax?: ParallaxInput;
   open?: boolean;
   disabled?: boolean;
 }
 
-export interface SurfaceMotionEffects {
+export interface Effects {
   glow: boolean;
 }

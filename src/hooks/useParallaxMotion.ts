@@ -4,7 +4,7 @@ import '../core/Motion/Parallax.module.scss';
 
 import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 
-import { MEDIA_QUERY } from '../core/base/breakpoints';
+import { query } from '../core/base/breakpoints';
 import { clamp } from '../core/utils';
 import { observeAnimationVisibility } from '../core/base/animation-visibility';
 import { motionDefaults } from '../core/base/motion-config';
@@ -150,7 +150,7 @@ export function useParallaxMotion(parallax: ParallaxInput | undefined) {
 
   useEffect(() => {
     if (!native || !resolved || !ViewTimeline) return undefined;
-    const preference = window.matchMedia(MEDIA_QUERY.reducedMotion);
+    const preference = window.matchMedia(query.reducedMotion);
     const offset = resolved.distance * getDirectionSign(resolved.direction);
     const translate = (value: number) =>
       getDirectionAxis(resolved.direction) === 'x' ? `${value}px 0px` : `0px ${value}px`;
@@ -193,7 +193,7 @@ export function useParallaxMotion(parallax: ParallaxInput | undefined) {
       return undefined;
     }
 
-    const mediaQuery = window.matchMedia(MEDIA_QUERY.reducedMotion);
+    const mediaQuery = window.matchMedia(query.reducedMotion);
     const updatePreference = () => {
       reducedMotionRef.current = mediaQuery.matches;
       if (!mediaQuery.matches) return;

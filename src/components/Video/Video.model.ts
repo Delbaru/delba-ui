@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type MouseEvent, type Ref, type SyntheticE
 import {
     boxLayout,
     createLayoutClasses,
-    cx,
-    MEDIA_QUERY,
+    classes as cx,
+    query as MEDIA_QUERY,
     stateProps,
     splitBoxLayout,
     splitRootDomProps,
@@ -16,10 +16,10 @@ import {
 import { useElement } from '#core/Element';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { VIDEO_DEFAULTS } from './Video.config';
-import type { VideoProps, VideoSrcTuple } from './Video.types';
+import type { Props, SrcTuple as VideoSrcTuple } from './Video.types';
 import styles from './Video.module.scss';
 
-type Source = NonNullable<VideoProps['src']>;
+type Source = NonNullable<Props['src']>;
 type Viewport = { mounted: boolean; mobile: boolean; belowDesktop: boolean };
 const classes = createLayoutClasses();
 
@@ -44,7 +44,7 @@ function useVideoMedia({
     onPlay,
     onPause,
     onEnded,
-}: Pick<VideoProps, 'src' | 'poster' | 'autoPlay' | 'onPlay' | 'onPause' | 'onEnded'> & {
+}: Pick<Props, 'src' | 'poster' | 'autoPlay' | 'onPlay' | 'onPause' | 'onEnded'> & {
     ref?: Ref<HTMLVideoElement>;
 }) {
     const node = useRef<HTMLVideoElement | null>(null);
@@ -93,10 +93,11 @@ function useVideoMedia({
     };
 }
 
-export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
+export function useVideo(input: WithRef<Props, HTMLVideoElement>) {
     const props = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const {
+        frontend,
         ref,
         state,
         className,
@@ -104,29 +105,27 @@ export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
         'data-point-events': dataPointEvents,
         src,
         poster,
-        rootW,
-        rootH,
-        objectFit,
-        objectPosition,
-        linkState,
-        perspective3d,
-        parallax,
-        animate,
+        root_w,
+        root_h,
+        object_fit,
+        object_position,
+        link_state,
         onPlay,
         onPause,
         onEnded,
-        showPlayButton = VIDEO_DEFAULTS.showPlayButton,
+        show_play_button: showPlayButton = VIDEO_DEFAULTS.showPlayButton,
         controls = VIDEO_DEFAULTS.controls,
         autoPlay = VIDEO_DEFAULTS.autoPlay,
         muted = VIDEO_DEFAULTS.muted,
         playsInline = VIDEO_DEFAULTS.playsInline,
         ...native
     } = rest;
+    const { perspective_3d, parallax, animate } = frontend?.motion ?? {};
     const { rootProps, elementProps } = splitRootDomProps(native);
     const media = useVideoMedia({ ref, src, poster, autoPlay, onPlay, onPause, onEnded });
     const element = useElement<HTMLSpanElement>({
         motion: {
-            perspective3d,
+            perspective_3d,
             parallax,
             animate: {
                 appearance: animate?.appearance,
@@ -137,7 +136,7 @@ export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
             },
         },
         style,
-        linkState,
+        linkState: link_state,
     });
 
     return {
@@ -151,7 +150,7 @@ export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
             className: cx(
                 styles.Video,
                 element.className,
-                ...boxLayout(classes, { w: rootW, h: rootH, hide: box.hide }),
+                ...boxLayout(classes, { w: root_w, h: root_h, hide: box.hide }),
                 className,
             ),
             style: element.style,
@@ -167,8 +166,8 @@ export function useVideo(input: WithRef<VideoProps, HTMLVideoElement>) {
             ref: media.ref,
             className: cx(
                 styles.VideoElement,
-                ...classes.value('objectFit', objectFit ?? VIDEO_DEFAULTS.objectFit),
-                ...classes.value('objectPosition', objectPosition ?? VIDEO_DEFAULTS.objectPosition),
+                ...classes.value('object_fit', object_fit ?? VIDEO_DEFAULTS.object_fit),
+                ...classes.value('object_position', object_position ?? VIDEO_DEFAULTS.object_position),
             ),
         },
         play:

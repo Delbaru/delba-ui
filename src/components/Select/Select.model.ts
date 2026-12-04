@@ -1,16 +1,16 @@
 'use client';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 
 import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useRef, type CSSProperties, type MouseEvent } from 'react';
 import {
-    cx,
+    classes as cx,
     createLayoutClasses,
     stateProps,
     fieldHelperPaddingLeft,
     type WithRef,
     fieldLayoutClasses,
     fieldRootLayoutClasses,
-    resolveFieldLayout,
     nativeFieldLayout,
     splitBoxLayout,
 } from '#core';
@@ -19,20 +19,20 @@ import { useCollapseState } from '../../hooks/useCollapseState';
 import { isValueArray, selectFormValues } from './options';
 import { selectDefaults, selectPanelVariables } from './Select.config';
 import { useSelect } from './useSelect';
-import type { SelectProps } from './Select.types';
+import type { Props } from './Select.types';
 import styles from './Select.module.scss';
 
 const classes = createLayoutClasses(styles, { local: { h: 'height' } });
 
-export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, HTMLDivElement>) {
+export function useSelectField<T extends string>(input: WithRef<Props<T>, HTMLDivElement>) {
     const props = usePresetProps(input, { target: 'field', nativeOnly: ['variant', 'size'] });
     const geometryRef = useRef<HTMLDivElement>(null);
     const { box, rest: fieldProps } = splitBoxLayout(props);
     const {
+        frontend,
         ref,
         className = '',
-        collapse,
-        fieldClassName,
+        field_class_name,
         style,
         options,
         search,
@@ -46,17 +46,14 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
         showSelected = true,
         renderValue,
         placeholder = selectDefaults.placeholder,
-        placeholderColor,
+        placeholder_color,
         hideChevron,
         loading = false,
         label,
-        labelColor,
+        label_color,
         comment,
         variant,
         size,
-        perspective3d,
-        parallax,
-        animate,
         color,
         font,
         error: errorProp,
@@ -69,12 +66,13 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
         validate: validateProp,
         id: idProp,
         state,
-        linkState,
+        link_state,
         'aria-label': ariaLabel,
         'aria-describedby': describedBy,
         'data-point-events': dataPointEvents,
         ...restProps
     } = fieldProps;
+    const collapse = resolveCollapseOptions(frontend?.collapse);
     const field = useFormField<T | null | T[]>(name);
     const bound =
         field &&
@@ -110,7 +108,10 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
         return isValueArray(next) ? undefined : validateProp?.(next);
     };
 
-    const layoutProps = resolveFieldLayout({ ...box, variant, size, color, placeholderColor });
+    const hasExplicitSize = [box.w, box.min_w, box.max_w, box.h, box.min_h, box.max_h]
+        .some(value => value !== undefined);
+    const layoutProps = { ...box, color, placeholder_color };
+    const appearance = { variant: variant ?? 'primary', size: size ?? (hasExplicitSize ? undefined : 'default') };
 
     const select = useSelect(ref, {
         options,
@@ -159,30 +160,30 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
         scrollbar,
         frame: {
             label: label
-                ? { ...select.label, text: label, required, color: labelColor }
+                ? { ...select.label, text: label, required, color: label_color }
                 : undefined,
             feedback: select.feedback.below,
             layout: {
                 ...restProps,
-                collapse: collapse
-                    ? {
-                          ...collapseSettings,
-                          open: rootCollapse.open,
-                          onOpenChange: rootCollapse.changeOpen,
-                      }
-                    : undefined,
+                frontend: {
+                    ...frontend,
+                    collapse: collapse
+                        ? {
+                            ...collapseSettings,
+                            open: rootCollapse.open,
+                            onOpenChange: rootCollapse.changeOpen,
+                        }
+                        : undefined,
+                },
                 className: cx(
                     styles.Select,
                     styles.SelectWrapper,
                     ...fieldRootLayoutClasses(classes, { hide: box.hide }),
-                    ...classes.value('text', font ? [font, font, font] : undefined),
+                    ...classes.value('font', font ? [font, font, font] : undefined),
                     className,
                 ),
                 style,
-                perspective3d,
-                parallax,
-                animate,
-                linkState,
+                link_state,
                 'data-point-events': dataPointEvents,
                 ...stateProps(
                     state,
@@ -204,7 +205,7 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
             loading,
             disabled,
             required,
-            placeholderColor,
+            placeholder_color,
             hideChevron,
         },
         dropdown: {
@@ -227,8 +228,10 @@ export function useSelectField<T extends string>(input: WithRef<SelectProps<T>, 
             },
             className: cx(
                 styles.field,
+                ...classes.value('variant', appearance.variant),
+                ...classes.value('size', appearance.size),
                 ...fieldLayoutClasses(classes, nativeFieldLayout(layoutProps)),
-                fieldClassName,
+                field_class_name,
             ),
             style: panelStyle,
             ...stateProps(

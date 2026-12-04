@@ -1,4 +1,4 @@
-import type { ToastApi, ToastOptions } from './Toast.types';
+import type { Api as ToastApi, Options as ToastOptions } from './Toast.types';
 
 /** Providers own queues. This registry only routes a command to one mounted host. */
 export function createToastChannel() {

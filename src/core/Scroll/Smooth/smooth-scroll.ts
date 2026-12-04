@@ -3,14 +3,14 @@ import { frameResponse } from '../../base/damping';
 import { motionScroll } from '../../base/motion-config';
 
 /** Функция хода: доля времени 0–1 → доля пути 0–1. */
-export type SmoothScrollEasing = (t: number) => number;
+export type Easing = (t: number) => number;
 
 /**
  * Сдвиг конечной позиции вниз от верхней кромки окна — под фиксированную шапку.
  * Число — пиксели; строка — CSS-длина или имя переменной (`'--header-h'`, `'calc(var(--header-h) + 24px)'`),
  * её меряет браузер; функция — посчитать самому в момент перелёта.
  */
-export type SmoothScrollOffset = number | string | (() => number);
+export type Offset = number | string | (() => number);
 
 const LINE_PX = 16;
 /** Ближе этого позиция считается пришедшей: дальше лерп ползёт субпиксельно и цикл не гаснет. */
@@ -50,7 +50,7 @@ export function tweenPosition(
   to: number,
   elapsedMs: number,
   durationMs: number,
-  easing: SmoothScrollEasing
+  easing: Easing
 ): { y: number; done: boolean } {
   if (durationMs <= 0 || elapsedMs >= durationMs) return { y: to, done: true };
 

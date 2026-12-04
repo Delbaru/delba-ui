@@ -1,61 +1,43 @@
+import type { box as BoxContract } from '../layout/box';
 import type { ClassBuilder } from '../layout/layout-classes';
-import { boxLayout, type BoxLayoutProps } from '../layout/box';
+import { boxLayout } from '../layout/box';
 import type { ResponsiveSpaceValue, SpaceValue } from '../layout/space';
 import { expandShorthand } from '../utilities/keys';
-import { resolveResponsive, type ResponsiveValue } from './responsive';
+import { resolveResponsive, type Responsive } from './responsive';
 
 /**
  * Объединённый интерфейс layout-пропсов для field-компонентов
  * (Input, Textarea, Select и аналогичных).
  */
-export interface FieldLayoutProps extends BoxLayoutProps {
-    variant?: ResponsiveValue<string>;
-    size?: ResponsiveValue<string>;
+export interface FieldLayoutProps extends BoxContract.Props {
     color?: string;
-    placeholderColor?: string;
-}
-
-/** Общие умолчания полей: явная геометрия отменяет размер-пресет, явный size сохраняется. */
-export function resolveFieldLayout(props: FieldLayoutProps): FieldLayoutProps {
-    const hasExplicitSize = props.w !== undefined ||
-        props.minW !== undefined ||
-        props.maxW !== undefined ||
-        props.h !== undefined ||
-        props.minH !== undefined ||
-        props.maxH !== undefined;
-    return {
-        ...props,
-        variant: props.variant ?? 'primary',
-        size: props.size ?? (hasExplicitSize ? undefined : 'default'),
-    };
+    placeholder_color?: string;
 }
 
 /** Geometry with a separate native destination or field sizing variables.
  * The preset compiler owns the remaining declarations on the control surface. */
 export function nativeFieldLayout(props: FieldLayoutProps): FieldLayoutProps {
     return {
-        variant: props.variant,
-        size: props.size,
         w: props.w,
-        minW: props.minW,
-        maxW: props.maxW,
+        min_w: props.min_w,
+        max_w: props.max_w,
         h: props.h,
         m: props.m,
         mt: props.mt,
         mr: props.mr,
         mb: props.mb,
         ml: props.ml,
-        aspectRatio: props.aspectRatio,
+        ratio: props.ratio,
     };
 }
 
-/** Классы поля за один вызов: вариант и размер — из модуля поля, остальное — утилиты. */
+/** Классы нейтрального поля; геометрия и оформление принадлежат props/preset. */
 export function fieldLayoutClasses(c: ClassBuilder, props: FieldLayoutProps): string[] {
     const surface = {
         ...props,
         grow: undefined,
         shrink: undefined,
-        alignSelf: undefined,
+        align_self: undefined,
         position: undefined,
         top: undefined,
         bottom: undefined,
@@ -64,20 +46,18 @@ export function fieldLayoutClasses(c: ClassBuilder, props: FieldLayoutProps): st
         hide: undefined,
     };
     return [
-        ...c.value('variant', props.variant),
-        ...c.value('size', props.size),
         ...boxLayout(c, surface),
         ...c.value('color', props.color),
-        ...c.value('placeholderColor', props.placeholderColor),
+        ...c.value('placeholder_color', props.placeholder_color),
     ];
 }
 
 /** Положение и видимость относятся ко всему полю, включая подпись и подсказки. */
-export const fieldRootLayoutClasses = (c: ClassBuilder, props: BoxLayoutProps): string[] =>
+export const fieldRootLayoutClasses = (c: ClassBuilder, props: BoxContract.Props): string[] =>
     boxLayout(c, {
         grow: props.grow,
         shrink: props.shrink,
-        alignSelf: props.alignSelf,
+        align_self: props.align_self,
         position: props.position,
         top: props.top,
         bottom: props.bottom,
@@ -115,7 +95,7 @@ const extractLeftFromEntry = (entry: unknown): number | string | null | undefine
  */
 export function fieldHelperPaddingLeft(
     p: ResponsiveSpaceValue | undefined,
-    pl: ResponsiveValue<SpaceValue> | undefined
+    pl: Responsive<SpaceValue> | undefined
 ): [SpaceValue | null, SpaceValue | null, SpaceValue | null] | undefined {
     if (pl !== undefined) return resolveResponsive(pl);
     if (p === undefined) return undefined;

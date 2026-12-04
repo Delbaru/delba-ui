@@ -1,10 +1,4 @@
-import {
-    SCROLL_DEFAULTS,
-    MOTION_TIMING_DEFAULTS,
-    resolveMotionDefaults,
-    resolveCarouselBehavior,
-    type RuntimeMotionConfig,
-} from '../base/motion-defaults';
+import { SCROLL_DEFAULTS, MOTION_TIMING_DEFAULTS, resolveMotionDefaults, resolveCarouselBehavior, type RuntimeMotionConfig } from '../base/motion-defaults';
 import { DEFAULT_EASING_ROLES } from '../base/easing';
 /** Fallback when the config generator has not run yet; generated sibling file takes precedence. */
 export const MOTION_CONFIG: RuntimeMotionConfig = {

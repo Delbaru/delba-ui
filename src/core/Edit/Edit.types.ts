@@ -1,26 +1,26 @@
 import type { ChangeEvent, KeyboardEvent, RefCallback } from 'react';
 
-export type EditElement = HTMLInputElement | HTMLTextAreaElement;
+export type Element = HTMLInputElement | HTMLTextAreaElement;
 
 /** Local submitted drafts; these are never confirmed domain records. */
-export type EditSubmission = Readonly<{
+export type Submission = Readonly<{
     id: number;
     value: string;
     status: 'queued' | 'pending' | 'failed';
     error?: unknown;
 }>;
 
-export interface EditState {
+export interface State {
     value: string;
     editing: boolean;
     pending: boolean;
     dirty: boolean;
     hasError: boolean;
     error: unknown;
-    submissions?: readonly EditSubmission[];
+    submissions?: readonly Submission[];
 }
 
-export interface EditOptions {
+export interface Options {
     value: string;
     /** Changing identity discards the draft and ignores completion of the old save. */
     scope?: string;
@@ -46,20 +46,20 @@ export interface EditOptions {
     onActivityChange?: (active: boolean) => void;
 }
 
-export interface EditController extends EditState {
+export interface Controller extends State {
     start(): void;
     cancel(): void;
     commit(): Promise<boolean>;
     change(value: string): void;
     restoreSubmission(id: number): void;
     inputProps: {
-        ref: RefCallback<EditElement>;
+        ref: RefCallback<Element>;
         value: string;
         readOnly: boolean;
         'aria-busy': boolean;
         'aria-invalid': boolean;
-        onChange(event: ChangeEvent<EditElement>): void;
+        onChange(event: ChangeEvent<Element>): void;
         onBlur(): void;
-        onKeyDown(event: KeyboardEvent<EditElement>): void;
+        onKeyDown(event: KeyboardEvent<Element>): void;
     };
 }

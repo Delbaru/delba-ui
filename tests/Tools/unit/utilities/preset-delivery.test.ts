@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -165,7 +165,7 @@ test('utility values cannot use structural CSS tokens to escape their single-cla
     const inventory = context.inventory();
     assert.equal(certifyPresetDelivery('surface', inventory, context.library, ['color:red']).mode, 'surface');
     assert.equal(certifyPresetDelivery('surface', inventory, context.library, ['color:red;} .tie.tie {color:blue']).mode, 'canonical');
-    const typography = resolveUtility('text')!.declare('body')!;
+    const typography = resolveUtility('font')!.declare('body')!;
     assert.ok(typography.includes('@media'));
     assert.equal(certifyPresetDelivery('surface', inventory, context.library, [typography]).mode, 'surface');
     assert.equal(certifyPresetDelivery('surface', inventory, context.library, ['@layer ui.utilities{color:red}']).mode, 'canonical');

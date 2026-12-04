@@ -1,29 +1,23 @@
-import {
-    decodeNavigationSearch,
-    encodeNavigationSearch,
-    navigationKeys,
-    validateNavigationPatch,
-    type NavigationDefinition,
-} from './Definition';
+import { decodeNavigationSearch, encodeNavigationSearch, navigationKeys, validateNavigationPatch, type Definition } from './Definition';
 
-export type NavigationSource = 'set' | 'route' | 'revalidate' | 'restore';
+export type Source = 'set' | 'route' | 'revalidate' | 'restore';
 
-export interface NavigationTransition<State extends object> {
+export interface Transition<State extends object> {
     readonly from: Readonly<State>;
     readonly to: Readonly<State>;
     readonly patch: Readonly<Partial<State>>;
-    readonly source: NavigationSource;
+    readonly source: Source;
     readonly revision: number;
     /** Aborted on a newer intention, session replacement or unmount. */
     readonly signal: AbortSignal;
 }
 
-export type NavigationOutcome<State extends object> =
+export type Outcome<State extends object> =
     | { readonly status: 'committed'; readonly state: Readonly<State>; readonly revision: number }
     | { readonly status: 'cancelled' | 'superseded'; readonly state: Readonly<State>; readonly revision: number }
     | { readonly status: 'error'; readonly state: Readonly<State>; readonly revision: number; readonly error: unknown };
 
-export interface NavigationRoute {
+export interface Route {
     /** Current query string, without any assumed pathname. The host owns routing. */
     readonly search: string;
     /** Optional echoed revision for hosts with asynchronous/out-of-order routing. */
@@ -32,52 +26,52 @@ export interface NavigationRoute {
     write(search: string, mode: 'push' | 'replace', revision: number): void;
 }
 
-export interface NavigationStorage {
+export interface Storage {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
 }
 
-export interface NavigationPreferences<State extends object> {
+export interface Preferences<State extends object> {
     /** Only explicitly selected scalar fields are persisted, never the whole workspace. */
     readonly fields: readonly Extract<keyof State, string>[];
     /** Stable effective actor/role/view-as identity for persistence across runtime generations only. */
     readonly scope?: string;
-    readonly storage?: NavigationStorage;
+    readonly storage?: Storage;
 }
 
-export interface WorkspaceNavigationOptions<State extends object> {
-    readonly definition: NavigationDefinition<State>;
+export interface HostOptions<State extends object> {
+    readonly definition: Definition<State>;
     /** Stable window/workspace identity, independent from the selected room. */
     readonly scope: string;
     /** Effective identity/generation supplied by the product. Empty identity disables transitions. */
     readonly session: string;
     readonly initial?: Partial<State>;
     /** Product-owned target resolution, ACL projection and dependent-field resets. False defers the intent. */
-    readonly policy?: (transition: NavigationTransition<State>) => Partial<State> | false | Promise<Partial<State> | false>;
+    readonly policy?: (transition: Transition<State>) => Partial<State> | false | Promise<Partial<State> | false>;
     /** Existing draft/edit owner decides whether the resolved transition may commit. */
-    readonly guard?: (transition: NavigationTransition<State>) => boolean | Promise<boolean>;
-    readonly route?: NavigationRoute;
-    readonly preferences?: NavigationPreferences<State>;
+    readonly guard?: (transition: Transition<State>) => boolean | Promise<boolean>;
+    readonly route?: Route;
+    readonly preferences?: Preferences<State>;
     /** Observer only: failures do not undo an already accepted transition. */
-    readonly onCommit?: (state: Readonly<State>, previous: Readonly<State>, transition: NavigationTransition<State>) => void;
+    readonly onCommit?: (state: Readonly<State>, previous: Readonly<State>, transition: Transition<State>) => void;
     readonly onError?: (error: unknown) => void;
 }
 
-export interface NavigationInstance<State extends object> {
+export interface Instance<State extends object> {
     readonly scope: string;
     readonly session: string;
-    readonly definition: NavigationDefinition<State>;
+    readonly definition: Definition<State>;
     getSnapshot(): Readonly<State>;
     getServerSnapshot(): Readonly<State>;
     subscribe(listener: () => void): () => void;
     /** Resolve, guard, then atomically publish the accepted patch and URL. */
-    set(patch: Partial<State>, options?: { readonly replace?: boolean }): Promise<NavigationOutcome<State>>;
+    set(patch: Partial<State>, options?: { readonly replace?: boolean }): Promise<Outcome<State>>;
     /** Resolve a deferred intent or re-authorize current state after directory/permission changes. */
-    revalidate(): Promise<NavigationOutcome<State>>;
+    revalidate(): Promise<Outcome<State>>;
     /** Host-only lifecycle; consumers outside React use this explicit instance, never a global lookup. */
-    update(options: WorkspaceNavigationOptions<State>): void;
-    syncRoute(search: string, revision?: number): Promise<NavigationOutcome<State>>;
-    restore(storage?: NavigationStorage): Promise<NavigationOutcome<State>>;
+    update(options: HostOptions<State>): void;
+    syncRoute(search: string, revision?: number): Promise<Outcome<State>>;
+    restore(storage?: Storage): Promise<Outcome<State>>;
     activate(): void;
     dispose(): void;
 }
@@ -110,7 +104,7 @@ function awaitNavigationStep<Value>(value: Value | Promise<Value>, signal: Abort
 }
 
 /** A request-local/window-local store. Construction does not read storage or create global registrations. */
-export function createNavigationInstance<State extends object>(initialOptions: WorkspaceNavigationOptions<State>): NavigationInstance<State> {
+export function createNavigationInstance<State extends object>(initialOptions: HostOptions<State>): Instance<State> {
     const { definition, scope, session } = initialOptions;
     if (typeof scope !== 'string' || !scope || scope.length > 512) throw new Error('Navigation requires a bounded workspace scope.');
     if (typeof session !== 'string' || session.length > 2048) throw new Error('Navigation requires a bounded session identity.');
@@ -122,13 +116,13 @@ export function createNavigationInstance<State extends object>(initialOptions: W
     let revision = 0;
     let policyRevision = 0;
     let committedRevision = 0;
-    let activePromise: Promise<NavigationOutcome<State>> | undefined;
+    let activePromise: Promise<Outcome<State>> | undefined;
     let current: AbortController | undefined;
     let disposed = false;
     let deferred: Partial<State> | undefined;
     let acceptedSearch = initialOptions.route?.search ?? '';
     let rollbackEcho: { search: string; revision: number } | undefined;
-    let preferenceStorage: NavigationStorage | undefined;
+    let preferenceStorage: Storage | undefined;
     const preferenceScope = initialOptions.preferences?.scope ?? session;
     if (typeof preferenceScope !== 'string' || preferenceScope.length > 2048) throw new Error('Navigation requires a bounded preference identity.');
     const preferenceKey = `delba.navigation:${encodeURIComponent(definition.id)}:${encodeURIComponent(scope)}:${encodeURIComponent(preferenceScope)}`;
@@ -158,14 +152,14 @@ export function createNavigationInstance<State extends object>(initialOptions: W
         }
     };
 
-    async function transition(patch: Partial<State>, source: NavigationSource, replace: boolean): Promise<NavigationOutcome<State>> {
+    async function transition(patch: Partial<State>, source: Source, replace: boolean): Promise<Outcome<State>> {
         const intentRevision = ++revision;
         current?.abort();
         const controller = new AbortController();
         current = controller;
         const from = state;
         const stale = () => disposed || controller.signal.aborted || intentRevision !== revision;
-        const superseded = (): NavigationOutcome<State> => ({ status: 'superseded', state, revision: intentRevision });
+        const superseded = (): Outcome<State> => ({ status: 'superseded', state, revision: intentRevision });
         if (disposed || !session) return superseded();
         try {
             validateNavigationPatch(definition, patch);
@@ -176,7 +170,7 @@ export function createNavigationInstance<State extends object>(initialOptions: W
             const canRetainDeferred = source === 'set' && previousDeferred !== undefined && !explicitUrlIntent &&
                 Object.keys(intentPatch).every(key => !Object.prototype.hasOwnProperty.call(previousDeferred, key));
             let to: Readonly<State> = Object.freeze({ ...from, ...intentPatch });
-            let attempted: NavigationTransition<State> = { from, to, patch: intentPatch, source, revision: intentRevision, signal: controller.signal };
+            let attempted: Transition<State> = { from, to, patch: intentPatch, source, revision: intentRevision, signal: controller.signal };
             let approvedTarget: Readonly<State> | undefined;
             for (;;) {
                 const resolvedAt = policyRevision;
@@ -255,7 +249,7 @@ export function createNavigationInstance<State extends object>(initialOptions: W
         }
     }
 
-    function run(patch: Partial<State>, source: NavigationSource, replace: boolean) {
+    function run(patch: Partial<State>, source: Source, replace: boolean) {
         const expectedRevision = revision + 1;
         const promise = transition(patch, source, replace);
         // A subscriber may synchronously request a newer transition during publication.
@@ -266,7 +260,7 @@ export function createNavigationInstance<State extends object>(initialOptions: W
         return promise;
     }
 
-    const instance: NavigationInstance<State> = {
+    const instance: Instance<State> = {
         definition,
         scope,
         session,

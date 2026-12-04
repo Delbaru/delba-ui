@@ -1,4 +1,4 @@
-import type { RichEditorProps, RichEditorContentProps } from '../../../src/core/RichEditor';
+import type { Props as RichEditorProps, ContentProps as RichEditorContentProps } from '../../../src/core/RichEditor';
 import { TextNode } from 'lexical';
 import { LinkNode } from '@lexical/link';
 import { ListNode, ListItemNode } from '@lexical/list';

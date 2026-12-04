@@ -19,7 +19,7 @@ test('motion belongs to the field frame and preserves the native input contract'
   const html = renderToStaticMarkup(createElement(Input, {
     id: 'title', name: 'title', form: 'editor', label: 'Title',
     type: 'text', defaultValue: 'New entry', nativeValidation: true, required: true,
-    animate: { hover: { effect: 'rise' }, idle: { effect: 'glow' } },
+    frontend: { motion: { animate: { hover: { effect: 'rise' }, idle: { effect: 'glow' } } } },
   }));
   assert.match(html, /^<div[^>]*data-ui-hover="rise"[^>]*data-ui-idle="glow"/);
   assert.match(html, /<label[^>]*for="title"/);

@@ -1,4 +1,4 @@
-export { Text, type TextProps } from './Text';
+export { Text } from './Text';
 export type { AnimationKey, AnimationOptions, TextAnimate } from './animations/types';
 export type { TextTimelineAnimate, EffectStartAt, TextEffectKey } from './animations/timeline';
 export type { CounterOptions, CounterTrigger } from './animations/counter/types';
@@ -7,4 +7,4 @@ export type { TextClipOptions } from './animations/textClip/types';
 export type { TextRevealOptions } from './animations/textReveal/types';
 export { useCountUp, type UseCountUpOptions } from './animations/counter/useCountUp';
 
-export type { TextPresets } from './Text.types';
+export type { Props } from './Text.types';

@@ -4,7 +4,7 @@ import {
   decodeHtmlEntities,
   stripHtmlTags,
   resolveResponsive,
-  type ResponsiveValue,
+  type Responsive,
 } from '#core';
 import { DEFAULT_TEXT_FORMAT } from './Text.config';
 
@@ -22,7 +22,7 @@ const splitByBr = (value: string): (string | React.ReactElement)[] => {
  */
 export function resolveTextContent(
   children: React.ReactNode,
-  format: ResponsiveValue<TextFormat> = DEFAULT_TEXT_FORMAT,
+  format: Responsive<TextFormat> = DEFAULT_TEXT_FORMAT,
 ): React.ReactNode {
   if (typeof children !== 'string') return children;
 

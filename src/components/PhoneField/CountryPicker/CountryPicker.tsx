@@ -78,15 +78,15 @@ export const CountryPicker = memo(function CountryPicker({
 
   return (
     <Dropdown
-      className={styles.CountryPicker}
-      panel={{
+        className={styles.CountryPicker}
+        panel={{
         portal: true,
         strategy: 'fixed',
         side: 'start',
         className: styles.countryPanel,
         keepMounted: false,
       }}
-      trigger={
+        trigger={
         <Button
             type="button"
             disabled={disabled}
@@ -101,32 +101,30 @@ export const CountryPicker = memo(function CountryPicker({
     >
       {(close) => (
         <Flex
-          dir={['column', 'column', 'column']}
-          w={[320, 320, 320]}
-          maxH={[
+            dir={['column', 'column', 'column']}
+            w={[320, 320, 320]}
+            max_h={[
             'var(--floating-available)',
             'var(--floating-available)',
             'var(--floating-available)',
           ]}
-          maxW={[
+            max_w={[
             'calc(100vw - 32 * var(--rpx))',
             'calc(100vw - 32 * var(--rpx))',
             'calc(100vw - 32 * var(--rpx))',
           ]}
-          border={[
-            'calc(1 * var(--rpx)) solid var(--line)',
-            'calc(1 * var(--rpx)) solid var(--line)',
-            'calc(1 * var(--rpx)) solid var(--line)',
-          ]}
-          r={[8, 8, 8]}
-          bg={['var(--background)', 'var(--background)', 'var(--background)']}
-          className={styles.countryContent}
-          role="dialog"
-          aria-label={words.choose}
+            border_width={1}
+            border_style="solid"
+            border_color="var(--line)"
+            r={[8, 8, 8]}
+            bg={['var(--background)', 'var(--background)', 'var(--background)']}
+            className={styles.countryContent}
+            role="dialog"
+            aria-label={words.choose}
         >
           <Flex
-            p={[8, 8, 8]}
-            borderB={[
+              p={[8, 8, 8]}
+              border_bottom={[
               'calc(1 * var(--rpx)) solid var(--line)',
               'calc(1 * var(--rpx)) solid var(--line)',
               'calc(1 * var(--rpx)) solid var(--line)',
@@ -146,17 +144,17 @@ export const CountryPicker = memo(function CountryPicker({
           <Flex
               className={styles.countryResults}
               dir={['column', 'column', 'column']}
-              maxH={[280, 280, 280]}
-              minH={[0, 0, 0]}
+              max_h={[280, 280, 280]}
+              min_h={[0, 0, 0]}
               role="group"
               aria-label={words.countries}
           >
             {countryGroups.length > 0 ? (
               countryGroups.map((group, groupIndex) => (
                 <Flex
-                  className={styles.countryGroup}
-                  dir={['column', 'column', 'column']}
-                  borderT={
+                    className={styles.countryGroup}
+                    dir={['column', 'column', 'column']}
+                    border_top={
                     groupIndex > 0
                       ? [
                           'calc(1 * var(--rpx)) solid var(--line)',
@@ -165,11 +163,11 @@ export const CountryPicker = memo(function CountryPicker({
                         ]
                       : [null, null, null]
                   }
-                  key={group.callingCode}
+                    key={group.callingCode}
                 >
                   <Text
                       as="div"
-                      variant={['caption', 'caption', 'caption']}
+                      font={['caption', 'caption', 'caption']}
                       p={[4, 4, 4]}
                       pl={[12, 12, 12]}
                       bg={['var(--background)', 'var(--background)', 'var(--background)']}
@@ -183,16 +181,43 @@ export const CountryPicker = memo(function CountryPicker({
                       <Button
                           key={option.code}
                           type="button"
-                          variant={['tertiary', 'tertiary', 'tertiary']}
+                          bg="var(--secondary)"
+                          color="var(--on-fill, var(--secondary-foreground))"
+                          p={0}
+                          pl={64}
+                          pr={64}
+                          r="var(--button-radius, var(--radius-sm))"
+                          border_width={2}
+                          border_style="solid"
+                          border_color="var(--secondary)"
+                          states={{
+                              hover: {
+                                  bg: 'var(--secondary-hover)',
+                                  border_color: 'var(--secondary-hover)',
+                              },
+                              pressed: {
+                                  bg: 'var(--secondary-pressed)',
+                                  border_color: 'var(--secondary-pressed)',
+                              },
+                              disabled: {
+                                  opacity: 0.2,
+                              },
+                          }}
                           aria-pressed={option.code === country}
                           w={['100%', '100%', '100%']}
-                          justifyContent={['space_between', 'space_between', 'space_between']}
+                          justify={['space_between', 'space_between', 'space_between']}
                           onClick={() => handleCountryChange(option.code, close)}
                       >
-                        <Text as="span" variant={['inherit', 'inherit', 'inherit']}>
+                        <Text
+                            as="span"
+                            font={['inherit', 'inherit', 'inherit']}
+                        >
                           {option.name} ({option.code})
                         </Text>
-                        <Text as="span" variant={['inherit', 'inherit', 'inherit']}>
+                        <Text
+                            as="span"
+                            font={['inherit', 'inherit', 'inherit']}
+                        >
                           +{option.callingCode}
                         </Text>
                       </Button>
@@ -201,7 +226,12 @@ export const CountryPicker = memo(function CountryPicker({
                 </Flex>
               ))
             ) : (
-              <Text as="div" variant={['body', 'body', 'body']} p={[12, 12, 12]} color="var(--text-muted)">
+              <Text
+                  as="div"
+                  font={['body', 'body', 'body']}
+                  p={[12, 12, 12]}
+                  color="var(--text-muted)"
+              >
                 {words.empty}
               </Text>
             )}

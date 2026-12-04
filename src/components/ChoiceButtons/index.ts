@@ -1,2 +1,4 @@
 export { ChoiceButtons } from './ChoiceButtons';
-export type { ChoiceButtonsItem, ChoiceButtonsProps } from './ChoiceButtons.types';
+export type { Item } from './ChoiceButtons.types';
+
+export type { Props } from './ChoiceButtons.types';

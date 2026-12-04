@@ -1,12 +1,10 @@
-import type { LexicalTextareaProps } from '../../../src/components/RichTextarea';
+import type { Props as LexicalTextareaProps } from '../../../src/components/RichTextarea';
 
-export const editor = {
-  animate: {
-    appearance: { when: 'inView', effect: 'up' },
+export const editor = { frontend: { motion: { animate: {
+    appearance: { when: 'in_view', effect: 'up' },
     hover: { effect: 'rise' },
     idle: { effect: 'glow' },
-  },
-} satisfies LexicalTextareaProps;
+  } },  } } satisfies LexicalTextareaProps;
 
 // @ts-expect-error the editor preserves its editable document and has no keyed change effect
-export const documentSwap = { animate: { change: { effect: 'fade', key: 'new-document' } } } satisfies LexicalTextareaProps;
+export const documentSwap = { frontend: { motion: { animate: { change: { effect: 'fade', key: 'new-document' } } },  } } satisfies LexicalTextareaProps;

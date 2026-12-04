@@ -3,16 +3,22 @@
 import type { WithRef } from '#core';
 import { Flex } from '../Flex';
 import { useNativeCarousel } from './NativeCarousel.model';
-import type { NativeCarouselProps } from './NativeCarousel.types';
+import type { Props } from './NativeCarousel.types';
 import styles from './NativeCarousel.module.scss';
 
-export function NativeCarousel(props: WithRef<NativeCarouselProps, HTMLDivElement>) {
+export function NativeCarousel(props: WithRef<Props, HTMLDivElement>) {
     const carousel = useNativeCarousel(props);
 
     return (
         <Flex {...carousel.root}>
-            <div ref={carousel.viewport} className={styles.Viewport}>
-                <div ref={carousel.track} className={styles.Track}>
+            <div
+                ref={carousel.viewport}
+                className={styles.Viewport}
+            >
+                <div
+                    ref={carousel.track}
+                    className={styles.Track}
+                >
                     {carousel.slides.map(slide => (
                         <div
                             key={slide.key}
@@ -26,7 +32,11 @@ export function NativeCarousel(props: WithRef<NativeCarouselProps, HTMLDivElemen
                     ))}
                 </div>
             </div>
-            <span className={styles.Announcement} aria-live={carousel.announcement['aria-live']} aria-atomic>
+            <span
+                className={styles.Announcement}
+                aria-live={carousel.announcement['aria-live']}
+                aria-atomic
+            >
                 {carousel.announcement.content}
             </span>
         </Flex>

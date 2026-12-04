@@ -1,21 +1,21 @@
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { box as BoxContract } from '../../core/layout/box';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+
+import type { Style, States } from '../../core/Preset';
 import type React from 'react';
 import type { CSSProperties } from 'react';
 import type {
-    BoxLayoutProps,
     ComponentStateValue,
     FieldValueChangeHandler,
-    ResponsiveValue,
+    Responsive,
     StateLinkInput,
 } from '#core';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { Channels as MotionChannels, Options as MotionOptions } from '#core/Motion';
 import type { TextRole, TextVariantName } from '../../core/base/typography';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
-type VariantKey = 'primary' | 'secondary';
-type SizeKey = 'default' | 'fullWidth';
 
-export interface TextareaProps
-    extends Omit<
+export interface Props
+    extends BoxContract.Props,
+        Omit<
             React.TextareaHTMLAttributes<HTMLTextAreaElement>,
             | 'color'
             | 'placeholder'
@@ -25,14 +25,12 @@ export interface TextareaProps
             | 'height'
             | 'minHeight'
             | 'maxHeight'
-        >,
-        BoxLayoutProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
+        > {
     /** Native visual defaults; explicit props override each preset field. */
-    preset?: Preset<TextareaProps>;
-    states?: PresetStates<TextareaProps>;
+    preset?: Style<Props>;
+    states?: States<Props>;
     /** Motion channels for the field frame. */
-    animate?: MotionChannels;
+    frontend?: { motion?: Omit<MotionOptions, 'animate'> & { animate?: MotionChannels }; collapse?: CollapseInput };
     style?: CSSProperties;
     /** Оформление нативного textarea; style корня относится ко всему полю. */
     field?: { className?: string; style?: CSSProperties };
@@ -41,25 +39,22 @@ export interface TextareaProps
     /** Значение модели после ввода или восстановления seed. */
     onValueChange?: FieldValueChangeHandler<HTMLTextAreaElement>;
 
-    variant?: ResponsiveValue<VariantKey>;
-    size?: ResponsiveValue<SizeKey>;
-
     /** Theme typography for the actual field, inherited by the textarea. */
     font?: TextRole | TextVariantName;
     color?: string;
 
     placeholder?: string;
-    placeholderColor?: string;
+    placeholder_color?: string;
 
     seed?: string;
 
     loading?: boolean;
     label?: string;
-    labelColor?: string;
+    label_color?: string;
     comment?: string;
 
     /** Grow to content, keeping rows as the initial height and a 40vh cap. */
-    autoGrow?: boolean;
+    auto_grow?: boolean;
     /** Continue a list on plain Enter; returning null keeps native editing. */
     autoContinue?: (value: string, caret: number) => { value: string; caret: number } | null;
     /** Optional composition content inside the field frame. */
@@ -67,18 +62,15 @@ export interface TextareaProps
     /** Native field and actions flow; column is the default. */
     layout?: 'column' | 'row';
     /** Space between the editable value, attachments and actions. */
-    gap?: ResponsiveValue<number>;
+    gap?: Responsive<number>;
     rows?: number;
     length?: { min?: number; max?: number };
-    showCount?: boolean;
+    show_count?: boolean;
 
-    countPlacement?: 'inside' | 'below';
+    count_placement?: 'inside' | 'below';
 
     error?: string;
-    errorPlacement?: 'inside' | 'below';
-
-    /** Сворачивать поле целиком, включая подпись, ошибку и комментарий. */
-    collapse?: CollapseOptions;
+    error_placement?: 'inside' | 'below';
 
     state?: ComponentStateValue;
 
@@ -86,15 +78,12 @@ export interface TextareaProps
     emptyMessage?: string;
     validate?: (value: string) => string | undefined;
 
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
     'data-point-events'?: string;
 
     /** Класс на САМО поле (внутренний .Textarea — тот, что несёт фон/рамку), а не на обёртку
      *  с label/comment, куда садится className. Нужен скин-обёрткам (SharedTextarea), которые
      *  красят поле осями из components/system/_axes.scss: без этого класс-ось приземлился бы
      *  на обёртку и покрасил бы заодно подпись. */
-    fieldClassName?: string;
+    field_class_name?: string;
 }
-
-/** Named native visual defaults authored by the consumer. */
-export type TextareaPresets = PresetMap<TextareaProps>;

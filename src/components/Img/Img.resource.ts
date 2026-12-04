@@ -1,9 +1,11 @@
+import type { box as BoxContract } from '../../core/layout/box';
+
 import { getImageProps, type ImageProps } from 'next/image';
-import { resolveResponsive, type BoxLayoutProps } from '#core';
+import { resolveResponsive, } from '#core';
 import { SCALE } from '../../core/scale';
 import { imageUnoptimized, nativeImageSizes } from './optimization';
 import { imageSourceSizes } from './source-sizing';
-import type { ImgProps, ImgSource } from './Img.types';
+import type { Props, Source as ImgSource } from './Img.types';
 import { IMG_DEFAULTS } from './Img.config';
 
 export function imageAddress(source: ImgSource): string {
@@ -11,15 +13,15 @@ export function imageAddress(source: ImgSource): string {
   return 'default' in source ? source.default.src : source.src;
 }
 
-export function prepareImage(props: ImgProps, box: BoxLayoutProps, native: Omit<ImageProps, 'src' | 'alt'>) {
-  const { src, sizes, sizesWidth, sizesHeight, objectFit, quality, priority, loading, fetchPriority } = props;
+export function prepareImage(props: Props, box: BoxContract.Props, native: Omit<ImageProps, 'src' | 'alt'>) {
+  const { src, sizes, sizes_width, sizes_height, object_fit, quality, priority, loading, fetchPriority } = props;
   if (quality !== undefined && (quality < 1 || quality > 100)) {
     throw new Error(`[Img] quality must be between 1 and 100. Got: ${quality}`);
   }
   const [desktop, mobile, tablet] = Array.isArray(src) ? src : [src, null, null];
-  const automatic = !sizes && sizesWidth === undefined && sizesHeight === undefined && !priority
+  const automatic = !sizes && sizes_width === undefined && sizes_height === undefined && !priority
     && native.preload !== true && loading !== 'eager'
-    && objectFit !== undefined && resolveResponsive(objectFit).every(value => value === 'contain');
+    && object_fit !== undefined && resolveResponsive(object_fit).every(value => value === 'contain');
   const shared = {
     ...native,
     loading: priority ? 'eager' : (loading ?? (automatic ? 'lazy' : undefined)),
@@ -31,9 +33,9 @@ export function prepareImage(props: ImgProps, box: BoxLayoutProps, native: Omit<
 
   function prepare(source: ImgSource, main = false) {
     const fallback = sizes || imageSourceSizes({
-      width: sizesWidth ?? props.rootW ?? box.w,
-      height: sizesHeight ?? props.rootH ?? box.h,
-      aspectRatio: props.aspectRatio, objectFit: objectFit ?? IMG_DEFAULTS.objectFit, source, scale: SCALE,
+      width: sizes_width ?? props.root_w ?? box.w,
+      height: sizes_height ?? props.root_h ?? box.h,
+      ratio: props.ratio, object_fit: object_fit ?? IMG_DEFAULTS.object_fit, source, scale: SCALE,
     });
     return {
       ...shared, src: source,

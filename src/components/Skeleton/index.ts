@@ -1,1 +1,3 @@
 export * from './Skeleton';
+
+export type { Props } from './Skeleton.types';

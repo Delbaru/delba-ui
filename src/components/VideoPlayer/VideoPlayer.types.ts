@@ -1,11 +1,11 @@
-import type { GrowProps, RadiusInput, ResponsiveValue, SizeInput } from '#core';
+import type { GrowProps, RadiusInput, Responsive, SizeInput } from '#core';
 import type { CSSProperties } from 'react';
-import type { SurfaceMotionOptions } from '#core/Motion';
-import type { VideoAnimate } from '../Video';
+import type { Options as SurfaceMotionOptions } from '#core/Motion';
+import type { Animate as VideoAnimate } from '../Video';
 export type MediaSource = string | { src: string };
 
-export type VideoPlayerObjectFit = 'contain' | 'cover' | 'fill' | 'none' | 'scale_down';
-export interface VideoPlayerPreviewSource {
+export type ObjectFit = 'contain' | 'cover' | 'fill' | 'none' | 'scale_down';
+export interface PreviewSource {
     /** Media source URL or source object. */
     src: string;
     /** Start of the represented timeline segment, in seconds. */
@@ -13,8 +13,8 @@ export interface VideoPlayerPreviewSource {
     /** End of the represented timeline segment, in seconds. */
     to: number;
 }
-export type VideoPlayerControlKey = 'play' | 'timeline' | 'time' | 'rate' | 'volume' | 'fullscreen';
-export interface VideoPlayerSnapshot {
+export type ControlKey = 'play' | 'timeline' | 'time' | 'rate' | 'volume' | 'fullscreen';
+export interface Snapshot {
     playing: boolean;
     volume: number;
     muted: boolean;
@@ -23,7 +23,7 @@ export interface VideoPlayerSnapshot {
     fullscreen: boolean;
     ready: boolean;
 }
-export interface VideoPlayerApi {
+export interface Api {
     play(): void;
     pause(): void;
     toggle(): void;
@@ -39,7 +39,7 @@ export interface VideoPlayerApi {
     exitFullscreen(): void;
     toggleFullscreen(): void;
 }
-export interface VideoPlayerController extends VideoPlayerApi {
+export interface Controller extends Api {
     readonly playing: boolean;
     readonly volume: number;
     readonly muted: boolean;
@@ -50,7 +50,7 @@ export interface VideoPlayerController extends VideoPlayerApi {
     readonly time: number;
     getTime(): number;
     subscribe(listener: () => void): () => void;
-    getSnapshot(): VideoPlayerSnapshot;
+    getSnapshot(): Snapshot;
     subscribeTime(listener: (time: number) => void): () => void;
     subscribeSeek(listener: (time: number) => void): () => void;
     _attach(video: HTMLVideoElement, root: HTMLElement | null): void;
@@ -67,13 +67,16 @@ export interface UseVideoPlayerOptions {
     /** Request playback when the internal controller attaches. */
     autoPlay?: boolean;
 }
-export type VideoPlayerApiRef = { current: VideoPlayerApi | null } | ((api: VideoPlayerApi | null) => void);
+export type ApiRef = { current: Api | null } | ((api: Api | null) => void);
 
-export interface VideoPlayerProps extends SizeInput, RadiusInput, GrowProps, Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
+export interface Props extends SizeInput, RadiusInput, GrowProps {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: VideoAnimate };
+    };
     /** Stable playback owner; omitted to create an internal controller. */
-    controller?: VideoPlayerController;
+    controller?: Controller;
     /** Receives commands while mounted and null during cleanup. */
-    apiRef?: VideoPlayerApiRef;
+    apiRef?: ApiRef;
 
     /** Media source URL or source object. */
     src?: MediaSource;
@@ -82,20 +85,20 @@ export interface VideoPlayerProps extends SizeInput, RadiusInput, GrowProps, Pic
     /** Optional source label above the media. */
     label?: string;
     /** Optional icon resource beside the source label. */
-    labelIcon?: string;
+    label_icon?: string;
 
     /** Responsive fit of media inside its frame. */
-    objectFit?: ResponsiveValue<VideoPlayerObjectFit>;
+    object_fit?: Responsive<ObjectFit>;
     /** Responsive player aspect ratio. */
-    aspectRatio?: ResponsiveValue<string>;
+    ratio?: Responsive<string>;
     /** Visible controls; defaults to play, timeline, time, volume and fullscreen. */
-    controls?: VideoPlayerControlKey[];
+    controls?: ControlKey[];
 
     /**
      * Кадры превью над таймлайном, когда `src` плееру не передают (медиа подставляет внешний
      * контроллер). Время превью — `t − from`; вне `[from, to]` показывается только время.
      */
-    preview?: VideoPlayerPreviewSource;
+    preview?: PreviewSource;
 
     /** Скорости кнопки 'rate' по кругу, клик ставит следующую. По умолчанию `[1, 1.25, 1.5, 2]`. */
     rates?: number[];
@@ -109,5 +112,5 @@ export interface VideoPlayerProps extends SizeInput, RadiusInput, GrowProps, Pic
     /** Inline root styles. */
     style?: CSSProperties;
     /** Appearance and hover transform apply to the player surface. */
-    animate?: VideoAnimate;
+
 }

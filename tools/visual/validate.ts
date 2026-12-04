@@ -1,3 +1,4 @@
+import { TYPOGRAPHY_PROPERTIES, TEXT_TRANSFORM } from '../../src/core/layout/typography';
 import type { FrontendConfig } from '../config';
 import { validateMotion } from '../motion';
 import { validateImages } from '../images';
@@ -109,18 +110,18 @@ export function validateFrontend(value: unknown): asserts value is FrontendConfi
 
     required(value.typography, ['body', 'caption', 'micro', 'title'], 'typography');
     names(value.typography, 'typography');
-    const typographyFields = ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textTransform'];
+    const typographyFields = Object.keys(TYPOGRAPHY_PROPERTIES);
     for (const [role, typography] of Object.entries(value.typography)) {
         required(typography, typographyFields, `typography.${role}`);
         for (const field of Object.keys(typography)) {
             if (!typographyFields.includes(field)) fail(`typography.${role}.${field}`, 'is unsupported');
             tuple(typography[field], `typography.${role}.${field}`, (entry, path) => {
-                if (['fontSize', 'fontWeight', 'letterSpacing'].includes(field)) number(entry, path);
-                else if (field === 'lineHeight' && typeof entry === 'number') number(entry, path);
+                if (['font_size', 'font_weight', 'letter_spacing'].includes(field)) number(entry, path);
+                else if (field === 'line_height' && typeof entry === 'number') number(entry, path);
                 else text(entry, path);
-                if (field === 'fontFamily' && !Object.hasOwn(value.fonts as object, String(entry))) fail(path, 'unknown font role');
-                if (field === 'fontSize' && Number(entry) <= 0) fail(path, 'must be positive');
-                if (field === 'textTransform' && !['none', 'uppercase', 'lowercase', 'capitalize', 'full-width'].includes(String(entry))) fail(path, 'invalid text transform');
+                if (field === 'font_family' && !Object.hasOwn(value.fonts as object, String(entry))) fail(path, 'unknown font role');
+                if (field === 'font_size' && Number(entry) <= 0) fail(path, 'must be positive');
+                if (field === 'text_transform' && !Object.hasOwn(TEXT_TRANSFORM, String(entry))) fail(path, 'invalid text transform');
             });
         }
     }

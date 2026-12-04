@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createToastChannel, toast } from '../../../src/components/Toast/Toast.channel';
-import type { ToastOptions } from '../../../src/components/Toast/Toast.types';
+import type { Options as ToastOptions } from '../../../src/components/Toast/Toast.types';
 
 test('direct toast has no server queue and reports an absent browser host', () => {
   assert.equal(toast({ title: 'No SSR notification' }), false);

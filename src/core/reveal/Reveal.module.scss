@@ -23,7 +23,7 @@
   // приезжала с сервера готовой.
   // Проверять «значение непустое» НЕДОСТАТОЧНО: бареный JSX-атрибут React печатает как `="true"`,
   // а не пустой строкой, — под `:not([data-reveal=''])` чужая пометка пролезает целиком.
-  $keys: 'fade', 'up', 'down', 'left', 'right', 'scale', 'expandX', 'blur';
+  $keys: 'fade', 'up', 'down', 'left', 'right', 'scale', 'expand_x', 'blur';
   $list: '';
   @each $key in $keys {
     $list: $list + "[data-reveal='" + $key + "'], ";
@@ -56,7 +56,7 @@
   :where(.Reveal)[data-reveal='right'] { --reveal-t: var(--reveal-shift) 0; }
   :where(.Reveal)[data-reveal='scale'] { --reveal-s: 0.96; }
   // A nonzero initial extent keeps the observer target intersectable, including thin rules.
-  :where(.Reveal)[data-reveal='expandX'] { --reveal-s: 0.001 1; transform-origin: left center; }
+  :where(.Reveal)[data-reveal='expand_x'] { --reveal-s: 0.001 1; transform-origin: left center; }
   :where(.Reveal)[data-reveal='blur'] { --reveal-f: blur(calc(var(--rpx) * 8)); }
 
   @mixin hidden {

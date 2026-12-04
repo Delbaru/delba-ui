@@ -1,4 +1,4 @@
 export const IMG_DEFAULTS = {
-  objectFit: 'cover',
-  objectPosition: 'center',
+  object_fit: 'cover',
+  object_position: 'center',
 } as const;

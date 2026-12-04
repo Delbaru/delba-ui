@@ -1,4 +1,4 @@
-import type { ToastItem } from './Toast.types';
+import type { Item as ToastItem } from './Toast.types';
 
 /** Keep closing cards mounted while limiting the number of open cards. */
 export function appendToast(items: ToastItem[], item: ToastItem, limit: number): ToastItem[] {

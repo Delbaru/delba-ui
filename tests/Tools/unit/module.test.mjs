@@ -108,3 +108,11 @@ test('source preparation coalesces in-flight work and never discovers project co
     assert.notEqual(repeated, first);
     assert.equal(await repeated, true);
 });
+
+test('Frontend module exposes quality checks without a formatter action', () => {
+    assert.equal(Object.hasOwn(declaration.actions, 'format'), false);
+    assert.equal(typeof declaration.actions.check, 'function');
+    assert.equal(typeof declaration.actions.test, 'function');
+    const types = readFileSync(new URL('../../../tools/module.d.mts', import.meta.url), 'utf8');
+    assert.doesNotMatch(types, /formatFrontend|format:/);
+});

@@ -1,8 +1,8 @@
 /** Shared pointer lifecycle only. Docking, status, ACL, order and persistence stay with consumers. */
-export type PointerGestureEndReason =
+export type EndReason =
   | 'up' | 'pointercancel' | 'lostcapture' | 'escape' | 'blur' | 'hidden' | 'dispose';
 
-export interface PointerGestureStart {
+export interface Start {
   currentTarget: HTMLElement;
   button: number;
   pointerId: number;
@@ -11,14 +11,14 @@ export interface PointerGestureStart {
   isPrimary?: boolean;
 }
 
-export interface PointerGestureResult {
-  reason: PointerGestureEndReason;
+export interface Result {
+  reason: EndReason;
   started: boolean;
   clientX: number;
   clientY: number;
 }
 
-export interface PointerGestureOptions {
+export interface Options {
   /** Activates strictly beyond this CSS-pixel threshold. Defaults to zero. */
   threshold?: number;
   /** Prevent selection only once the gesture is active. */
@@ -28,10 +28,10 @@ export interface PointerGestureOptions {
   onStart?: (event: PointerEvent) => void;
   onMove?: (event: PointerEvent) => void;
   /** Called exactly once; callers commit only when reason is up and started is true. */
-  onFinish: (result: PointerGestureResult) => void;
+  onFinish: (result: Result) => void;
 }
 
-export interface PointerGestureSession { cancel(): void; }
+export interface Session { cancel(): void; }
 
 type SelectionLock = { count: number; previous: string };
 const selectionLocks = new WeakMap<Document, SelectionLock>();
@@ -105,7 +105,7 @@ function suppressCancelledPointerClick(doc: Document, origin: HTMLElement, point
 }
 
 /** Capture is deliberately deferred until activation, preserving nested native clicks/focus. */
-export function beginPointerGesture(start: PointerGestureStart, options: PointerGestureOptions): PointerGestureSession | null {
+export function beginGesture(start: Start, options: Options): Session | null {
   if (start.button !== 0 || start.isPrimary === false) return null;
   const origin = start.currentTarget;
   const doc = origin.ownerDocument;
@@ -136,7 +136,7 @@ export function beginPointerGesture(start: PointerGestureStart, options: Pointer
     if (active && !ended) options.onMove?.(event);
   };
 
-  const finish = (reason: PointerGestureEndReason) => {
+  const finish = (reason: EndReason) => {
     if (ended) return;
     ended = true;
     doc.removeEventListener('pointermove', move, { capture: true });

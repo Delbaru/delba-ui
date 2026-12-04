@@ -1,32 +1,32 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { beginPointerGesture, type PointerGestureSession } from '../base/pointer-gesture';
+import { beginGesture, type Session } from '../base/pointer-gesture';
 import { SCALE } from '../scale';
 import type { UiScale } from '../base/scale';
 import { assertLayoutOptions, layoutKeyboardWidth, measureLayout, readLayoutPreferences } from './Geometry';
-import type { LayoutAreaController, LayoutController, LayoutOptions, LayoutStorage } from './Types';
+import type { AreaController, Controller, Options, Storage as LayoutStorage } from './Types';
 
-type AreaActions = Pick<LayoutAreaController, 'setWidth' | 'close'> & {
+type AreaActions = Pick<AreaController, 'setWidth' | 'close'> & {
     pointerDown: (event: PointerEvent<HTMLElement>) => void;
     keyDown: (event: KeyboardEvent<HTMLElement>) => void;
 };
 
-const emptyOptions: LayoutOptions = { areas: {} };
+const emptyOptions: Options = { areas: {} };
 
 /** Per-host controller. It never stores visibility, server data or a global instance registry. */
 export class LayoutStore {
     readonly id: string;
     readonly scope: string;
     readonly storageKey: string;
-    private options: LayoutOptions;
+    private options: Options;
     private width: number;
     private preferred: Record<string, number> = Object.create(null);
-    private snapshot: LayoutController;
-    private serverSnapshot: LayoutController;
+    private snapshot: Controller;
+    private serverSnapshot: Controller;
     private initialized: boolean;
     private readonly listeners = new Set<() => void>();
     private readonly actions = new Map<string, AreaActions>();
     private storage: LayoutStorage | null = null;
-    private gesture: PointerGestureSession | null = null;
+    private gesture: Session | null = null;
     private observer: ResizeObserver | null = null;
     private element: HTMLElement | null = null;
     private resumeElement: HTMLElement | null = null;
@@ -36,7 +36,7 @@ export class LayoutStore {
     private closeRevision = 0;
     private pendingFocus: { name: string; revision: number } | null = null;
 
-    constructor(id: string, scope: string, session: string, options: LayoutOptions = emptyOptions, preferenceScope?: string) {
+    constructor(id: string, scope: string, session: string, options: Options = emptyOptions, preferenceScope?: string) {
         if (!id || !scope) throw new Error('[Layout] id and stable workspace scope are required');
         assertLayoutOptions(options);
         this.id = id;
@@ -59,7 +59,7 @@ export class LayoutStore {
     };
 
     /** Pure first-render initialization when the host declares through use(config), before subscribers exist. */
-    initialize(options: LayoutOptions): void {
+    initialize(options: Options): void {
         if (this.initialized) return;
         assertLayoutOptions(options);
         this.initialized = true;
@@ -69,7 +69,7 @@ export class LayoutStore {
         this.serverSnapshot = this.snapshot;
     }
 
-    configure(options: LayoutOptions): void {
+    configure(options: Options): void {
         if (this.disposed) return;
         assertLayoutOptions(options);
         this.initialized = true;
@@ -232,7 +232,7 @@ export class LayoutStore {
                 const startX = event.clientX;
                 const startWidth = area.width;
                 const scale = this.unitScale;
-                this.gesture = beginPointerGesture(event, {
+                this.gesture = beginGesture(event, {
                     preventSelection: true,
                     onMove: pointer => this.setWidth(name, startWidth + (pointer.clientX - startX) * (edge === 'left' ? -1 : 1) / scale, false),
                     onFinish: result => {
@@ -260,9 +260,9 @@ export class LayoutStore {
         return actions;
     }
 
-    private createSnapshot(): LayoutController {
+    private createSnapshot(): Controller {
         const geometry = measureLayout(this.options, this.width, this.preferred);
-        const areaControllers: Record<string, LayoutAreaController> = Object.create(null);
+        const areaControllers: Record<string, AreaController> = Object.create(null);
         for (const [name, area] of Object.entries(geometry.areas)) {
             const actions = this.getActions(name);
             areaControllers[name] = {
@@ -297,7 +297,7 @@ export class LayoutStore {
                 return area;
             },
             close: this.close,
-        } as unknown as LayoutController;
+        } as unknown as Controller;
     }
 
     private publish(): void {
@@ -309,8 +309,8 @@ export class LayoutStore {
             next.constrained === previous.constrained && next.fits === previous.fits &&
             names.length === Object.keys(previous).filter(name => this.actions.has(name)).length &&
             names.every(name => {
-                const a = next[name] as LayoutAreaController;
-                const b = previous[name] as LayoutAreaController | undefined;
+                const a = next[name] as AreaController;
+                const b = previous[name] as AreaController | undefined;
                 return b && a.width === b.width && a.minWidth === b.minWidth && a.maxWidth === b.maxWidth &&
                     a.active === b.active && a.overlay === b.overlay && a.grow === b.grow && Boolean(a.resize) === Boolean(b.resize);
             });

@@ -1,6 +1,6 @@
 'use client';
 
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { Flex } from '../../Flex';
 import { Skeleton } from '../../Skeleton';
 import { Text } from '../../Text';
@@ -34,24 +34,31 @@ export function TextareaControl({
             <Flex
                 w={control.layout === 'column' ? ['100%', '100%', '100%'] : undefined}
                 grow={control.layout === 'row' ? [1, 1, 1] : undefined}
-                minW={[0, 0, 0]}
-                animate={{
-                    change: {
-                        effect: 'fade',
-                        key: control.loading ? 'skeleton' : 'value',
-                        duration: 'fast',
+                min_w={[0, 0, 0]}
+                frontend={{
+                    motion: {
+                        animate: {
+                            change: {
+                                effect: 'fade',
+                                key: control.loading ? 'skeleton' : 'value',
+                                duration: 'fast',
+                            },
+                        },
                     },
                 }}
             >
                 {control.loading ? (
-                    <Skeleton rows={control.rows} h={[16, 16, 16]} />
+                    <Skeleton
+                        rows={control.rows}
+                        h={[16, 16, 16]}
+                    />
                 ) : (
                     <textarea
                         {...control.native}
                         ref={control.ref}
                         className={cx(styles.field, control.fieldStyle?.className)}
                         style={{
-                            ...(control.autoGrow
+                            ...(control.auto_grow
                                 ? { maxHeight: '40vh', overflowY: 'auto' }
                                 : undefined),
                             ...control.fieldStyle?.style,
@@ -63,17 +70,20 @@ export function TextareaControl({
             {control.slots?.attachments}
 
             {control.slots?.actions && (
-                <Flex justify={['end', 'end', 'end']} align={['center', 'center', 'center']} gap={[4, 4, 4]}>
+                <Flex
+                    justify={['end', 'end', 'end']}
+                    align={['center', 'center', 'center']}
+                    gap={[4, 4, 4]}
+                >
                     {control.slots.actions}
                 </Flex>
             )}
 
             {control.feedback.text && (
                 <Text
+                    font="inherit"
                     id={control.feedback.id}
                     role="alert"
-                    variant={['body', 'body', 'body']}
-                    color="var(--error)"
                     className={styles.inlineError}
                 >
                     {control.feedback.text}
@@ -82,9 +92,7 @@ export function TextareaControl({
 
             {control.counter.visible && control.counter.placement === 'inside' && (
                 <Text
-                    variant={['caption', 'caption', 'caption']}
-                    fontSize={[8, 8, 8]}
-                    color="var(--text-muted)"
+                    font="inherit"
                     aria-live="polite"
                     className={styles.counter}
                 >

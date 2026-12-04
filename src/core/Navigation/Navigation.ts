@@ -1,11 +1,11 @@
 import { focusableElements } from '../base/focus';
 
-export interface NavigationOptions {
+export interface Options {
   axis: 'vertical' | 'horizontal' | 'both';
   loop?: boolean;
 }
 
-export function navigationStep(key: string, axis: NavigationOptions['axis']): -1 | 1 | undefined {
+export function navigationStep(key: string, axis: Options['axis']): -1 | 1 | undefined {
   if (axis !== 'horizontal') {
     if (key === 'ArrowUp') return -1;
     if (key === 'ArrowDown') return 1;
@@ -21,7 +21,7 @@ export function nextNavigationIndex(
   key: string,
   count: number,
   current: number,
-  { axis, loop = false }: NavigationOptions,
+  { axis, loop = false }: Options,
 ): number | undefined {
   if (count === 0) return undefined;
   if (key === 'Home') return 0;
@@ -80,7 +80,7 @@ export function navigationTarget(
   items: readonly HTMLElement[],
   target: Element,
   key: string,
-  options: NavigationOptions,
+  options: Options,
 ): HTMLElement | undefined {
   const current = items.findIndex(item => item.contains(target));
   const index = nextNavigationIndex(key, items.length, current, options);

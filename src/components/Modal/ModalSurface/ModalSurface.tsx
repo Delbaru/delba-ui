@@ -2,7 +2,7 @@
 
 import type { WithRef } from '#core';
 import { Flex } from '../../Flex';
-import type { ModalSurfaceProps } from '../Modal.types';
+import type { SurfaceProps as ModalSurfaceProps } from '../Modal.types';
 import { useModalSurface } from './ModalSurface.model';
 
 export function ModalSurface(props: WithRef<ModalSurfaceProps, HTMLDivElement>) {
@@ -13,7 +13,10 @@ export function ModalSurface(props: WithRef<ModalSurfaceProps, HTMLDivElement>) 
       <Flex {...modal.overlay} />
       <Flex {...modal.dialog}>
         {modal.controls}
-        <Flex display={['block', 'block', 'block']} {...modal.scroll}>
+        <Flex
+            display={['block', 'block', 'block']}
+            {...modal.scroll}
+        >
           {typeof modal.children === 'function' ? modal.children(modal.close) : modal.children}
         </Flex>
       </Flex>

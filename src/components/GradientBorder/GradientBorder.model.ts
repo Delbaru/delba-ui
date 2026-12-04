@@ -1,16 +1,20 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { cx, type WithRef } from '#core';
+import { classes as cx, type WithRef } from '#core';
 import { useElement } from '#core/Element';
 import { motionTimeCss } from '../../core/base/timing';
 import { useAnimationVisibility } from '../../hooks/useAnimationVisibility';
-import type { GradientBorderProps } from './GradientBorder.types';
+import type { Props } from './GradientBorder.types';
 import styles from './GradientBorder.module.scss';
 
 export function useGradientBorder({
-  ref, animate, className, style,
-}: WithRef<Omit<GradientBorderProps, 'gradient' | 'width'>, HTMLSpanElement>) {
+        frontend,
+        ref,
+        className,
+        style
+    }: WithRef<Omit<Props, 'gradient' | 'width'>, HTMLSpanElement>) {
+    const { animate } = frontend?.motion ?? {};
   const trace = animate?.idle;
   const visibilityRef = useAnimationVisibility(Boolean(trace));
   const traceStyle: (CSSProperties & { '--gradient-border-duration': string }) | undefined = trace

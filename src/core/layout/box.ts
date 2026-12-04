@@ -17,44 +17,46 @@ import {
     type PositionProps,
     type VisibilityProps,
 } from '../base/shared-props';
-import { resolveResponsive, type ResponsiveValue } from '../base/responsive';
+import { resolveResponsive, type Responsive } from '../base/responsive';
 import type { ClassBuilder } from './layout-classes';
 
 /** Пропсы «коробки», которые одинаково понимает корень любого компонента. */
-export interface BoxLayoutProps
-    extends LayoutSpaceProps,
-        SizePropsShort,
-        RadiusPropsShort,
-        BorderStyleProps,
-        AspectRatioProps,
-        GrowProps,
-        ShrinkProps,
-        AlignSelfProps,
-        PositionProps,
-        VisibilityProps,
-        TypographyProps,
-        VisualProps {
-    /** Фон коробки на каждой полосе ширины. */
-    bg?: ResponsiveValue<string>;
+export namespace box {
+    export interface Props
+        extends LayoutSpaceProps,
+            SizePropsShort,
+            RadiusPropsShort,
+            BorderStyleProps,
+            AspectRatioProps,
+            GrowProps,
+            ShrinkProps,
+            AlignSelfProps,
+            PositionProps,
+            VisibilityProps,
+            TypographyProps,
+            VisualProps {
+        /** Фон коробки на каждой полосе ширины. */
+        bg?: Responsive<string>;
+    }
 }
 
 export const BOX_LAYOUT_KEYS = [
     'bg',
-    'fontSize',
-    'fontWeight',
-    'lineHeight',
-    'fontFamily',
-    'letterSpacing',
-    'textTransform',
-    'textAlign',
-    'whiteSpace',
+    'font_size',
+    'font_weight',
+    'line_height',
+    'font_family',
+    'letter_spacing',
+    'text_transform',
+    'text_align',
+    'white_space',
     'opacity',
     'cursor',
     'overflow',
-    'overflowX',
-    'overflowY',
-    'zIndex',
-    'boxShadow',
+    'overflow_x',
+    'overflow_y',
+    'z_index',
+    'box_shadow',
     'p',
     'pt',
     'pr',
@@ -66,39 +68,35 @@ export const BOX_LAYOUT_KEYS = [
     'mb',
     'ml',
     'w',
-    'minW',
-    'maxW',
+    'min_w',
+    'max_w',
     'h',
-    'minH',
-    'maxH',
+    'min_h',
+    'max_h',
     'r',
     'tlr',
     'trr',
     'brr',
     'blr',
-    'borderTLR',
-    'borderTRR',
-    'borderBRR',
-    'borderBLR',
     'border',
-    'borderC',
-    'borderS',
-    'borderW',
-    'borderT',
-    'borderR',
-    'borderB',
-    'borderL',
-    'aspectRatio',
+    'border_color',
+    'border_style',
+    'border_width',
+    'border_top',
+    'border_right',
+    'border_bottom',
+    'border_left',
+    'ratio',
     'grow',
     'shrink',
-    'alignSelf',
+    'align_self',
     'position',
     'top',
     'bottom',
     'left',
     'right',
     'hide',
-] as const satisfies readonly (keyof BoxLayoutProps)[];
+] as const satisfies readonly (keyof box.Props)[];
 
 export type BoxLayoutKey = (typeof BOX_LAYOUT_KEYS)[number];
 
@@ -111,9 +109,9 @@ type WithoutBoxLayout<P> = P extends unknown ? Omit<P, BoxLayoutKey> : never;
  * Делит пропсы на «коробку» и остальное (остальное уходит на DOM-узел). Единственное место,
  * где нужны приведения: TypeScript не сужает тип ключа по членству в Set.
  */
-export function splitBoxLayout<P extends BoxLayoutProps>(
+export function splitBoxLayout<P extends box.Props>(
     props: P,
-): { box: BoxLayoutProps; rest: WithoutBoxLayout<P> } {
+): { box: box.Props; rest: WithoutBoxLayout<P> } {
     const box: Record<string, unknown> = {};
     const rest: Record<string, unknown> = {};
 
@@ -122,11 +120,11 @@ export function splitBoxLayout<P extends BoxLayoutProps>(
         else rest[key] = value;
     }
 
-    return { box: box as BoxLayoutProps, rest: rest as WithoutBoxLayout<P> };
+    return { box: box as box.Props, rest: rest as WithoutBoxLayout<P> };
 }
 
 /** Классы утилит корня из пропсов коробки. Не заданный проп ничего не добавляет. */
-export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
+export function boxLayout(c: ClassBuilder, box: box.Props): string[] {
     return [
         ...layoutSpaceClasses(c, box),
         ...typographyClasses(c, box),
@@ -134,10 +132,10 @@ export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
         ...sizeClasses(c, box),
         ...c.value('bg', box.bg),
         ...borderClasses(c, box),
-        ...c.value('ratio', box.aspectRatio),
+        ...c.value('ratio', box.ratio),
         ...c.value('grow', box.grow),
         ...c.value('shrink', box.shrink),
-        ...c.value('alignSelf', box.alignSelf),
+        ...c.value('align_self', box.align_self),
         ...c.value('position', box.position),
         ...c.value('top', box.top),
         ...c.value('bottom', box.bottom),
@@ -148,7 +146,7 @@ export function boxLayout(c: ClassBuilder, box: BoxLayoutProps): string[] {
 }
 
 /** Visibility retains its native important declaration independently of ordinary paint. */
-export function visibilityClasses(c: ClassBuilder, hide: BoxLayoutProps['hide']): string[] {
+export function visibilityClasses(c: ClassBuilder, hide: box.Props['hide']): string[] {
     if (hide === undefined) return [];
     const hidden = resolveResponsive(hide);
     return c.value('hide', [

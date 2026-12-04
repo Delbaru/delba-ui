@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beginPointerGesture, type PointerGestureResult } from '../../../../src/core/base/pointer-gesture';
+import { beginGesture as beginPointerGesture, type Result } from '../../../../src/core/base/pointer-gesture';
 
 class FakeElement extends EventTarget {
   nodeType = 1;
@@ -38,7 +38,7 @@ function fixture() {
 
 test('zero/subthreshold movement does not capture or intercept nested title clicks', () => {
   const f = fixture();
-  const finish: PointerGestureResult[] = [];
+  const finish: Result[] = [];
   beginPointerGesture(f.start(), { threshold: 4, suppressClick: true, onFinish: value => finish.push(value) });
   assert.equal(f.origin.captured.size, 0, 'pointerdown must not steal native focus/click');
   f.move(7, 13);
@@ -50,7 +50,7 @@ test('zero/subthreshold movement does not capture or intercept nested title clic
 
 test('successful drag blocks only matching pointer-generated click, never keyboard/different target/pointer', () => {
   const f = fixture();
-  const result: PointerGestureResult[] = [];
+  const result: Result[] = [];
   const session = beginPointerGesture(f.start(), {
     threshold: 4, preventSelection: true, suppressClick: true,
     onFinish: value => result.push(value),
@@ -73,7 +73,7 @@ test('successful drag blocks only matching pointer-generated click, never keyboa
 
 test('pointercancel is rollback and never blocks a subsequent independent click', () => {
   const f = fixture();
-  const results: PointerGestureResult[] = [];
+  const results: Result[] = [];
   beginPointerGesture(f.start(), { threshold: 4, suppressClick: true, onFinish: value => results.push(value) });
   f.move();
   f.emit('pointercancel', { pointerId: 7 });
@@ -83,7 +83,7 @@ test('pointercancel is rollback and never blocks a subsequent independent click'
 
 test('Escape and lostcapture ignore other inputs, but suppress the canceled pointer click after its up', () => {
   const f = fixture();
-  const results: PointerGestureResult[] = [];
+  const results: Result[] = [];
   beginPointerGesture(f.start(), { threshold: 4, suppressClick: true, onFinish: value => results.push(value) });
   f.move();
   f.emit('keydown', { key: 'Escape', isComposing: false });

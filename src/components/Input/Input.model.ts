@@ -11,12 +11,12 @@ import { useDatePicker } from './InputCalendar/InputCalendar';
 import { inputConfig } from './Input.config';
 import { inputModes } from './Input.modes';
 import { useInputActions } from './InputActions/InputActions';
-import type { InputProps } from './Input.types';
+import type { Props } from './Input.types';
 import styles from './Input.module.scss';
 
 function useInputBinding(
-    props: WithRef<InputProps, HTMLInputElement>,
-): WithRef<InputProps, HTMLInputElement> {
+    props: WithRef<Props, HTMLInputElement>,
+): WithRef<Props, HTMLInputElement> {
     const field = useFormField<unknown>(props.name);
     const nativeFile = useRef<HTMLInputElement | null>(null);
     const fileRef = useMergedRefs(nativeFile, props.ref);
@@ -70,10 +70,9 @@ function useInputBinding(
 }
 
 /** Connects one field engine to Input's view and optional calendar. */
-export function useInput(input: WithRef<InputProps, HTMLInputElement>) {
+export function useInput(input: WithRef<Props, HTMLInputElement>) {
     const props = useInputBinding(usePresetProps(input, {
         target: 'field',
-        nativeOnly: ['variant', 'size'],
     }));
     const options = inputConfig.read(props);
     const mode = useMemo(
@@ -119,7 +118,7 @@ export function useInput(input: WithRef<InputProps, HTMLInputElement>) {
         id: field.id,
         error: field.validation.message,
         comment: props.comment,
-        placement: mode.errorPlacement ?? props.errorPlacement ?? 'inside',
+        placement: mode.error_placement ?? props.error_placement ?? 'inside',
         active,
         describedBy: props['aria-describedby'],
         errorClassName: styles.belowError,

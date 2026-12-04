@@ -3,11 +3,11 @@
 import { useEffect, useState } from 'react';
 import { INITIAL_CAROUSEL_PLAYBACK } from '../playback';
 import { formatRemainingSeconds } from './CarouselTimer.config';
-import type { CarouselTimerProps } from './CarouselTimer.types';
+import type { Props } from './CarouselTimer.types';
 
 export function useCarouselTimer({
     controller, format = formatRemainingSeconds,
-}: Pick<CarouselTimerProps, 'controller' | 'format'>) {
+}: Pick<Props, 'controller' | 'format'>) {
     const [node, setNode] = useState<HTMLSpanElement | null>(null);
     useEffect(() => {
         if (!node) return;

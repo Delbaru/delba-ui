@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MEDIA_QUERY } from '#core';
+import { query as MEDIA_QUERY } from '#core';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { attachMarquee } from './Marquee.motion';
-import type { MarqueeProps } from './Marquee.types';
+import type { Props } from './Marquee.types';
 
 /** Owns React visibility and copy count; the motion session owns listeners and frames. */
 export function useMarquee({
@@ -12,7 +12,7 @@ export function useMarquee({
   reverse,
   paused,
   draggable,
-}: Required<Pick<MarqueeProps, 'speed' | 'reverse' | 'paused' | 'draggable'>>) {
+}: Required<Pick<Props, 'speed' | 'reverse' | 'paused' | 'draggable'>>) {
   const rootRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLElement>(null);
   const [copies, setCopies] = useState(2);

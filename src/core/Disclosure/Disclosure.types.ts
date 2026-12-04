@@ -1,53 +1,51 @@
 import type { ReactNode } from 'react';
-import type { ButtonProps } from '../../components/Button/Button.types';
-import type { FlexProps } from '../../components/Flex/Flex.types';
+import type { Props as ButtonProps } from '../../components/Button/Button.types';
+import type { Props as FlexProps } from '../../components/Flex/Flex.types';
 import type { WithRef } from '../base/with-ref';
-import type { NavigationOptions } from '../Navigation';
+import type { Options } from '../Navigation';
 import type { CollapseSettings } from '../../components/Collapse/CollapseWrap';
 
 /** Opening, browser-find and control ownership stay with Disclosure. */
-export type DisclosureCollapseOptions = Omit<CollapseSettings, 'ref' | 'onOpenChange' | 'onFound'>;
+export type CollapseOptions = Omit<CollapseSettings, 'ref' | 'onOpenChange' | 'onFound'>;
 
-export type DisclosureHeading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+export type Heading = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 type Direction = NonNullable<FlexProps['dir']>;
-type TriggerLayout = Pick<ButtonProps, 'w' | 'justifyContent' | 'textAlign'>;
+type TriggerLayout = Pick<ButtonProps, 'w' | 'justify' | 'text_align'>;
 
-export interface DisclosureConfiguration {
+export interface Config {
   readonly defaults: {
-    readonly headingAs: DisclosureHeading;
+    readonly headingAs: Heading;
     readonly collapsible: boolean;
     readonly dir: Direction;
     readonly item?: Readonly<{ dir: Direction; trigger: Readonly<TriggerLayout> }>;
   };
-  readonly navigation: Readonly<NavigationOptions>;
+  readonly navigation: Readonly<Options>;
 }
 
-export interface DisclosureDefinition extends DisclosureConfiguration {
+export interface Definition extends Config {
   readonly token: symbol;
 }
 
 type DisclosureSurface = Omit<FlexProps,
-  | 'defaultValue' | 'ui' | 'dangerouslySetInnerHTML'
-  | 'collapse' | 'collapseGap' | 'collapseFade' | 'collapseAxis' | 'collapseAppear'
-  | 'collapseOverflowVisible' | 'collapseKeepMounted' | 'onCollapseEnd' | 'onCollapseFound'
-  | 'href' | 'target' | 'rel' | 'download' | 'newTab' | 'nofollow' | 'noreferrer' | 'linkState'
+  | 'defaultValue' | 'frontend' | 'dangerouslySetInnerHTML'
+  | 'href' | 'target' | 'rel' | 'download' | 'new_tab' | 'nofollow' | 'noreferrer' | 'link_state'
 > & {
-  ui?: Omit<NonNullable<FlexProps['ui']>, 'collapse' | 'disclosure'>;
+  frontend?: Omit<NonNullable<FlexProps['frontend']>, 'collapse' | 'disclosure'>;
 };
 
 type DisclosureGroupProps = DisclosureSurface & {
   /** Defaults for each panel; an item can override individual settings. */
-  collapse?: DisclosureCollapseOptions;
+  collapse?: CollapseOptions;
   /** Уровень заголовка над триггером. Пункт может переопределить его. */
-  headingAs?: DisclosureHeading;
+  headingAs?: Heading;
   /** Общий индикатор пунктов. Для отдельного пункта `null` скрывает индикатор. */
   indicator?: ReactNode;
   /** Повторное нажатие закрывает единственный открытый пункт. В multiple закрытие доступно всегда. */
   collapsible?: boolean;
 };
 
-export type DisclosureSingleProps = DisclosureGroupProps & {
+export type SingleProps = DisclosureGroupProps & {
   multiple?: false;
   /** Открытый ключ. `null` закрывает все пункты в управляемом режиме. */
   value?: string | null;
@@ -56,7 +54,7 @@ export type DisclosureSingleProps = DisclosureGroupProps & {
   onValueChange?: (value: string | null) => void;
 };
 
-export type DisclosureMultipleProps = DisclosureGroupProps & {
+export type MultipleProps = DisclosureGroupProps & {
   multiple: true;
   /** Открытые ключи в управляемом режиме. */
   value?: readonly string[];
@@ -65,30 +63,30 @@ export type DisclosureMultipleProps = DisclosureGroupProps & {
   onValueChange?: (value: string[]) => void;
 };
 
-export type DisclosureProps = DisclosureSingleProps | DisclosureMultipleProps;
+export type Props = SingleProps | MultipleProps;
 
-export type DisclosureTriggerOptions = WithRef<Omit<ButtonProps,
+export type TriggerOptions = WithRef<Omit<ButtonProps,
   | 'id' | 'role' | 'type' | 'children' | 'content' | 'disabled' | 'dangerouslySetInnerHTML'
-  | 'aria-expanded' | 'aria-controls' | 'aria-disabled' | 'href' | 'ui'
+  | 'aria-expanded' | 'aria-controls' | 'aria-disabled' | 'href' | 'frontend'
 >, HTMLElement> & {
   /** Содержимое кнопки раскрытия. */
   content: ReactNode;
-  ui?: Pick<NonNullable<ButtonProps['ui']>, 'popup'>;
+  frontend?: Pick<NonNullable<ButtonProps['frontend']>, 'popup'>;
 };
 
-type DisclosureItemSurface = Omit<DisclosureSurface, 'animate'>;
+type DisclosureItemSurface = DisclosureSurface;
 type DisclosurePanelOptions = WithRef<Omit<DisclosureItemSurface, 'children' | 'id' | 'role' | 'aria-labelledby'>, HTMLElement>;
 
-export interface DisclosureItemProps extends DisclosureItemSurface {
-  collapse?: DisclosureCollapseOptions;
+export interface ItemProps extends DisclosureItemSurface {
+  collapse?: CollapseOptions;
   /** Стабильный уникальный ключ пункта внутри группы. */
   value: string;
   /** Содержимое и настройки нативной кнопки раскрытия. */
-  trigger: DisclosureTriggerOptions;
+  trigger: TriggerOptions;
   /** Содержимое панели. */
   children?: ReactNode;
   /** Уровень заголовка. По умолчанию используется значение группы. */
-  headingAs?: DisclosureHeading;
+  headingAs?: Heading;
   /** Индикатор пункта. `null` скрывает общий индикатор. */
   indicator?: ReactNode;
   /** Пункт пропускается при навигации и не переключается кнопкой. */

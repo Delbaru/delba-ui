@@ -1,14 +1,14 @@
 'use client';
 
-import { boxLayout, createLayoutClasses, cx, type WithRef } from '#core';
+import { boxLayout, createLayoutClasses, classes as cx, type WithRef } from '#core';
 import { GRADIENT_BORDER_WIDTH } from './GradientBorder.config';
 import { useGradientBorder } from './GradientBorder.model';
-import type { GradientBorderProps } from './GradientBorder.types';
+import type { Props } from './GradientBorder.types';
 
 const classes = createLayoutClasses();
 
 /** Decorative contour of the positioned parent. */
-export function GradientBorder({ gradient, width, ...props }: WithRef<GradientBorderProps, HTMLSpanElement>) {
+export function GradientBorder({ gradient, width, ...props }: WithRef<Props, HTMLSpanElement>) {
   const root = useGradientBorder(props);
   return <span
       {...root}

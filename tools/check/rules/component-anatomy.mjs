@@ -6,20 +6,31 @@ import { globalComponentMarkers } from './project-props.mjs';
 
 const ignoredFile = /\.(?:test|typecheck|type-test|d)\.tsx?$/;
 const componentName = /^[A-Z][A-Za-z0-9]*$/;
+/** @typedef {{ directory: string; name: string; configuration: 'required' | 'none' }} ComponentScaffold */
+/** @param {string} directory @returns {ComponentScaffold} */
+function configuredScaffold(directory) {
+  return { directory, name: path.basename(directory), configuration: 'required' };
+}
+
+/** Reviewed owner declarations: pure geometry primitives have no configuration responsibility. */
+/** @type {ComponentScaffold[]} */
 export const publicComponentScaffolds = [
   'Accordion', 'Accordion/AccordionItem', 'Button', 'Calendar',
   'Carousel', 'Carousel/CarouselDots', 'Carousel/CarouselNav',
   'NativeCarousel/CarouselProgress', 'NativeCarousel/CarouselTimer',
-  'Checkbox', 'ChoiceButtons', 'Dropdown', 'DurationPicker', 'Flex',
-  'GradientBorder', 'Grid', 'Grid/GridItem', 'Icon', 'Img', 'Input',
+  'Checkbox', 'ChoiceButtons', 'Dropdown', 'DurationPicker',
+  'GradientBorder', 'Icon', 'Img', 'Input',
   'Marquee', 'MediaDropDown', 'Modal', 'Modal/ModalProvider', 'NativeCarousel',
   'PageTransition', 'PhoneField', 'Radio', 'ScrollArea',
   'ScrollArea/ScrollbarActivity', 'Section', 'Select', 'Skeleton',
   'SwitchButton', 'TabTrack', 'Text', 'Textarea',
   'Toast/ToastProvider', 'Tooltip', 'Video', 'VideoPlayer',
-].map(directory => ({ directory, name: path.basename(directory) })).concat([
-  { directory: 'RichText', name: 'LexicalText' },
-  { directory: 'RichTextarea', name: 'LexicalTextarea' },
+].map(configuredScaffold).concat([
+  { directory: 'RichText', name: 'LexicalText', configuration: 'required' },
+  { directory: 'RichTextarea', name: 'LexicalTextarea', configuration: 'required' },
+  { directory: 'Flex', name: 'Flex', configuration: 'none' },
+  { directory: 'Grid', name: 'Grid', configuration: 'none' },
+  { directory: 'Grid/GridItem', name: 'GridItem', configuration: 'none' },
 ]);
 // Reviewed lifecycle adapters add no DOM; their visual owner keeps the marker.
 const nonvisualAdapters = new Map([
@@ -239,13 +250,13 @@ export const componentAnatomyRule = {
   },
 };
 
-/** Native mechanisms retain their reviewed types/config split, distinct from consumer D-roles. */
+/** Native mechanisms retain their reviewed responsibilities, distinct from consumer D-roles. */
 export function checkComponentScaffolds(root) {
   const diagnostics = [];
-  for (const { directory: component, name } of publicComponentScaffolds) {
+  for (const { directory: component, name, configuration } of publicComponentScaffolds) {
     const directory = path.join(root, 'src/components', component);
     const requiredFiles = [
-      `${name}.types.ts`, `${name}.config.ts`, `${name}.tsx`,
+      `${name}.types.ts`, ...(configuration === 'required' ? [`${name}.config.ts`] : []), `${name}.tsx`,
       `${name}.module.scss`, 'index.ts',
     ];
     for (const requiredFile of requiredFiles) {

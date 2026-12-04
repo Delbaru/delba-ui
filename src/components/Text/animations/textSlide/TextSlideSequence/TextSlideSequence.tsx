@@ -7,7 +7,7 @@ import { motionTimeCss } from '../../../../../core/base/timing';
 import { Flex } from '../../../../Flex';
 import type { TextSlideOptions } from '../types';
 
-type SequenceOptions = TextSlideOptions & { steps: string[]; currentStep: number };
+type SequenceOptions = TextSlideOptions & { steps: string[]; current_step: number };
 
 import styles from './TextSlideSequence.module.scss';
 
@@ -26,16 +26,16 @@ export function TextSlideSequence({ options }: { options: SequenceOptions }) {
       let total = 0;
       const cumulative = heights.map((height) => (total += height));
       setCumHeights((previous) => previous.length === cumulative.length && previous.every((height, index) => height === cumulative[index]) ? previous : cumulative);
-      setContainerHeight(heights[options.currentStep] ?? 0);
+      setContainerHeight(heights[options.current_step] ?? 0);
     };
 
     const observer = new view.ResizeObserver(measure);
     items.forEach((node) => { if (node) observer.observe(node); });
     measure();
     return () => observer.disconnect();
-  }, [options.steps, options.currentStep]);
+  }, [options.steps, options.current_step]);
 
-  const translateY = cumHeights[options.currentStep - 1] || 0;
+  const translateY = cumHeights[options.current_step - 1] || 0;
   // Измеренная высота — значение рантайма: класса утилиты под него нет, поэтому стилем.
   const stageStyle = {
     height: `${containerHeight}px`,
@@ -47,16 +47,20 @@ export function TextSlideSequence({ options }: { options: SequenceOptions }) {
   } as CSSProperties;
 
   return (
-    <Flex as='span' className={styles.TextSlideSequence} style={stageStyle}>
+    <Flex
+        as='span'
+        className={styles.TextSlideSequence}
+        style={stageStyle}
+    >
       {options.steps.map((step, index) => (
         <span
-          key={index}
-            aria-hidden={index !== options.currentStep || undefined}
-          ref={(el) => {
+            key={index}
+            aria-hidden={index !== options.current_step || undefined}
+            ref={(el) => {
             itemRefs.current[index] = el;
           }}
-          className={styles.Item}
-          style={{ top: cumHeights[index - 1] || 0 }}
+            className={styles.Item}
+            style={{ top: cumHeights[index - 1] || 0 }}
         >
           {step}
         </span>

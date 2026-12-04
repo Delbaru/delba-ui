@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EditSession } from '../../../src/core/Edit/EditSession';
-import type { EditOptions } from '../../../src/core/Edit';
+import type { Options } from '../../../src/core/Edit';
 
 function deferred() {
     let resolve!: () => void;
@@ -35,7 +35,7 @@ test('a rejected save retains the draft and permits retry without an unhandled r
     const writes: string[] = [];
     const failure = { message: 'Version conflict' };
     let reject = true;
-    const options: EditOptions = {
+    const options: Options = {
         scope: 'task:item',
         value: 'Original',
         onCommit: async (value) => {
@@ -119,7 +119,7 @@ test('scope reset discards the draft and ignores the previous save completion', 
 test('controlled drafts notify every change, restore on cancel and finish through onDone', async () => {
     let value = 'Description';
     let completed = 0;
-    const options = (): EditOptions => ({
+    const options = (): Options => ({
         value,
         onChange: (next) => {
             value = next;
@@ -200,7 +200,7 @@ test('loss of edit rights prevents starting or committing a new draft', async ()
 
 test('a server value refreshed during saving wins over the submitted snapshot', async () => {
     const work = deferred();
-    const options: EditOptions = { value: 'Before', onCommit: () => work.promise };
+    const options: Options = { value: 'Before', onCommit: () => work.promise };
     const editor = new EditSession(options);
     editor.start();
     editor.change('Submitted');
@@ -329,7 +329,7 @@ test('continued creation queues immutable drafts while accepting newer input and
 test('scope change discards queued creation writes and ignores late old acknowledgement', async () => {
     const work = deferred();
     const writes: string[] = [];
-    const options: EditOptions = {
+    const options: Options = {
         scope: 'old', value: '', resetOnCommit: true, continueOnEnter: true,
         onCommit: value => { writes.push(value); return work.promise; },
     };
@@ -350,7 +350,7 @@ test('scope change discards queued creation writes and ignores late old acknowle
 test('lost edit rights prevent queued creation from starting another command', async () => {
     const work = deferred();
     const writes: string[] = [];
-    const options: EditOptions = {
+    const options: Options = {
         value: '', resetOnCommit: true, continueOnEnter: true,
         onCommit: value => { writes.push(value); return work.promise; },
     };

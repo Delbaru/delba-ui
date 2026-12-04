@@ -1,5 +1,5 @@
-import { focusableElements } from '../../../../src/index';
+import { frontend } from '../../../../src/index';
 
 declare const scope: ParentNode | null;
-const candidates: HTMLElement[] = focusableElements(scope);
+const candidates: HTMLElement[] = frontend.focusableElements(scope);
 void candidates;

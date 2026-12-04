@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { FlexProps } from '../../Flex';
+import type { Props as FlexProps } from '../../Flex';
 
-export interface CarouselDotItem {
+export interface Item {
   /** Zero-based page index from the carousel, including grouped slides. */
   index: number;
   /** Current page; also updates after dragging or arrow navigation. */
@@ -10,9 +10,9 @@ export interface CarouselDotItem {
   onSelect: () => void;
 }
 
-export interface CarouselDotsProps extends Omit<FlexProps, 'children'> {
+export interface Props extends Omit<FlexProps, 'children'> {
   /** Connect to a carousel outside the nearest enclosing element. */
   carouselId?: string;
   /** Replace a dot with a thumbnail or label. The renderer owns the accessible button and its styling. */
-  renderItem?: (item: CarouselDotItem) => ReactNode;
+  renderItem?: (item: Item) => ReactNode;
 }

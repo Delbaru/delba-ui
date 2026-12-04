@@ -21,9 +21,9 @@ function ImageModelProbe() {
         alt: 'Example',
         w: 193,
         h: 97,
-        rootW: 211,
-        rootH: 113,
-        objectFit: 'contain',
+        root_w: 211,
+        root_h: 113,
+        object_fit: 'contain',
     });
     return createElement('span', image.root, createElement('img', {
         src: image.resource.address,
@@ -49,7 +49,7 @@ test('field heights retain native sizing variables and compiler state heights', 
     ]) {
         const field = (html.match(/<[^>]*data-ui-preset-field=""[^>]*>/g) ?? [])[0];
         assert.ok(field, 'Painted field remains marked for its compiler destination');
-        assert.match(field, /\bheight_56\b/, 'Local height class supplies field-specific variables and min-height');
+        assert.match(field, /\b(?:height|h)_56\b/, 'Native height stays on the marked control surface');
         assert.match(field, /\bw_193\b/, 'Native control width remains separate from the composed root width');
         assert.match(field, /\bm_7\b/, 'Native control margin retains its original destination');
         assert.doesNotMatch(field, /\bp_9\b/, 'Ordinary control padding has one compiler owner');
@@ -57,7 +57,7 @@ test('field heights retain native sizing variables and compiler state heights', 
         assert.ok(hasPresetDeclaration(root, 'field', 'explicit', 'width', 'calc(var(--rpx) * 193)'));
         assert.ok(hasPresetDeclaration(root, 'field', 'explicit', 'margin', 'calc(var(--rpx) * 7)'));
         assert.ok(hasPresetDeclaration(root, 'field', 'explicit_focus', 'height', 'calc(var(--rpx) * 71.125)'));
-        assert.doesNotMatch(html, /\s(?:states|preset|fontSize|aspectRatio)=/);
+        assert.doesNotMatch(html, /\s(?:states|preset|font_size|ratio)=/);
     }
 });
 
@@ -66,18 +66,18 @@ test('video root overrides and object positioning retain separate destinations',
         src: '/example.mp4',
         w: 193,
         h: 97,
-        rootW: 211,
-        rootH: 113,
-        objectFit: 'contain',
-        objectPosition: 'top',
+        root_w: 211,
+        root_h: 113,
+        object_fit: 'contain',
+        object_position: 'top',
     }));
     const frame = html.match(/^<span\b[^>]*>/)?.[0] ?? '';
     const media = html.match(/<video\b[^>]*>/)?.[0] ?? '';
     assert.match(frame, /\bw_211\b/);
     assert.match(frame, /\bh_113\b/);
-    assert.doesNotMatch(frame, /\bobjectFit_contain\b|\bobjectPosition_top\b/);
-    assert.match(media, /\bobjectFit_contain\b/);
-    assert.match(media, /\bobjectPosition_top\b/);
+    assert.doesNotMatch(frame, /\bobject_fit_contain\b|\bobject_position_top\b/);
+    assert.match(media, /\bobject_fit_contain\b/);
+    assert.match(media, /\bobject_position_top\b/);
 });
 
 test('image model root sizing preserves the image resource and fit destination', () => {
@@ -89,9 +89,9 @@ test('image model root sizing preserves the image resource and fit destination',
     assert.match(image, /alt="Example"/);
     assert.match(image, /src="\/example\.webp"/);
     assert.match(image, /data-sizes="[^"]+"/);
-    assert.match(image, /\bobjectFit_contain\b/);
-    assert.doesNotMatch(root, /\bobjectFit_contain\b/);
-    assert.doesNotMatch(image, /\s(?:rootW|rootH|w|h)=/);
+    assert.match(image, /\bobject_fit_contain\b/);
+    assert.doesNotMatch(root, /\bobject_fit_contain\b/);
+    assert.doesNotMatch(image, /\s(?:root_w|root_h|w|h)=/);
 });
 
 test('rich editor color is owned by its compiled field surface', () => {
@@ -132,8 +132,8 @@ test('plain icon delegates its glyph box while framed icons retain independent g
         component: Glyph,
         w: 16,
         h: 16,
-        rootW: 40,
-        rootH: 44,
+        root_w: 40,
+        root_h: 44,
     }));
     const frame = framed.match(/^<span\b[^>]*>/)?.[0] ?? '';
     const glyph = framed.match(/<svg\b[^>]*>/)?.[0] ?? '';

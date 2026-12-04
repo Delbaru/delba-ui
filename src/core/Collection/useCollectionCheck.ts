@@ -2,9 +2,9 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, DOMAttributes, SyntheticEvent } from 'react';
-import { checkRangeItems } from './Check';
+import { items as rangeItems } from './Check';
 
-export interface CollectionCheckOptions<T> {
+export interface Options<T> {
   /** Rows in range order. */
   items: readonly T[];
   scope: string;
@@ -18,7 +18,7 @@ type CheckCaptureProps = Pick<DOMAttributes<HTMLElement>,
   'onPointerDownCapture' | 'onPointerCancelCapture' | 'onKeyDownCapture' |
   'onClickCapture' | 'onBlurCapture'>;
 
-export interface CollectionCheckController<T> {
+export interface Controller<T> {
   busy: boolean;
   isBusy(id: string): boolean;
   change(item: T, event: ChangeEvent<HTMLInputElement>): Promise<void>;
@@ -28,7 +28,7 @@ export interface CollectionCheckController<T> {
 
 interface Scope<T> {
   token: symbol;
-  options: CollectionCheckOptions<T>;
+  options: Options<T>;
   anchor: string | null;
   shiftInput: HTMLInputElement | null;
 }
@@ -41,8 +41,8 @@ function checkboxTarget(event: SyntheticEvent): HTMLInputElement | null {
 }
 
 export function useCollectionCheck<T extends { id: string }>(
-  options: CollectionCheckOptions<T>,
-): CollectionCheckController<T> {
+  options: Options<T>,
+): Controller<T> {
   const token = useMemo(() => Symbol(options.scope), [options.scope]);
   const committed = useRef<Scope<T> | null>(null);
   // A scope change resets the gesture while an accepted write finishes.
@@ -97,7 +97,7 @@ export function useCollectionCheck<T extends { id: string }>(
     if (!target || !canChange(target)) return;
     const anchor = shift && items.some(row => row.id === current.anchor) ? current.anchor : null;
     if (anchor === null) current.anchor = item.id;
-    await submit(current, checkRangeItems(items, anchor, item.id, checked, canChange, isChecked), checked);
+    await submit(current, rangeItems(items, anchor, item.id, checked, canChange, isChecked), checked);
   };
 
   const checkAll = async () => {

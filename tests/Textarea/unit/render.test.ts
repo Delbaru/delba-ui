@@ -19,7 +19,7 @@ test('multiline composition forwards native form props and labels the real field
             readOnly: true,
             comment: 'Hint',
             'aria-describedby': 'external',
-            animate: { idle: { effect: 'glow' } },
+            frontend: { motion: { animate: { idle: { effect: 'glow' } } } },
         }),
     );
     assert.match(html, /class="[^"]*consumer-field[^"]*"/);
@@ -53,7 +53,7 @@ test('native presets preserve field attributes and route styles to the actual co
             form: 'composer',
             defaultValue: 'hello',
             rows: 2,
-            autoGrow: true,
+            auto_grow: true,
             autoContinue: () => null,
             preset: {
                 p: [
@@ -61,8 +61,8 @@ test('native presets preserve field attributes and route styles to the actual co
                     [4, 8],
                     [4, 8],
                 ],
-                fontSize: [14, 14, 14],
-                states: { disabled: { opacity: 0.4 }, error: { borderC: ['red', 'red', 'red'] } },
+                font_size: [14, 14, 14],
+                states: { disabled: { opacity: 0.4 }, error: { border_color: ['red', 'red', 'red'] } },
             },
             slots: { attachments: 'Attachment', actions: 'Send' },
         }),
@@ -74,5 +74,5 @@ test('native presets preserve field attributes and route styles to the actual co
     assert.match(html, /Send/);
     const root = html.match(/^<div[^>]*>/)?.[0] ?? '';
     assert.ok(hasPresetDeclaration(root, 'field', 'base', 'font-size', 'calc(var(--rpx) * 14)'));
-    assert.doesNotMatch(html, /\s(?:preset|states|autoGrow|autoContinue|fontSize)=/i);
+    assert.doesNotMatch(html, /\s(?:preset|states|auto_grow|autoContinue|font_size)=/i);
 });

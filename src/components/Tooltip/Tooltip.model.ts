@@ -2,7 +2,7 @@
 
 import { usePresetProps } from '../../core/Preset/usePresetProps';
 import {
-    cx,
+    classes as cx,
     createLayoutClasses,
     splitBoxLayout,
     stateProps,
@@ -11,12 +11,12 @@ import {
 } from '#core';
 import { useElement } from '#core/Element';
 import { TOOLTIP_DEFAULTS } from './Tooltip.config';
-import type { TooltipProps } from './Tooltip.types';
+import type { Props } from './Tooltip.types';
 import styles from './Tooltip.module.scss';
 
 const classes = createLayoutClasses();
 
-export function useTooltipSurface(input: WithRef<TooltipProps, HTMLElement>) {
+export function useTooltipSurface(input: WithRef<Props, HTMLElement>) {
     const {
         ref,
         portalNode,

@@ -1,15 +1,15 @@
-import type { DurationOptions, DurationUnit } from './Duration.types';
+import type { Options, Unit } from './Duration.types';
 import { clampDuration, durationMaximum, durationParts, durationStep } from './math';
 import type { DurationModifiers } from './math';
 
 /** Draft and commit ownership shared by keyboard and native wheel input. */
 export class DurationSession {
-    private options: DurationOptions;
+    private options: Options;
     private committed: number;
     private listeners = new Set<() => void>();
     private snapshot: { hours: string; minutes: string };
 
-    constructor(options: DurationOptions) {
+    constructor(options: Options) {
         this.options = options;
         this.committed = this.clamp(options.value);
         this.snapshot = this.format(this.committed);
@@ -24,7 +24,7 @@ export class DurationSession {
 
     getSnapshot = () => this.snapshot;
 
-    sync(options: DurationOptions) {
+    sync(options: Options) {
         const previous = this.options;
         this.options = options;
         if (
@@ -40,7 +40,7 @@ export class DurationSession {
 
     clamp = (value: number) => clampDuration(value, this.options.maxMinutes);
 
-    change = (unit: DurationUnit, value: string) => {
+    change = (unit: Unit, value: string) => {
         if (this.options.disabled) return;
         const pattern = unit === 'hours' ? /^\d{0,5}$/ : /^\d{0,3}$/;
         if (pattern.test(value)) this.publish({ ...this.snapshot, [unit]: value });

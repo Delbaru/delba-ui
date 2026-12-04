@@ -1,4 +1,4 @@
-import { composeEventHandlers } from '../../core/composeEventHandlers';
+import { compose as composeEventHandlers } from '../../core/composeEventHandlers';
 
 export function composeDropdownTriggerClick<E extends { defaultPrevented: boolean }>(
   onClick: ((event: E) => void) | undefined,

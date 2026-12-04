@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -20,13 +20,7 @@ test('video source follows mobile/tablet/desktop cascade without inventing missi
 });
 
 test('Video keeps appearance on the frame and media attributes on the native control', () => {
-    const markup = renderToStaticMarkup(createElement(Video, {
-        src: '/sample.mp4',
-        poster: { src: '/poster.webp' },
-        controls: true,
-        'aria-label': 'Product demonstration',
-        animate: { appearance: { when: 'load', effect: 'up' } },
-    }));
+    const markup = renderToStaticMarkup(createElement(Video, { src: '/sample.mp4', poster: { src: '/poster.webp' }, controls: true, 'aria-label': 'Product demonstration', frontend: { motion: { animate: { appearance: { when: 'load', effect: 'up' } } },  } }));
 
     const frame = markup.match(/^<span\b[^>]*>/)?.[0] ?? '';
     const media = markup.match(/<video\b[^>]*>/)?.[0] ?? '';

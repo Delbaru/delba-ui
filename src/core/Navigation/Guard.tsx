@@ -2,13 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-export type NavigationAttempt = (proceed: () => void) => void;
-type AttemptBox = { current: NavigationAttempt };
+export type Attempt = (proceed: () => void) => void;
+type AttemptBox = { current: Attempt };
 const Context = createContext<{
     register(box: AttemptBox): () => void;
-    attempt: NavigationAttempt;
+    attempt: Attempt;
 } | null>(null);
-const proceedImmediately: NavigationAttempt = proceed => proceed();
+const proceedImmediately: Attempt = proceed => proceed();
 
 /** Host boundary for guards belonging to its mounted editors. No global registry or DOM. */
 export function NavigationGuardScope({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export function NavigationGuardScope({ children }: { children: ReactNode }) {
         guards.current.add(box);
         return () => { guards.current.delete(box); };
     }, []);
-    const attempt = useCallback<NavigationAttempt>(proceed => {
+    const attempt = useCallback<Attempt>(proceed => {
         const next = [...guards.current].reduceRight<() => void>(
             (continueAttempt, box) => () => box.current(continueAttempt), proceed,
         );
@@ -27,7 +27,7 @@ export function NavigationGuardScope({ children }: { children: ReactNode }) {
     return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-export function useNavigationAttempt(): NavigationAttempt {
+export function useNavigationAttempt(): Attempt {
     return useContext(Context)?.attempt ?? proceedImmediately;
 }
 
@@ -35,7 +35,7 @@ export function useNavigationAttempt(): NavigationAttempt {
 export function useNavigationGuard(dirty: boolean) {
     const [pending, setPending] = useState<(() => void) | null>(null);
     const context = useContext(Context);
-    const attempt = useCallback<NavigationAttempt>(proceed => {
+    const attempt = useCallback<Attempt>(proceed => {
         if (!dirty) {
             proceed();
             return;

@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,12 +39,12 @@ function fixture(
     }
 }
 
-test('native public mechanisms retain five files and allow genuine local helpers', () =>
+test('native public mechanisms retain their declared files and allow genuine local helpers', () =>
     fixture((root, write) => {
-        for (const { directory, name } of publicComponentScaffolds) {
+        for (const { directory, name, configuration } of publicComponentScaffolds) {
             for (const file of [
                 `${name}.types.ts`,
-                `${name}.config.ts`,
+                ...(configuration === 'required' ? [`${name}.config.ts`] : []),
                 `${name}.tsx`,
                 `${name}.module.scss`,
                 'index.ts',
@@ -64,6 +64,28 @@ test('native public mechanisms retain five files and allow genuine local helpers
             diagnostics.map((item: { message: string }) => item.message),
             ['AccordionItem: отсутствует AccordionItem.types.ts.'],
         );
+    }));
+
+test('configuration-free geometry primitives retain mandatory types and styled ownership', () =>
+    fixture((root, write) => {
+        for (const { directory, name, configuration } of publicComponentScaffolds) {
+            for (const file of [`${name}.types.ts`, `${name}.tsx`, `${name}.module.scss`, 'index.ts']) {
+                write(`${directory}/${file}`, '');
+            }
+            if (configuration === 'required') write(`${directory}/${name}.config.ts`, 'export const DEFAULT_TYPE = "button";');
+        }
+        assert.deepEqual(checkComponentScaffolds(root), []);
+        assert.deepEqual(publicComponentScaffolds.filter(owner => owner.configuration === 'none').map(owner => owner.directory),
+            ['Flex', 'Grid', 'Grid/GridItem']);
+
+        fs.unlinkSync(path.join(root, 'src/components/Button/Button.config.ts'));
+        fs.unlinkSync(path.join(root, 'src/components/Flex/Flex.types.ts'));
+        fs.unlinkSync(path.join(root, 'src/components/Grid/GridItem/GridItem.module.scss'));
+        assert.deepEqual(checkComponentScaffolds(root).map(item => item.message).sort(), [
+            'Button: отсутствует Button.config.ts.',
+            'Flex: отсутствует Flex.types.ts.',
+            'GridItem: отсутствует GridItem.module.scss.',
+        ]);
     }));
 
 test('D author rules are distinct from native scaffolds and inspect local preset limits', () =>

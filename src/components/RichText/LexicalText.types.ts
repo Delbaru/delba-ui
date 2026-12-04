@@ -1,28 +1,30 @@
+import type { box as BoxContract } from '../../core/layout/box';
+
 import type { ComponentStateValue } from '#core';
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { Style, States } from '../../core/Preset';
 import type { CSSProperties, HTMLAttributes } from 'react';
-import type { BoxLayoutProps, StateLinkInput, ResponsiveValue } from '#core';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
-import type { PopupOptions } from '../../core/Popup/Popup';
+import type { StateLinkInput, Responsive } from '#core';
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
+import type { Options as PopupOptions } from '../../core/Popup/Popup';
 import type { RevealScopeProps } from '../../core/reveal/reveal';
 import type { MotionTime } from '../../core/base/timing';
 import type { LexicalDocument } from './types';
 
 /** Rich HTML sequence, selected by a content change rather than viewport appearance. */
-export interface RichTextChangeAnimate {
+export interface ChangeAnimate {
     when?: never;
-    effect: 'textSlide' | 'textClip';
+    effect: 'text_slide' | 'text_clip';
     steps: string[];
-    currentStep: number;
+    current_step: number;
     duration?: MotionTime;
-    lineHeight?: string;
-    clipHeight?: string;
+    line_height?: string;
+    clip_height?: string;
 }
 
-export type LexicalTextAnimate = MotionChannels<{ change: RichTextChangeAnimate }>;
+export type Animate = MotionChannels<{ change: ChangeAnimate }>;
 
 /** `plain` — без типографики варианта: блоки наследуют шрифт окружения, роль (`role-*`) по-прежнему красит блок. */
-export type LexicalTextVariant =
+export type Variant =
     | 'default'
     | 'plain'
     | 'style-1'
@@ -31,24 +33,25 @@ export type LexicalTextVariant =
     | 'style-4'
     | 'style-5';
 
-export interface LexicalTextProps
-    extends Omit<HTMLAttributes<HTMLDivElement>, 'color' | 'content'>,
-        BoxLayoutProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'>,
+export interface Props
+    extends BoxContract.Props, Omit<HTMLAttributes<HTMLDivElement>, 'color' | 'content'>,
         RevealScopeProps {
-    preset?: Preset<LexicalTextProps>;
-    states?: PresetStates<LexicalTextProps>;
+    preset?: Style<Props>;
+    states?: States<Props>;
     state?: ComponentStateValue;
     /** Безопасная HTML-строка либо документ Lexical с проверяемыми узлами. */
     content?: string | LexicalDocument | null;
     /** Typography preset on desktop, mobile and tablet; defaults to default. */
-    variant?: ResponsiveValue<LexicalTextVariant>;
+    variant?: Responsive<Variant>;
     /** Appearance and hover/idle on the host, and optional rich HTML sequence changes. */
-    animate?: LexicalTextAnimate;
+
     /** Popup attached to the rich text host. */
-    ui?: { popup?: PopupOptions };
+    frontend?: {
+        popup?: PopupOptions;
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: Animate };
+    };
     /** Plain-text preview clamped to this many rows. */
-    rows?: ResponsiveValue<number>;
+    rows?: Responsive<number>;
     /** Single-line plain-text preview when rows is absent. */
     ellipsis?: boolean;
 
@@ -62,7 +65,5 @@ export interface LexicalTextProps
     /** Inline links are active by default; `text` keeps link content without nested anchors. */
     links?: 'active' | 'text';
     /** Link interaction state shared with composed descendants. */
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
 }
-
-export type LexicalTextPresets = PresetMap<LexicalTextProps>;

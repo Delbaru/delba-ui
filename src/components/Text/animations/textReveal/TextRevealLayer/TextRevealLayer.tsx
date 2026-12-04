@@ -45,18 +45,29 @@ export function TextRevealLayer({ text, mode, staticPrefix, staticSuffix }: Laye
     >
       {tokens.map((token, tokenIdx) => {
         if (IS_WS.test(token)) {
-          return <span key={`s-${tokenIdx}`} className={styles.Space}>{token}</span>;
+          return <span
+              key={`s-${tokenIdx}`}
+              className={styles.Space}
+          >{token}</span>;
         }
 
         const start = starts[tokenIdx] ?? 0;
         return (
-          <span key={`w-${tokenIdx}`} className={styles.Word} data-reveal-word="">
+          <span
+              key={`w-${tokenIdx}`}
+              className={styles.Word}
+              data-reveal-word=""
+          >
             {Array.from(token).map((ch, i) => {
               const gi = start + i;
               // Статичный символ (общий край) не несёт data-reveal-char → не анимируется и не участвует в волне.
               const isStatic = gi < staticPrefix || gi >= total - staticSuffix;
               return (
-                <span key={i} {...(isStatic ? null : { 'data-reveal-char': '' })} className={styles.Char}>{ch}</span>
+                <span
+                    key={i}
+                    {...(isStatic ? null : { 'data-reveal-char': '' })}
+                    className={styles.Char}
+                >{ch}</span>
               );
             })}
           </span>

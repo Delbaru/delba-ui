@@ -1,24 +1,24 @@
-import type { EditOptions, EditState } from './Edit.types';
+import type { Options, State } from './Edit.types';
 
 /** Per-editor lifecycle, independent of product commands and DOM. */
 export class EditSession {
-    private options: EditOptions;
+    private options: Options;
     private before: string;
     private generation = 0;
     private continueAfterCommit = false;
     private nextSubmission = 0;
     private draining = false;
-    private queue: { id: number; generation: number; options: EditOptions; resolve: (saved: boolean) => void }[] = [];
+    private queue: { id: number; generation: number; options: Options; resolve: (saved: boolean) => void }[] = [];
     private listeners = new Set<() => void>();
-    private state: EditState;
+    private state: State;
 
-    constructor(options: EditOptions) {
+    constructor(options: Options) {
         this.options = options;
         this.before = options.value;
         this.state = this.initial(options);
     }
 
-    private initial(options: EditOptions): EditState {
+    private initial(options: Options): State {
         return {
             value: options.value,
             editing: options.editing ?? options.defaultEditing ?? false,
@@ -29,7 +29,7 @@ export class EditSession {
         };
     }
 
-    getSnapshot = (): EditState => this.state;
+    getSnapshot = (): State => this.state;
 
     subscribe = (listener: () => void) => {
         this.listeners.add(listener);
@@ -38,16 +38,16 @@ export class EditSession {
         };
     };
 
-    private patch(next: Partial<EditState>) {
+    private patch(next: Partial<State>) {
         const state = { ...this.state, ...next };
-        const unchanged = (Object.keys(state) as (keyof EditState)[]).every((key) =>
+        const unchanged = (Object.keys(state) as (keyof State)[]).every((key) =>
             Object.is(state[key], this.state[key]));
         if (unchanged) return;
         this.state = state;
         this.listeners.forEach((listener) => listener());
     }
 
-    sync(options: EditOptions) {
+    sync(options: Options) {
         const previous = this.options;
         this.options = options;
         if (options.scope !== previous.scope) {

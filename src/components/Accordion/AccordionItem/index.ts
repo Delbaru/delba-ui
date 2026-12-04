@@ -1,2 +1,4 @@
 export { AccordionItem } from './AccordionItem';
-export type { AccordionItemProps, AccordionItemTriggerOptions } from './AccordionItem.types';
+export type { TriggerOptions } from './AccordionItem.types';
+
+export type { Props } from './AccordionItem.types';

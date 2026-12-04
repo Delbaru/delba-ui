@@ -4,11 +4,10 @@ import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useMemo } from 'react';
 import {
     createLayoutClasses,
-    cx,
+    classes as cx,
     fieldHelperPaddingLeft,
     fieldLayoutClasses,
     fieldRootLayoutClasses,
-    resolveFieldLayout,
     nativeFieldLayout,
     splitBoxLayout,
     stateProps,
@@ -18,15 +17,15 @@ import { useFormField } from '#core/Form';
 import { useField, useFieldFeedback } from '../Field';
 import { useTextareaEditing } from './useTextareaEditing';
 import { textareaConfig } from './Textarea.config';
-import type { TextareaProps } from './Textarea.types';
+import type { Props } from './Textarea.types';
 import styles from './Textarea.module.scss';
 
-const classes = createLayoutClasses(styles, { local: { h: 'height' } });
+const classes = createLayoutClasses();
 
-export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement>) {
+export function useTextarea(rawInput: WithRef<Props, HTMLTextAreaElement>) {
     const input = usePresetProps(rawInput, {
         target: 'field',
-        nativeOnly: ['variant', 'size', 'rows'],
+        nativeOnly: ['rows'],
     });
     const controller = useFormField<string>(input.name);
     const bound =
@@ -51,31 +50,26 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
         ref,
         className,
         style,
-        variant,
-        size,
-        perspective3d,
-        parallax,
-        animate,
+        frontend,
         color,
         font,
-        placeholderColor,
+        placeholder_color,
         seed,
         loading = false,
         label,
-        labelColor,
+        label_color,
         comment,
         rows = 3,
-        autoGrow,
+        auto_grow,
         autoContinue,
         slots,
         layout: fieldLayout = 'column',
         gap,
         length,
-        showCount,
-        countPlacement = 'inside',
+        show_count,
+        count_placement = 'inside',
         error,
-        errorPlacement = 'inside',
-        collapse,
+        error_placement = 'inside',
         onChange,
         onValueChange,
         onFocus,
@@ -84,8 +78,8 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
         emptyMessage,
         validate,
         state,
-        linkState,
-        fieldClassName,
+        link_state,
+        field_class_name,
         field: fieldStyle,
         'data-point-events': pointEvents,
         ...native
@@ -115,7 +109,7 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
     const editing = useTextareaEditing(
         field.control.target,
         {
-            autoGrow,
+            auto_grow,
             autoContinue,
             rows,
             loading,
@@ -124,37 +118,32 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
         },
         field.value.current,
     );
-    const layout = resolveFieldLayout({ ...box, variant, size, color, placeholderColor });
+    const layout = { ...box, color, placeholder_color };
     const feedback = useFieldFeedback({
         id: field.id,
         error: field.validation.message,
         comment,
-        placement: errorPlacement,
+        placement: error_placement,
         active: field.focus.active,
         describedBy: native['aria-describedby'],
         paddingLeft: fieldHelperPaddingLeft(layout.p, layout.pl),
     });
     const counter = {
-        visible: showCount ?? length?.max !== undefined,
-        placement: countPlacement,
+        visible: show_count ?? length?.max !== undefined,
+        placement: count_placement,
         text: field.value.current.length + '/' + (length?.max ?? textareaConfig.counterMaximum),
     };
 
     return {
         layout: {
-            collapse,
             className: cx(
                 styles.Textarea,
-                styles.TextareaWrapper,
-                ...classes.value('text', font ? [font, font, font] : undefined),
                 ...fieldRootLayoutClasses(classes, { hide: box.hide }),
                 className,
             ),
             style,
-            animate,
-            perspective3d,
-            parallax,
-            linkState,
+            frontend,
+            link_state,
             'data-point-events': pointEvents,
             ...stateProps(
                 state,
@@ -163,14 +152,14 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
                 native.disabled && 'disabled',
             ),
         },
-        label: label ? { text: label, color: labelColor, htmlFor: field.id, required } : undefined,
+        label: label ? { text: label, color: label_color, htmlFor: field.id, required } : undefined,
         control: {
             appearance: {
                 'data-ui-preset-field': '',
                 className: cx(
                     ...fieldLayoutClasses(classes, nativeFieldLayout(layout)),
                     ...classes.value('grow', box.grow),
-                    fieldClassName,
+                    field_class_name,
                 ),
                 ...stateProps(
                     state,
@@ -183,7 +172,7 @@ export function useTextarea(rawInput: WithRef<TextareaProps, HTMLTextAreaElement
             focus: field.focus.request,
             loading,
             rows,
-            autoGrow,
+            auto_grow,
             slots,
             layout: fieldLayout,
             gap,

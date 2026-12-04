@@ -6,9 +6,9 @@ import { useScrollbarActivity } from '../ScrollArea/ScrollbarActivity';
 import { useDeclarativeModal } from './Modal.model';
 import { ModalDeclarationPortal } from './ModalProvider';
 import { ModalSurface } from './ModalSurface/ModalSurface';
-import type { ModalProps } from './Modal.types';
+import type { Props } from './Modal.types';
 
-function DeclarativeModal(props: WithRef<ModalProps, HTMLDivElement>) {
+function DeclarativeModal(props: WithRef<Props, HTMLDivElement>) {
   const modal = useDeclarativeModal(props);
 
   return (
@@ -21,7 +21,7 @@ function DeclarativeModal(props: WithRef<ModalProps, HTMLDivElement>) {
   );
 }
 
-export function Modal(props: WithRef<ModalProps, HTMLDivElement>) {
+export function Modal(props: WithRef<Props, HTMLDivElement>) {
   useScrollbarActivity();
   if (props.trigger || props.open !== undefined || props.defaultOpen !== undefined)
     return <DeclarativeModal {...props} />;

@@ -40,20 +40,20 @@ export function removeSubmitted(current: readonly unknown[], submitted: readonly
 export type FieldEquality<T extends object> = (field: FieldName<T>, left: T[FieldName<T>], right: T[FieldName<T>]) => boolean;
 
 /** Server changes that could not replace a locally edited field. */
-export type DraftConflicts<T extends object> = Partial<{
+export type Conflicts<T extends object> = Partial<{
   [K in FieldName<T>]: { previous: T[K]; incoming: T[K] };
 }>;
 
-export type DraftSnapshot<T extends object> = {
+export type Snapshot<T extends object> = {
   values: T;
   baseline: T;
   revisions: Readonly<Record<string, number | undefined>>;
-  conflicts?: DraftConflicts<T>;
+  conflicts?: Conflicts<T>;
   /** In-memory identity of each array occurrence; never persisted or exposed as a field. */
   occurrences?: Readonly<Record<string, readonly symbol[] | undefined>>;
 };
 
-export function createDraft<T extends object>(initial: T): DraftSnapshot<T> {
+export function createDraft<T extends object>(initial: T): Snapshot<T> {
   return {
     values: snapshotValue(initial), baseline: snapshotValue(initial), revisions: {},
     occurrences: Object.fromEntries(Object.entries(initial).flatMap(([name, value]) =>
@@ -62,9 +62,9 @@ export function createDraft<T extends object>(initial: T): DraftSnapshot<T> {
 }
 
 export function setField<T extends object, K extends FieldName<T>>(
-  draft: DraftSnapshot<T>, name: K, value: T[K], changedExternally = false,
-): DraftSnapshot<T> {
-  const conflicts: DraftConflicts<T> = { ...draft.conflicts };
+  draft: Snapshot<T>, name: K, value: T[K], changedExternally = false,
+): Snapshot<T> {
+  const conflicts: Conflicts<T> = { ...draft.conflicts };
   delete conflicts[name];
   if (!changedExternally && sameValue(draft.values[name], value)) {
     return draft.conflicts?.[name] ? { ...draft, conflicts } : draft;
@@ -87,12 +87,12 @@ export function setField<T extends object, K extends FieldName<T>>(
 }
 
 /** Refresh changes untouched fields only. */
-export function receiveDraft<T extends object>(draft: DraftSnapshot<T>, initial: T,
+export function receiveDraft<T extends object>(draft: Snapshot<T>, initial: T,
   equal: FieldEquality<T> = (_field, left, right) => sameValue(left, right),
-): DraftSnapshot<T> {
+): Snapshot<T> {
   let next = draft;
   const baseline = snapshotValue(draft.baseline);
-  const conflicts: DraftConflicts<T> = { ...draft.conflicts };
+  const conflicts: Conflicts<T> = { ...draft.conflicts };
   for (const name of Object.keys(draft.values) as FieldName<T>[]) {
     if (!Object.hasOwn(initial, name)) continue;
     baseline[name] = snapshotValue(initial[name]);
@@ -108,9 +108,9 @@ export function receiveDraft<T extends object>(draft: DraftSnapshot<T>, initial:
 
 /** Acknowledge the submitted version, not a later edit (including change-away-and-back). */
 export function acknowledgeDraft<T extends object>(
-  current: DraftSnapshot<T>, submitted: DraftSnapshot<T>, saved: Partial<T>,
+  current: Snapshot<T>, submitted: Snapshot<T>, saved: Partial<T>,
   consume: readonly FieldName<T>[] = [],
-): DraftSnapshot<T> {
+): Snapshot<T> {
   let next = current;
   const baseline = snapshotValue(current.baseline);
   for (const name of Object.keys(current.values) as FieldName<T>[]) {
@@ -140,7 +140,7 @@ export function acknowledgeDraft<T extends object>(
   return { ...next, baseline };
 }
 
-export function resetDraft<T extends object>(draft: DraftSnapshot<T>, values: T): DraftSnapshot<T> {
+export function resetDraft<T extends object>(draft: Snapshot<T>, values: T): Snapshot<T> {
   let next = draft;
   for (const name of Object.keys(values) as FieldName<T>[]) {
     next = setField(next, name, values[name]);

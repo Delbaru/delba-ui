@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import type { Transition, TransitionResult } from '../core';
+import type { Transition, Result as TransitionResult } from '../core/base/transition';
 import type { CollapseHandle, CollapseMotion } from './useCollapseMotion';
 import { useCollapseState, type CollapseStateOptions } from './useCollapseState';
 

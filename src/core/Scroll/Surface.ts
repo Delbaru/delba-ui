@@ -1,10 +1,10 @@
 'use client';
 
-import type { ResponsiveValue } from '../index';
-import { cx } from '../base/cn';
+import type { Responsive as ResponsiveValue } from '../index';
+import { classes as cx } from '../base/cn';
 import { scrollbarProps, type ScrollbarOptions } from '../../components/ScrollArea/scrollbar';
 import { useScrollbarActivity } from '../../components/ScrollArea/ScrollbarActivity';
-import { useSmoothSurface, type SmoothOptions } from './Smooth';
+import { useSmoothSurface, type Options as SmoothOptions } from './Smooth';
 import styles from './Surface.module.scss';
 
 type ScrollSize = ResponsiveValue<number> | { min?: ResponsiveValue<number>; max?: ResponsiveValue<number> };
@@ -18,13 +18,13 @@ interface ScrollDecoration {
   p?: { top?: ResponsiveValue<number>; right?: ResponsiveValue<number>; bottom?: ResponsiveValue<number>; left?: ResponsiveValue<number> };
 }
 
-export type ScrollOptions =
+export type Options =
   | (ScrollDecoration & { preset: 'default' | 'feed'; axis?: 'x' | 'y' })
   | (Extract<SmoothOptions, { target: 'window' }> & { preset: 'smooth' })
   | (Extract<SmoothOptions, { target: 'self' }> & ScrollDecoration & { preset: 'smooth'; axis?: 'y' });
 
 /** Set up scrolling on the Flex DOM node or on its owner document's window. */
-export function useScrollSurface(options?: ScrollOptions) {
+export function useScrollSurface(options?: Options) {
   const smooth = useSmoothSurface(options?.preset === 'smooth' ? options : undefined);
   const native = options?.preset === 'smooth' && options.target === 'window' ? undefined : options;
   useScrollbarActivity(Boolean(native));
@@ -46,8 +46,8 @@ export function useScrollSurface(options?: ScrollOptions) {
     fade: native ? native.fade ? axis : false as const : undefined,
     className: native ? cx(styles.Surface, smooth && styles.Smooth, decoration?.className) : undefined,
     style: decoration?.style,
-    layout: native ? { h: height.value, minH: height.min, maxH: height.max,
-      w: width.value, minW: width.min, maxW: width.max,
+    layout: native ? { h: height.value, min_h: height.min, max_h: height.max,
+      w: width.value, min_w: width.min, max_w: width.max,
       pt: native.p?.top, pr: native.p?.right, pb: native.p?.bottom, pl: native.p?.left } : undefined,
   };
 }

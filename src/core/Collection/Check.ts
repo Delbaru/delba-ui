@@ -1,7 +1,7 @@
 import { rangeKeys } from './Selection';
 
 /** Apply the requested state to the visible range, skipping unchanged and disabled items. */
-export function checkRangeItems<T extends { id: string }>(
+export function items<T extends { id: string }>(
   items: readonly T[],
   anchor: string | null,
   target: string,
@@ -19,7 +19,7 @@ export function checkRangeItems<T extends { id: string }>(
 }
 
 /** Await each write in order. A rejection leaves confirmed writes in place and stops the range. */
-export async function applyCheckRange<T>(
+export async function applyRange<T>(
   items: readonly T[],
   write: (item: T) => Promise<unknown>,
 ): Promise<void> {

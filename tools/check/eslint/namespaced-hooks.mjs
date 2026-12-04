@@ -1,5 +1,5 @@
 /**
- * Supplements react-hooks/rules-of-hooks for the public os.*.use() spelling.
+ * Supplements react-hooks/rules-of-hooks for the public frontend.*.use() and os.*.use() spellings.
  * It recognizes bindings, not an unrelated object's property named `use`.
  * This is deliberately a conservative syntactic guard, not a full CFG/data-flow
  * analyzer; the official React rule remains mandatory for normal hooks.
@@ -99,13 +99,13 @@ function ownerName(node) {
 export const namespacedHooksRule = {
   meta: {
     type: 'problem',
-    docs: { description: 'Enforce React hook placement for the public os.*.use API (binding-aware)' },
+    docs: { description: 'Enforce React hook placement for the public frontend/os namespace hooks (binding-aware)' },
     schema: [],
     messages: {
-      context: 'os.*.use is a React hook: call it only inside a component or custom hook.',
-      conditional: 'os.*.use cannot run conditionally, in a loop, through optional chaining, or within try/catch.',
-      earlyReturn: 'os.*.use is after a possible early return: keep hook call order constant.',
-      computed: 'Dynamic os namespace member calls are forbidden: use an explicit statically named API.',
+      context: 'Namespaced use is a React hook: call it only inside a component or custom hook.',
+      conditional: 'Namespaced use cannot run conditionally, in a loop, through optional chaining, or within try/catch.',
+      earlyReturn: 'Namespaced use is after a possible early return: keep hook call order constant.',
+      computed: 'Dynamic hook namespace member calls are forbidden: use an explicit statically named API.',
     },
   },
   create(context) {
@@ -126,8 +126,8 @@ export const namespacedHooksRule = {
       const def = variable?.defs.find(entry => entry.type === 'ImportBinding');
       if (!def || def.parent?.type !== 'ImportDeclaration') return null;
       const path = def.parent.source.value;
-      if (path === '@delba/frontend' && def.node.type === 'ImportNamespaceSpecifier') return 'ui-module';
-      if (path === '@delba/frontend' && def.node.type === 'ImportSpecifier' && (def.node.imported.name ?? def.node.imported.value) === 'ui') return 'namespace';
+      if (path === '@delba/frontend' && def.node.type === 'ImportNamespaceSpecifier') return 'frontend-module';
+      if (path === '@delba/frontend' && def.node.type === 'ImportSpecifier' && (def.node.imported.name ?? def.node.imported.value) === 'frontend') return 'namespace';
       const resolved = resolveImport(context.filename ?? context.getFilename(), path) ?? '';
       if (PUBLIC_MODULES.test(resolved)) {
         if (def.node.type === 'ImportNamespaceSpecifier') return 'module';
@@ -148,7 +148,7 @@ export const namespacedHooksRule = {
       if (base === 'module') return name === 'os' ? 'os' : 'other';
       if (base === 'private-module') return PRIVATE_FACTORIES.has(name) ? 'factory' : 'other';
       if (base === 'react-module') return REACT_WRAPPERS.has(name) ? 'react-wrapper' : 'other';
-      if (base === 'ui-module') return name === 'ui' ? 'namespace' : 'other';
+      if (base === 'frontend-module') return name === 'frontend' ? 'namespace' : 'other';
       if (base === 'os' || base === 'namespace') return /^use(?:[A-Z0-9]\w*)?$/.test(name) ? 'hook' : 'namespace';
       return base === 'dynamic' ? 'dynamic' : 'other';
     }

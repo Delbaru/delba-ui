@@ -1,21 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolvePresetProps } from '../../../src/core/Preset';
+import { resolve } from '../../../src/core/Preset';
 import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries, compiledPresetVersion } from '../../../src/core/Preset/Preset.generated';
 import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, expandPresetClass, ownsPresetMarker, programSlots, presetMarkerName, presetVariableSlot, presetRootClass } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
 
-test('alignSelf presets project onto the root including state and explicit override tiers', () => {
-    const result = resolvePresetProps({
+test('align_self presets project onto the root including state and explicit override tiers', () => {
+    const result = resolve({
         preset: {
-            alignSelf: ['start', 'stretch', 'center'],
+            align_self: ['start', 'stretch', 'center'],
             states: {
                 hover: {
-                    alignSelf: ['end', 'end', 'end'],
+                    align_self: ['end', 'end', 'end'],
                 },
             },
         },
-        alignSelf: ['auto', null, 'flex_end'],
+        align_self: ['auto', null, 'flex_end'],
     });
     assert.equal(variables(result)['--preset-d-explicit-align-self'], 'auto');
     assert.equal(variables(result)['--preset-m-explicit-align-self'], undefined);
@@ -49,21 +49,21 @@ function variables(props: { style?: unknown; className?: string }): Record<strin
     return { ...values, ...(props.style as Record<string, unknown>) };
 }
 
-test('registry precedence and authored aliases survive reversed property order in all tiers', () => {
-    const layout = { alignItems: ['end', 'start', 'center'], align: ['center', 'end', 'start'] };
+test('registry precedence survives reversed property order in all tiers', () => {
+    const layout = { p: [4, 8, 12], pl: [12, 16, 20] };
     const reversed = Object.fromEntries(Object.entries(layout).reverse());
-    const resolve = (values: typeof layout) => resolvePresetProps({
+    const applyLayout = (values: typeof layout) => resolve({
         preset: { ...values, states: { hover: values } },
         ...values,
         states: { hover: values },
     });
-    const expected = resolve(layout);
-    const actual = resolve(reversed as typeof layout);
+    const expected = applyLayout(layout);
+    const actual = applyLayout(reversed as typeof layout);
     assert.deepEqual(variables(actual), variables(expected));
     assert.equal(actual.className, expected.className);
-    assert.equal(variables(actual)['--preset-d-explicit-align-items'], 'end');
-    assert.equal(variables(actual)['--preset-m-explicit_hover-align-items'], 'start');
-    assert.equal(variables(actual)['--preset-t-explicit_hover-align-items'], 'center');
+    assert.equal(variables(actual)['--preset-d-explicit-padding-left'], 'calc(var(--rpx) * 12)');
+    assert.equal(variables(actual)['--preset-m-explicit_hover-padding-left'], 'calc(var(--rpx) * 16)');
+    assert.equal(variables(actual)['--preset-t-explicit_hover-padding-left'], 'calc(var(--rpx) * 20)');
 });
 
 test('raw explicit states retain prototype getters and non-enumerable registry values', () => {
@@ -71,7 +71,7 @@ test('raw explicit states retain prototype getters and non-enumerable registry v
         get w() { return 12; }
     }
     const hover = Object.defineProperty(new Hover(), 'bg', { value: 'red' });
-    const result = resolvePresetProps({ states: { hover } });
+    const result = resolve({ states: { hover } });
     for (const band of ['d', 'm', 't']) {
         assert.equal(variables(result)[`--preset-${band}-explicit_hover-width`], 'calc(var(--rpx) * 12)');
         assert.equal(variables(result)[`--preset-${band}-explicit_hover-background`], 'red');
@@ -79,7 +79,7 @@ test('raw explicit states retain prototype getters and non-enumerable registry v
 });
 
 test('color inheritance resolves at the element instead of inheriting another preset tier', () => {
-    const result = resolvePresetProps({
+    const result = resolve({
         preset: { color: 'red', states: { hover: { color: 'inherit' } } },
         color: 'inherit',
         states: { focus: { color: 'inherit' } },
@@ -94,7 +94,7 @@ test('color inheritance resolves at the element instead of inheriting another pr
 test('preset defaults retain full native props and ignore undefined overrides', () => {
     const ref = { current: null };
     const onClick = () => undefined;
-    const result = resolvePresetProps({
+    const result = resolve({
         preset: { h: [32, 32, 32], bg: ['red', 'red', 'red'] },
         h: undefined,
         bg: ['blue', null, 'green'],
@@ -115,12 +115,12 @@ test('preset defaults retain full native props and ignore undefined overrides', 
 });
 
 test('states merge by name and field while explicit styles have their own final tier', () => {
-    const result = resolvePresetProps({
+    const result = resolve({
         preset: {
             border: ['1px solid red', '1px solid red', '1px solid red'],
             states: { hover: { bg: ['red', 'red', 'red'], opacity: 0.4 } },
         },
-        borderC: ['blue', 'blue', 'blue'],
+        border_color: ['blue', 'blue', 'blue'],
         states: { hover: { opacity: 0.8 } },
     });
     const style = variables(result);
@@ -132,7 +132,7 @@ test('states merge by name and field while explicit styles have their own final 
 });
 
 test('custom state flags resolve visual defaults and retain the existing state contract', () => {
-    const result = resolvePresetProps({
+    const result = resolve({
         preset: { states: { warning: { bg: ['orange', 'orange', 'orange'], p: [8, 8, 8] } } },
         state: ['warning', 'selected'],
         p: [12, 12, 12],
@@ -145,7 +145,7 @@ test('custom state flags resolve visual defaults and retain the existing state c
 });
 
 test('native and ARIA state flags are available in SSR output without handlers', () => {
-    const result = resolvePresetProps({
+    const result = resolve({
         checked: true,
         'aria-expanded': true,
         'aria-invalid': 'grammar',
@@ -160,13 +160,13 @@ test('native and ARIA state flags are available in SSR output without handlers',
 });
 
 test('scalar values and nested responsive space use the shared grid and number formatters', () => {
-    const result = resolvePresetProps({
+    const result = resolve({
         p: [[4, 12], [0, 8], null],
         columns: [3, 1, 2],
-        fontSize: 13,
-        borderW: 1,
+        font_size: 13,
+        border_width: 1,
         opacity: 0.5,
-        lineHeight: 1.25,
+        line_height: 1.25,
     });
     const style = variables(result);
     assert.equal(
@@ -189,7 +189,7 @@ test('scalar values and nested responsive space use the shared grid and number f
 
 test('uncompiled values retain the isolated native fallback without duplicate base slots', () => {
     const value = 'var(--delba-preset-unknown-unit-fixture)';
-    const result = resolvePresetProps({ bg: [value, value, value] });
+    const result = resolve({ bg: [value, value, value] });
     assert.ok(result.className.split(' ').includes(presetMarkerName('a', 'explicit', 'background', 'root')));
     assert.ok(result.className.split(' ').includes(presetRootClass(compiledPresetVersion, 'canonical')));
     assert.equal(variables(result)['--preset-d-base-background'], undefined);
@@ -197,7 +197,7 @@ test('uncompiled values retain the isolated native fallback without duplicate ba
 });
 
 test('field destination keeps root attributes and puts no internal options on DOM', () => {
-    const result = resolvePresetProps(
+    const result = resolve(
         { id: 'field', preset: { h: [32, 32, 32] } },
         { target: 'field' },
     );
@@ -207,8 +207,8 @@ test('field destination keeps root attributes and puts no internal options on DO
 });
 
 test('field variables remain separate when its native root resolves layout props again', () => {
-    const field = resolvePresetProps({ gap: [12, 12, 12], font: 'body' }, { target: 'field' });
-    const root = resolvePresetProps({ ...field, gap: [8, 4, 8] });
+    const field = resolve({ gap: [12, 12, 12], font: 'body' }, { target: 'field' });
+    const root = resolve({ ...field, gap: [8, 4, 8] });
     assert.equal(variables(root)['--preset-field-d-explicit-gap'], 'calc(var(--rpx) * 12)');
     assert.equal(variables(root)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 8)');
     assert.equal(variables(root)['--preset-field-d-explicit-font-size'], 'var(--type-body-font-size)');
@@ -217,7 +217,7 @@ test('field variables remain separate when its native root resolves layout props
 
 test('runtime preset input cannot introduce behavior or native value defaults', () => {
     const onClick = () => undefined;
-    const result = resolvePresetProps({
+    const result = resolve({
         preset: { onClick, value: 'hidden', disabled: true, h: [32, 32, 32] },
     });
     assert.equal('onClick' in result, false);
@@ -227,51 +227,51 @@ test('runtime preset input cannot introduce behavior or native value defaults', 
 });
 
 test('responsive arrays remain exactly desktop mobile tablet', () => {
-    assert.throws(() => resolvePresetProps({ p: [4, 8] }), /desktop, mobile, tablet/);
-    assert.throws(() => resolvePresetProps({ p: [4, undefined, 8] }), /null to skip/);
+    assert.throws(() => resolve({ p: [4, 8] }), /desktop, mobile, tablet/);
+    assert.throws(() => resolve({ p: [4, undefined, 8] }), /null to skip/);
 });
 
 test('unknown responsive broadcasts use one variable and compose skipped bands', () => {
     const value = 301.271829;
-    const first = resolvePresetProps({ w: [value, value, value] });
+    const first = resolve({ w: [value, value, value] });
     assert.equal(Object.keys(first.style).length, 1);
     assert.equal(first.className.split(' ').filter(name => ownsPresetMarker(name, 'root')).length, 1);
     for (const band of PRESET_BANDS) assert.equal(variables(first)[`--preset-${band}-explicit-width`], `calc(var(--rpx) * ${value})`);
-    const next = resolvePresetProps({ ...first, w: [12, null, 17] });
+    const next = resolve({ ...first, w: [12, null, 17] });
     assert.equal(variables(next)['--preset-m-explicit-width'], `calc(var(--rpx) * ${value})`);
     assert.equal(variables(next)['--preset-d-explicit-width'], 'calc(var(--rpx) * 12)');
 });
 
 test('native Text rows never project to CSS grid while Grid keeps its rows', () => {
-    const text = resolvePresetProps({ preset: { rows: 2 }, rows: 3 }, { nativeOnly: ['rows'] });
+    const text = resolve({ preset: { rows: 2 }, rows: 3 }, { nativeOnly: ['rows'] });
     assert.equal(text.rows, 3);
     assert.equal(Object.keys(variables(text)).some(name => name.includes('grid-template-rows')), false);
-    const grid = resolvePresetProps({ rows: 3 });
+    const grid = resolve({ rows: 3 });
     assert.equal(variables(grid)['--preset-d-explicit-grid-template-rows'], 'repeat(3, minmax(0, 1fr))');
 });
 
 test('re-resolving the same surface retains previously resolved style-only and state slots', () => {
-    const first = resolvePresetProps({
+    const first = resolve({
         cursor: 'pointer', gap: 8, states: { hover: { bg: 'var(--first-pass-hover)' } },
     });
-    const next = resolvePresetProps({ ...first, gap: 12 });
+    const next = resolve({ ...first, gap: 12 });
     assert.equal(variables(next)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 12)');
     assert.equal(variables(next)['--preset-d-explicit-cursor'], 'pointer');
     assert.equal(variables(next)['--preset-d-explicit_hover-background'], 'var(--first-pass-hover)');
 });
 
 test('semantic visual defaults stay below authored preset and explicit props', () => {
-    const result = resolvePresetProps({ preset: { fontSize: 20 }, fontSize: 24 }, {
-        defaults: { fontSize: 16, lineHeight: 1.5 },
+    const result = resolve({ preset: { font_size: 20 }, font_size: 24 }, {
+        defaults: { font_size: 16, line_height: 1.5 },
     });
     assert.equal(variables(result)['--preset-d-explicit-font-size'], 'calc(var(--rpx) * 24)');
     assert.equal(variables(result)['--preset-d-base-line-height'], '1.5');
-    assert.equal(result.fontSize, 24);
+    assert.equal(result.font_size, 24);
 });
 
 test('null bands preserve an earlier composed program while fresh bands replace it', () => {
-    const first = resolvePresetProps({ gap: 8, states: { hover: { cursor: 'pointer' } } });
-    const next = resolvePresetProps({ ...first, gap: [12, null, 16] });
+    const first = resolve({ gap: 8, states: { hover: { cursor: 'pointer' } } });
+    const next = resolve({ ...first, gap: [12, null, 16] });
     assert.equal(variables(next)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 12)');
     assert.equal(variables(next)['--preset-m-explicit-gap'], 'calc(var(--rpx) * 8)');
     assert.equal(variables(next)['--preset-t-explicit-gap'], 'calc(var(--rpx) * 16)');
@@ -279,7 +279,7 @@ test('null bands preserve an earlier composed program while fresh bands replace 
 });
 
 test('nativeOnly leaves excluded style-only values available to their native owner', () => {
-    const result = resolvePresetProps({ opacity: 0.5, cursor: 'pointer' }, { nativeOnly: ['opacity'] });
+    const result = resolve({ opacity: 0.5, cursor: 'pointer' }, { nativeOnly: ['opacity'] });
     assert.equal(result.opacity, 0.5);
     assert.equal(variables(result)['--preset-d-explicit-opacity'], undefined);
     assert.equal('cursor' in result, false);
@@ -293,17 +293,17 @@ test('prepared final surfaces avoid planner sorting', () => {
     const preset = { ...values(surface.preset), states: states(surface.presetStates) };
     const input = { preset, ...values(surface.instance), states: states(surface.instanceStates) };
     const previous = Array.prototype.sort;
-    let result: ReturnType<typeof resolvePresetProps>;
+    let result: ReturnType<typeof resolve>;
     try {
         Array.prototype.sort = function () { throw new Error('planner sorting reached'); };
-        result = resolvePresetProps(input, { target: surface.target, nativeOnly: surface.nativeOnly });
+        result = resolve(input, { target: surface.target, nativeOnly: surface.nativeOnly });
     } finally { Array.prototype.sort = previous; }
     assert.ok(result!.className.includes(compiledPresetClass(surface.id, surface.target)));
     assert.equal(Object.keys(result!.style).length, 0);
 });
 test('stale program namespaces are removed and never reconstructed into a new plan', () => {
     const stale = ['ui_preset_R_000000000000_0', 'duR_________'];
-    const result = resolvePresetProps({ className: stale.join(' '), gap: 8 });
+    const result = resolve({ className: stale.join(' '), gap: 8 });
     for (const name of stale) assert.equal(result.className.includes(name), false);
     assert.equal(variables(result)['--preset-d-explicit-gap'], 'calc(var(--rpx) * 8)');
 });
@@ -311,7 +311,7 @@ test('stale program namespaces are removed and never reconstructed into a new pl
 
 test('known body typography survives a mixed surface and an explicit weight override', () => {
     const unknown = 'var(--delba-unseen-heading-test)';
-    const result = resolvePresetProps({ preset: { variant: 'body' }, fontWeight: 600, cursor: unknown }, { nativeOnly: ['rows'] });
+    const result = resolve({ preset: { font: 'body' }, font_weight: 600, cursor: unknown }, { nativeOnly: ['rows'] });
     const dynamic = Object.entries(result.style).flatMap(([name, value]) => {
         const slot = typeof value === 'string' ? presetVariableSlot(name, value, 'root') : undefined;
         return slot ? [slot] : [];
@@ -331,7 +331,7 @@ test('known body typography survives a mixed surface and an explicit weight over
 
 test('empty root plan preserves consumer classes and inline style without adding a preset anchor', () => {
     const input = { className: 'external', style: { color: 'red', '--duvRCustomColor': 'blue' }, id: 'plain' };
-    const result = resolvePresetProps(input);
+    const result = resolve(input);
     assert.equal(result.className, input.className);
     assert.deepEqual(result.style, input.style);
     assert.equal(result.id, input.id);
@@ -346,9 +346,19 @@ test('a delivered alias recovers the same slots as its member classes on recompo
         const base = target === 'field' ? PRESET_FIELD_CLASS + ' ' + PRESET_ROOT_CLASS : PRESET_ROOT_CLASS;
         const style = Object.fromEntries(bundle.members.filter(name => ownsPresetMarker(name, target))
             .map(name => ['--' + name, 'var(--delba-composition-value)']));
-        const alias = resolvePresetProps({ className: base + ' ' + compiledPresetClass(bundle.id, target), style }, { target });
-        const expanded = resolvePresetProps({ className: base + ' ' + bundle.members.join(' '), style }, { target });
+        const alias = resolve({ className: base + ' ' + compiledPresetClass(bundle.id, target), style }, { target });
+        const expanded = resolve({ className: base + ' ' + bundle.members.join(' '), style }, { target });
         assert.deepEqual(variables(alias), variables(expanded));
         assert.deepEqual(alias.style, expanded.style);
     }
+});
+
+
+test('visual snake case never rewrites native React style keys', () => {
+    const style = { fontSize: 17, overflowY: 'auto', minWidth: 12, strokeWidth: 2 };
+    const result = resolve({ style, font_size: 20, min_w: 16 });
+    for (const [name, value] of Object.entries(style))
+        assert.equal(result.style[name as keyof typeof style], value);
+    assert.ok(!Object.hasOwn(result.style, 'font_size'));
+    assert.ok(!Object.hasOwn(result.style, 'overflow_y'));
 });

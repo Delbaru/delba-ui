@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { useCalendar, type CalendarOptions } from '../../../src/core/Calendar';
+import { useCalendar, type Options as CalendarOptions } from '../../../src/core/Calendar';
 
 type Entry = { date: string; title: string };
 

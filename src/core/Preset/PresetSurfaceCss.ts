@@ -1,4 +1,4 @@
-import { MEDIA_QUERY } from '../base/breakpoints';
+import { query as MEDIA_QUERY } from '../base/breakpoints';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_TIERS } from './Preset.config';
 import {
     emitOrderedDeclarations, emitPresetBlock, emitPresetRule, isPresetFieldProperty, PRESET_LAYER_ORDER,

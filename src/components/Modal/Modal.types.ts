@@ -1,18 +1,19 @@
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { box as BoxContract } from '../../core/layout/box';
+
+import type { Style, States } from '../../core/Preset';
 import type { ComponentStateValue } from '#core';
 import type { CSSProperties, MouseEventHandler, ReactElement } from 'react';
 import type {
-    BoxLayoutProps,
     LayoutSpaceProps,
-    ResponsiveValue,
+    Responsive,
     SpaceValue,
     StateLinkInput,
 } from '#core';
-import type { OpenMotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { OpenChannels as OpenMotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
 import type { ScrollbarOptions } from '../ScrollArea/scrollbar';
 type PresetKey = 'default' | 'fullWidth';
 
-export interface ModalCloseOptions {
+export interface CloseOptions {
     /** Declarative dialogs close when this viewport breakpoint becomes active. */
     breakpoint?: 'desktop' | 'below' | 'mobile' | 'tablet';
     /** Close on an overlay click. Defaults to true. */
@@ -23,7 +24,7 @@ export interface ModalCloseOptions {
     ignoreWithin?: string;
 }
 
-export interface ModalScrollOptions extends LayoutSpaceProps {
+export interface ScrollOptions extends LayoutSpaceProps {
     /** A workspace may own its scrolling inside the content. */
     overflow?: 'auto' | 'hidden';
     /** Native scrollbar appearance, shared with ScrollArea. Does not add a scroll container. */
@@ -32,7 +33,7 @@ export interface ModalScrollOptions extends LayoutSpaceProps {
     gutter?: boolean;
 }
 
-export interface ModalTriggerProps {
+export interface TriggerProps {
     onClick?: MouseEventHandler<HTMLElement>;
     disabled?: boolean;
     'aria-disabled'?: boolean | 'true' | 'false';
@@ -41,11 +42,13 @@ export interface ModalTriggerProps {
     'aria-haspopup'?: 'dialog';
 }
 
-export interface ModalSurfaceProps
-    extends BoxLayoutProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
+export interface SurfaceProps
+    extends BoxContract.Props {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: OpenMotionChannels };
+    };
     /** Dialog surface motion. An open appearance follows the modal stack. */
-    animate?: OpenMotionChannels;
+
     /** Optional header selector and viewport margin in CSS pixels for window dragging. */
     drag?: { handle: string; margin?: number };
     id?: string;
@@ -53,45 +56,45 @@ export interface ModalSurfaceProps
     /** Dialog controls outside the scrolling content; remain inside its focus boundary. */
     controls?: React.ReactNode;
     className?: string;
-    rootClassName?: string;
-    overlayClassName?: string;
+    root_class_name?: string;
+    overlay_class_name?: string;
     style?: CSSProperties;
     state?: ComponentStateValue;
-    rootStyle?: CSSProperties;
-    overlayStyle?: CSSProperties;
+    root_style?: CSSProperties;
+    overlay_style?: CSSProperties;
 
     /** Геометрия панели. Проектные наборы оформления задаются компонентом потребителя. */
-    layout?: ResponsiveValue<PresetKey>;
+    layout?: Responsive<PresetKey>;
     /** Native visual defaults; explicit props override each preset field. */
-    preset?: Preset<ModalSurfaceProps>;
-    states?: PresetStates<ModalSurfaceProps>;
+    preset?: Style<SurfaceProps>;
+    states?: States<SurfaceProps>;
 
     closeOnOverlayClick?: boolean;
     /** Dismissal rules; grouped settings take precedence over the legacy overlay flag. */
-    closeOn?: ModalCloseOptions;
+    closeOn?: CloseOptions;
     /** Padding of the sole scroll container inside the panel. */
-    scroll?: ModalScrollOptions;
+    scroll?: ScrollOptions;
 
     /** Снять клип с панели для содержимого, которое должно выступать за её границы.
      *  Выпадающий список Select использует портал и этой настройки не требует. Платой — нет своей
      *  прокрутки: длинное содержимое тогда ограничивает и прокручивает вызывающий. */
-    overflowVisible?: boolean;
+    overflow_visible?: boolean;
 
-    rootP?: LayoutSpaceProps['p'];
-    rootPt?: ResponsiveValue<SpaceValue>;
-    rootPr?: ResponsiveValue<SpaceValue>;
-    rootPb?: ResponsiveValue<SpaceValue>;
-    rootPl?: ResponsiveValue<SpaceValue>;
-    rootM?: LayoutSpaceProps['m'];
-    rootMt?: ResponsiveValue<SpaceValue>;
-    rootMr?: ResponsiveValue<SpaceValue>;
-    rootMb?: ResponsiveValue<SpaceValue>;
-    rootMl?: ResponsiveValue<SpaceValue>;
+    root_p?: LayoutSpaceProps['p'];
+    root_pt?: Responsive<SpaceValue>;
+    root_pr?: Responsive<SpaceValue>;
+    root_pb?: Responsive<SpaceValue>;
+    root_pl?: Responsive<SpaceValue>;
+    root_m?: LayoutSpaceProps['m'];
+    root_mt?: Responsive<SpaceValue>;
+    root_mr?: Responsive<SpaceValue>;
+    root_mb?: Responsive<SpaceValue>;
+    root_ml?: Responsive<SpaceValue>;
 
-    alignItems?: ResponsiveValue<
+    align?: Responsive<
         'stretch' | 'center' | 'flex_start' | 'flex_end' | 'start' | 'end' | 'baseline'
     >;
-    justifyContent?: ResponsiveValue<
+    justify?: Responsive<
         'start' | 'end' | 'center' | 'space_between' | 'space_around' | 'space_evenly'
     >;
 
@@ -101,10 +104,10 @@ export interface ModalSurfaceProps
     'aria-labelledby'?: string;
     'data-point-events'?: string;
 
-    linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
 }
 
-export type ModalProps = ModalSurfaceProps & {
+export type Props = SurfaceProps & {
     /** Temporarily hide and deactivate an open declarative dialog without unmounting its editor.
      * Requested open state remains owned by the caller; closing still disposes the content.
      */
@@ -114,7 +117,7 @@ export type ModalProps = ModalSurfaceProps & {
      */
     inheritSuspension?: boolean;
     /** Declarative opener. Its click handler runs first and can cancel opening. */
-    trigger?: ReactElement<ModalTriggerProps>;
+    trigger?: ReactElement<TriggerProps>;
 } & (
         | {
               /** Controlled opening, owned by the caller. */
@@ -131,5 +134,3 @@ export type ModalProps = ModalSurfaceProps & {
               onOpenChange?: (open: boolean) => void;
           }
     );
-
-export type ModalPresets = PresetMap<ModalSurfaceProps>;

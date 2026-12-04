@@ -53,7 +53,7 @@ test('all explicit/null source combinations preserve the narrow-first picture ca
 test('single unoptimized srcset escapes URL whitespace without changing Next candidate descriptors', () => {
   const { Img } = createRequire(import.meta.url)('../../../src/components/Img/Img.tsx') as typeof import('../../../src/components/Img/Img');
   const svg = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"%3E%3C/svg%3E';
-  const props = { src: ['/desktop.webp', svg, null], alt: 'SVG art direction' } satisfies import('../../../src/components/Img/Img.types').ImgProps;
+  const props = { src: ['/desktop.webp', svg, null], alt: 'SVG art direction' } satisfies import('../../../src/components/Img/Img.types').Props;
   const resource = prepareImage(props, { w: [160, 160, 160] }, {});
   assert.equal(resource.sources[0]?.srcSet, svg.replace(/ /g, '%20'));
   assert.match(renderToStaticMarkup(createElement(Img, { ...props, w: [160, 160, 160] })), /srcSet="data:image\/svg\+xml,%3Csvg%20xmlns=/);

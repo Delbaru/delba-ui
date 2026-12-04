@@ -1,5 +1,54 @@
 # Разработка Frontend
 
+## Текущая миграция DX v2.1 — 04.12.2026
+
+Действующий контракт, база `84d5dcb`, границы внешних consumers и порядок
+приёмки описаны в [ledger миграции](migration-dx-2.1.md). Ниже сохранены
+исторические checkpoint и проверенные уроки с их исходными ревизиями. Их
+старые имена props и exports не являются API новой версии; прежние PASS
+не переносятся на новый diff без проверки существенных входов.
+
+Публичный namespace — `frontend`, типы принадлежат semantic owners. Примитивы
+не содержат продуктовых sizes/variants; visual props используют snake_case,
+числа layout — RPX, native React/CSS/DOM контракты сохраняют имена платформы.
+Motion и Collapse подключаются через единственный `frontend` prop. Managed
+операции подключаются явно через Action, native callbacks остаются callbacks.
+
+Prettier, его plugin и module action `format` удалены. Source checker JSX,
+TypeScript, ESLint, import boundaries и library gates остаются. Не устанавливать
+вместо Prettier другой форматтер и не редактировать generated projections вручную.
+
+### Урок массового source rename: собственные ключи словаря
+
+При миграции 04.12 обычный объект mapping читался как `mapping[token]` без
+проверки владения ключом. Идентификаторы `toString` и `toLocaleString` получили
+унаследованные функции Object.prototype; скрипт вставил их native source в
+четыре файла. Исправление: перед подстановкой проверять `Object.hasOwn`,
+отдельно сохранять native CSS/DOM keys; повреждённые tokens восстановить по
+исходному HEAD, сохранив остальные изменения. Воспроизведение: mapping с
+одним visual key не должен считать `toString`/`constructor` переименованием.
+После коррекции отсутствие `[native code]` в `src/` проверяется поиском,
+синтаксис и типовые контракты — общим TypeScript gate (04.12: PASS).
+Результат unit/runtime приёмки фиксируется отдельно в ledger миграции.
+
+### Урок type namespaces и проверки scaffold — 04.12.2026
+
+Парсер принимал `export import type X = Owner.X`, но TypeScript checker
+отклонял его с TS1392. Простая замена синтаксиса давала TS1379 при ссылке
+через type-only reexport. Исправление: ambient namespace с обычным import alias
+на фактическое объявление владельца. Box/flow содержат единственную декларацию
+`Props` в собственном type namespace. Проверка: общий `node tools/check/typecheck.mjs`
+прошёл; Public type contract требует ошибку при runtime-доступе к `frontend.button`
+и `frontend.layout.box`. Изолированный compiler proof подтвердил отсутствие
+этих объектов в emitted JS. AST parse не заменяет проверку типов и emit.
+
+Scaffold checker требовал пустые config у Flex/Grid/GridItem. Вместо возвращения
+пустышек существующий inventory фиксирует реальную ответственность configuration.
+У этих трёх примитивов config не требуется; types и stylesheet остаются обязательны.
+Проверка: `node --import tsx --test tests/Tools/unit/check/component-anatomy.test.ts`
+— 17/17; отрицательные cases сохраняют ошибки для пропавших Button config,
+Flex types и GridItem stylesheet.
+
 ## Порядок слоёв standalone Preset CSS — 01.12.2026
 
 Generated stylesheet и runtime surface могли первой объявить `ui.utilities`,
@@ -175,7 +224,8 @@ production PASS.
 9. **Один целевой API.** В согласованном полном рефакторинге мигрируй затронутых
    consumers и удаляй заменённые входы, aliases, fallback и compatibility adapters.
    Старые тесты переводи на новый контракт, не сохраняй ради них legacy реализацию.
-   В текущем SOURCE ONLY временная неработоспособность допустима; проверки отложены.
+   В SOURCE ONLY проверки отложены; действующая миграция DX v2.1 проходит
+   исполняемую приёмку после готовности связанного source-пакета.
    Для компактности предлагай улучшения самой библиотеки и считай их стоимость
    вместе с сокращением потребителя; новая обёртка или перенос не равны экономии.
 
@@ -211,8 +261,8 @@ accessible контракт одновременно, включая refs, handl
 Не более шести локальных визуальных пресетов на компонент. Записывай поля
 непосредственно в каждом пресете, без common-спредов, промежуточных sizes и
 AXES/SCALES/defineSkin/useSkin/skin helpers в авторском коде D-роли. Типизируй
-таблицу публичным `ButtonPresets`, `InputPresets`, `FlexPresets` и аналогичным
-типом владельца. Preset содержит визуальные props и states; события, refs,
+таблицу через `frontend.preset.Map<frontend.button.Props>` и аналогичный
+контракт владельца. Preset содержит визуальные props и states; события, refs,
 данные и native attributes принадлежат экземпляру.
 
 У составного пресета смысловые объектные слоты, например
@@ -220,7 +270,7 @@ AXES/SCALES/defineSkin/useSkin/skin helpers в авторском коде D-р�
 Часть получает defaults, затем явные overrides; именованные пресеты частей
 переиспользуются. Связанные параметры группируются в объект. JSX остаётся в
 return; модели/hooks выделяются для настоящего механизма, не для скрытия JSX.
-Поддержанные props имеют приоритет перед собственным SCSS; minW/grow/shrink
+Поддержанные props имеют приоритет перед собственным SCSS; min_w/grow/shrink
 добавляются для конкретной задачи раскладки. Полный договор композиции —
 [архитектура](architecture.md#композиция-и-оформление).
 

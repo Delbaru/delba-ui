@@ -118,7 +118,7 @@ test('private transport, indirect variables and opaque style data keep compiler 
         assert.equal(presetValueKey('style', style), undefined);
         assert.equal(compile(style).surfaceInventory.length, 0);
     }
-    assert.equal(presetValueKey('rootStyle', gridStyle), undefined);
+    assert.equal(presetValueKey('root_style', gridStyle), undefined);
     assert.equal(presetValueKey('style', Symbol('unknown')), undefined);
 });
 
@@ -146,4 +146,28 @@ test('style transport preserves nativeOnly and stale CSS admission fences', asyn
     const stale = resolver.resolveComponentPresetProps(input, { nativeOnly: ['rows'] }, { ui_Preset: 'fixture', Fallback_3: 'schema' });
     assert.ok(stale.resource);
     assert.deepEqual(Object.fromEntries(Object.entries(stale.props.style).filter(([name]) => !name.startsWith('--duv'))), gridStyle);
+});
+
+
+test('derived pending state retains whole-surface admission without a visual loading state', async () => {
+    const output = compile(gridStyle);
+    const resolver = await resolverFor(output);
+    const input = { preset, style: gridStyle, gap: [12, 12, 12], rows: 2 };
+    const idle = resolver.resolveComponentPresetProps(input, {}, stylesFor(output));
+    const pending = resolver.resolveComponentPresetProps(input, {}, stylesFor(output), 'disabled loading');
+    assert.equal(pending.resource, undefined);
+    assert.equal(pending.props.className, idle.props.className);
+    assert.deepEqual(pending.props.style, idle.props.style);
+    assert.equal((pending.props as { state?: string }).state, 'disabled loading');
+});
+
+test('derived custom state with visual data keeps the canonical planner fallback', async () => {
+    const output = compile(gridStyle);
+    const resolver = await resolverFor(output);
+    const input = { preset: { ...preset, states: { ...preset.states, loading: { bg: 'var(--derived-pending)' } } },
+        style: gridStyle, gap: [12, 12, 12], rows: 2 };
+    const pending = resolver.resolveComponentPresetProps(input, {}, stylesFor(output), 'disabled loading');
+    assert.ok(Object.values(pending.props.style).includes('var(--derived-pending)'));
+    assert.equal((pending.props as { state?: string }).state, 'disabled loading');
+    assert.ok(pending.resource, 'a real visual custom state must not admit the unchanged static surface');
 });

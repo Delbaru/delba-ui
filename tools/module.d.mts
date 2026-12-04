@@ -17,7 +17,6 @@ export declare function prepareFrontend(context: FrontendActionContext): Promise
 export declare function watchFrontend(context: FrontendActionContext): Promise<{ close(): void }>;
 export declare function checkFrontend(context: FrontendActionContext): Promise<boolean>;
 export declare function testFrontend(context: FrontendActionContext): Promise<boolean>;
-export declare function formatFrontend(context: FrontendActionContext): Promise<true>;
 export declare function runFrontendNext(context: FrontendActionContext, command: 'dev' | 'build' | 'start'): Promise<true>;
 declare const declaration: {
     id: 'delbaFrontend'; command: 'frontend'; requires: readonly [];
@@ -26,7 +25,6 @@ declare const declaration: {
         prepare: typeof prepareFrontendSources;
         build: typeof prepareFrontend; watch: typeof watchFrontend;
         check: typeof checkFrontend; test: typeof testFrontend;
-        format: typeof formatFrontend;
         dev(context: FrontendActionContext): Promise<true>;
         start(context: FrontendActionContext): Promise<true>;
     };

@@ -8,7 +8,7 @@ const OUTPUT = fileURLToPath(new URL('../src/core/inline-icons.ts', import.meta.
 export function iconSourceNotices(root: string) {
     const notices: Array<{ level: 'warn' | 'info'; message: string }> = [];
     if (fs.existsSync(path.join(root, 'public', 'icons', 'ui'))) {
-        notices.push({ level: 'info', message: '[ui:icons] public/icons/ui содержит локальные исходники проекта. Иконки кита доступны импортом; наличие этой папки не означает, что её можно удалить. Сначала проверьте ссылки и владельцев SVG.' });
+        notices.push({ level: 'info', message: '[frontend:icons] public/icons/ui содержит локальные исходники проекта. Иконки кита доступны импортом; наличие этой папки не означает, что её можно удалить. Сначала проверьте ссылки и владельцев SVG.' });
     }
     return notices;
 }
@@ -34,7 +34,7 @@ export function collectInlineIcons(root: string): Record<string, string> {
     return icons;
 }
 
-/** The same generated module initializes Icon before both SSR and hydration. */
+/** URL keys seed the shared named-icon registry identically before SSR and hydration. */
 export function generateInlineIcons(root: string, output = OUTPUT): boolean {
     const content = `// AUTO-GENERATED: tools/icons.ts. Do not edit.\nexport const INLINE_ICONS: Record<string, string> = ${JSON.stringify(collectInlineIcons(root))};\n`;
     if (fs.existsSync(output) && fs.readFileSync(output, 'utf8') === content) return false;

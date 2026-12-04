@@ -30,7 +30,7 @@ test('duplicate registrations are rejected before one section can shadow another
 test('empty standalone registry does not retain consumer ids from a previous preparation', () => {
     const output = renderNavigationRegistry();
     assert.doesNotMatch(output, /"chat"|"broadcasts"/);
-    assert.match(output, /interface NavigationRegistry \{/);
+    assert.match(output, /interface Registry \{/);
 });
 
 test('invalid URL fields and defaults cannot create a misleading generated contract', () => {

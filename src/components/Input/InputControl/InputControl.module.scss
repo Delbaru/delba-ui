@@ -1,7 +1,5 @@
-@use '../../../core/mixins' as m;
 @layer ui.components {
   .InputControl {
-    transition: var(--t-fast);
     .fieldSlot {
       flex: 1;
       overflow: hidden;
@@ -18,15 +16,6 @@
     }
     &[data-phone-prefix='true'] .fieldSlot {
       align-self: stretch;
-    }
-    &[state~='error'] {
-      border-color: var(--error);
-    }
-    &[state~='active']:active {
-      border-color: var(--text-muted);
-    }
-    &:not([state~='error']):not([state~='readonly']):hover {
-      border-color: var(--text-muted);
     }
     &[state~='readonly'] {
       cursor: default;

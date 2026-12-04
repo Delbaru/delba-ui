@@ -6,11 +6,11 @@ import { starterFrontend } from '../../../../tools/visual/starter';
 import { presetProgramBlockOrder, programSlots } from '../../../../src/core/Preset/PresetPrograms';
 
 const box = { gap: 8, states: { hover: { bg: 'var(--secondary-hover)' }, disabled: { opacity: .4 } } };
-const checkbox = { r: 8, align: 'center', justify: 'center', borderW: 1, borderS: 'solid',
-    borderC: 'var(--checkbox-box-border, var(--text-muted))',
-    states: { hover: { borderC: 'var(--checkbox-hover-border, var(--text))' },
-        checked: { bg: 'var(--checkbox-checked, var(--primary))', borderC: 'var(--checkbox-checked, var(--primary))' },
-        error: { borderC: 'var(--error)' }, disabled: { opacity: .5 } } };
+const checkbox = { r: 8, align: 'center', justify: 'center', border_width: 1, border_style: 'solid',
+    border_color: 'var(--checkbox-box-border, var(--text-muted))',
+    states: { hover: { border_color: 'var(--checkbox-hover-border, var(--text))' },
+        checked: { bg: 'var(--checkbox-checked, var(--primary))', border_color: 'var(--checkbox-checked, var(--primary))' },
+        error: { border_color: 'var(--error)' }, disabled: { opacity: .5 } } };
 
 function compile(reverse = false) {
     const compiler = createPresetCompiler();

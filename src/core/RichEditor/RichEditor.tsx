@@ -11,10 +11,10 @@ import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { $createRangeSelectionFromDom, $setSelection, type EditorThemeClasses } from 'lexical';
-import { cx } from '../base/cn';
+import { classes as cx } from '../base/cn';
 import styles from './RichEditor.module.scss';
 
-export type RichEditorProps = {
+export type Props = {
     initialConfig: InitialConfigType;
     children: ReactNode;
     history?: boolean;
@@ -60,7 +60,7 @@ export function RichEditor({
     links = {},
     markdown,
     selectionBridge = false,
-}: RichEditorProps) {
+}: Props) {
     return (
         <LexicalComposer initialConfig={initialConfig}>
             {children}
@@ -78,18 +78,24 @@ export function RichEditor({
     );
 }
 
-export type RichEditorContentProps = {
+export type ContentProps = {
     editable: ComponentProps<typeof ContentEditable>;
     document?: ComponentProps<'div'>;
 };
 
 /** The block parent preserves native selection and focus in Chrome. */
-export function RichEditorContent({ editable, document }: RichEditorContentProps) {
+export function RichEditorContent({ editable, document }: ContentProps) {
     return (
-        <div {...document} className={cx(styles.document, document?.className)}>
+        <div
+            {...document}
+            className={cx(styles.document, document?.className)}
+        >
             <RichTextPlugin
                 contentEditable={
-                    <ContentEditable {...editable} className={cx(styles.content, editable.className)} />
+                    <ContentEditable
+                        {...editable}
+                        className={cx(styles.content, editable.className)}
+                    />
                 }
                 placeholder={null}
                 ErrorBoundary={LexicalErrorBoundary}

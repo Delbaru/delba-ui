@@ -1,2 +1,3 @@
 export { CarouselProgress } from './CarouselProgress';
-export type { CarouselProgressProps } from './CarouselProgress.types';
+
+export type { Props } from './CarouselProgress.types';

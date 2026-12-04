@@ -3,7 +3,7 @@
 import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useId, useRef, useState, type LabelHTMLAttributes } from 'react';
 import {
-    cx,
+    classes as cx,
     createLayoutClasses,
     splitBoxLayout,
     splitRootDomProps,
@@ -14,26 +14,24 @@ import {
 } from '#core';
 import { useElement } from '#core/Element';
 import { useFormField } from '#core/Form';
-import { composeEventHandlers } from '../../core/composeEventHandlers';
+import { compose as composeEventHandlers } from '../../core/composeEventHandlers';
 import { useFormReset } from '../../core/useFormReset';
 import { checkboxDefaults } from './Checkbox.config';
-import type { CheckboxProps } from './Checkbox.types';
+import type { Props } from './Checkbox.types';
 import styles from './Checkbox.module.scss';
 
 const classes = createLayoutClasses();
 
-export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
+export function useCheckbox(input: WithRef<Props, HTMLInputElement>) {
     const {
+        frontend,
         ref,
         className = '',
         style,
         children,
         indeterminate = false,
-        alignItems = checkboxDefaults.alignment,
+        align = checkboxDefaults.alignment,
         gap,
-        perspective3d,
-        parallax,
-        animate,
         onMouseEnter,
         onMouseLeave,
         onClick,
@@ -41,13 +39,14 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
         onBlur,
         id: idProp,
         state,
-        linkState,
+        link_state,
         size,
-        iconSize,
+        icon_size,
         indicator = true,
         'data-point-events': dataPointEvents,
         ...props
     } = usePresetProps(input);
+    const { perspective_3d, parallax, animate } = frontend?.motion ?? {};
     const generatedId = useId();
     const id = idProp ?? generatedId;
     const { box, rest } = splitBoxLayout(props);
@@ -85,12 +84,12 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
         !onBlur &&
         !onMouseEnter &&
         !onMouseLeave &&
-        !linkState;
+        !link_state;
     const rootDataPointEvents = dataPointEvents ?? (isPassiveReadOnly ? 'none' : undefined);
     const element = useElement<HTMLLabelElement>({
-        motion: { perspective3d, parallax, animate, disabled: isDisabled },
+        motion: { perspective_3d, parallax, animate, disabled: isDisabled },
         style,
-        linkState: isDisabled ? undefined : linkState,
+        linkState: isDisabled ? undefined : link_state,
         events: isDisabled
             ? undefined
             : [{
@@ -154,12 +153,12 @@ export function useCheckbox(input: WithRef<CheckboxProps, HTMLInputElement>) {
                 { cancelable: true },
             ),
         },
-        alignItems,
+        align,
         gap: gap ?? checkboxDefaults.gap,
         indicator: indicator
             ? {
                   size: size ?? checkboxDefaults.size,
-                  iconSize: iconSize ?? checkboxDefaults.iconSize,
+                  icon_size: icon_size ?? checkboxDefaults.icon_size,
                   isChecked: Boolean(isChecked || indeterminate),
                   indeterminate,
                   options: typeof indicator === 'object' ? indicator : undefined,

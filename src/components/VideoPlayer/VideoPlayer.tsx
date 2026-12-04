@@ -1,16 +1,16 @@
 'use client';
 
-import { cx, type WithRef } from '#core';
+import { classes as cx, type WithRef } from '#core';
 import { Flex } from '../Flex';
-import { Icon } from '../Icon';
+import { Icon } from '../Icon/Icon';
 import { Text } from '../Text';
 import { Video } from '../Video';
 import { VideoPlayerControls } from './VideoPlayerControls';
 import { useVideoPlayerView } from './VideoPlayer.model';
-import type { VideoPlayerProps } from './VideoPlayer.types';
+import type { Props } from './VideoPlayer.types';
 import styles from './VideoPlayer.module.scss';
 
-export function VideoPlayer(props: WithRef<VideoPlayerProps, HTMLDivElement>) {
+export function VideoPlayer(props: WithRef<Props, HTMLDivElement>) {
     const view = useVideoPlayerView(props);
 
     return (
@@ -18,14 +18,18 @@ export function VideoPlayer(props: WithRef<VideoPlayerProps, HTMLDivElement>) {
             <Video {...view.media} />
 
             {view.interactive && (
-                <div className={styles.clickLayer} aria-hidden="true" {...view.clickLayer} />
+                <div
+                    className={styles.clickLayer}
+                    aria-hidden="true"
+                    {...view.clickLayer}
+                />
             )}
 
             {view.label && (
                 <div className={cx(styles.overlay, styles.labelBar)}>
-                    {view.labelIcon && (
+                    {view.label_icon && (
                         <Icon
-                            src={view.labelIcon}
+                            src={view.label_icon}
                             w={[24, 24, 24]}
                             h={[24, 24, 24]}
                             fill="var(--white-100)"
@@ -33,10 +37,10 @@ export function VideoPlayer(props: WithRef<VideoPlayerProps, HTMLDivElement>) {
                         />
                     )}
                     <Text
-                        variant={['body', null, null]}
+                        font={['body', null, null]}
                         color="var(--white-100)"
-                        whiteSpace={['nowrap', null, null]}
-                        minW={[0, 0, 0]}
+                        white_space={['nowrap', null, null]}
+                        min_w={[0, 0, 0]}
                         ellipsis
                     >
                         {view.label}

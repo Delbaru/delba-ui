@@ -1,4 +1,4 @@
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { UI_MESSAGES, formatUiMessage } from '../../core/base/messages';
 import { Text } from '../Text';
 import { IconSwap } from './IconSwap/IconSwap';
@@ -28,7 +28,11 @@ export function VideoPlayerControls({ state, controls, timeline, volume, classNa
                     aria-label={state.playing ? UI_MESSAGES.video.pause : UI_MESSAGES.video.play}
                     onClick={controls.togglePlay}
                 >
-                    <IconSwap active={state.playing} a={ICON.play} b={ICON.pause} />
+                    <IconSwap
+                        active={state.playing}
+                        a={ICON.play}
+                        b={ICON.pause}
+                    />
                 </button>
             ) : null}
 
@@ -47,23 +51,40 @@ export function VideoPlayerControls({ state, controls, timeline, volume, classNa
                     onKeyDown={timeline.keyDown}
                     {...timeline.bind}
                 >
-                    <TimelinePreview ref={timeline.previewRef} source={timeline.previewSource} />
+                    <TimelinePreview
+                        ref={timeline.previewRef}
+                        source={timeline.previewSource}
+                    />
 
                     <div className={styles.track}>
                         {/* Hover-заливка до курсора (другой цвет) — куда перематываешь */}
-                        <div ref={timeline.hoverFillRef} className={styles.hoverFill} />
+                        <div
+                            ref={timeline.hoverFillRef}
+                            className={styles.hoverFill}
+                        />
 
                         {/* Проигранная часть */}
-                        <div ref={timeline.fillRef} className={styles.fill} />
+                        <div
+                            ref={timeline.fillRef}
+                            className={styles.fill}
+                        />
                     </div>
 
                     {/* Точка-playhead на текущей позиции */}
-                    <div ref={timeline.dotRef} className={styles.timelineDot} aria-hidden='true' />
+                    <div
+                        ref={timeline.dotRef}
+                        className={styles.timelineDot}
+                        aria-hidden='true'
+                    />
                 </div>
             ) : null}
 
             {controls.show('time') ? (
-                <Text variant={['micro', null, null]} color='var(--white-100)' whiteSpace={['nowrap', null, null]}>
+                <Text
+                    font={['micro', null, null]}
+                    color='var(--white-100)'
+                    white_space={['nowrap', null, null]}
+                >
                     {formatClock(timeline.currentSec)} / {formatClock(timeline.durationSec)}
                 </Text>
             ) : null}
@@ -75,12 +96,19 @@ export function VideoPlayerControls({ state, controls, timeline, volume, classNa
                     aria-label={formatUiMessage(UI_MESSAGES.video.rate, { rate: formatRate(state.rate) })}
                     onClick={controls.cycleRate}
                 >
-                    <Text variant={['micro', null, null]} color='var(--white-100)' whiteSpace={['nowrap', null, null]}>{formatRate(state.rate)}</Text>
+                    <Text
+                        font={['micro', null, null]}
+                        color='var(--white-100)'
+                        white_space={['nowrap', null, null]}
+                    >{formatRate(state.rate)}</Text>
                 </button>
             ) : null}
 
             {controls.show('volume') ? (
-                <div ref={volume.ref} className={styles.volume}>
+                <div
+                    ref={volume.ref}
+                    className={styles.volume}
+                >
                     <div className={styles.volumePopover}>
                         <div
                             className={styles.volumeTrack}
@@ -95,7 +123,10 @@ export function VideoPlayerControls({ state, controls, timeline, volume, classNa
                             onKeyDown={volume.keyDown}
                             {...volume.bind}
                         >
-                            <div ref={volume.fillRef} className={styles.volumeFill} />
+                            <div
+                                ref={volume.fillRef}
+                                className={styles.volumeFill}
+                            />
                         </div>
                     </div>
 
@@ -105,7 +136,11 @@ export function VideoPlayerControls({ state, controls, timeline, volume, classNa
                         aria-label={volume.muted ? UI_MESSAGES.video.unmute : UI_MESSAGES.video.mute}
                         onClick={controls.toggleMute}
                     >
-                        <IconSwap active={volume.muted} a={ICON.volume} b={ICON.volumeMuted} />
+                        <IconSwap
+                            active={volume.muted}
+                            a={ICON.volume}
+                            b={ICON.volumeMuted}
+                        />
                     </button>
                 </div>
             ) : null}
@@ -117,7 +152,11 @@ export function VideoPlayerControls({ state, controls, timeline, volume, classNa
                     aria-label={state.fullscreen ? UI_MESSAGES.video.exitFullscreen : UI_MESSAGES.video.fullscreen}
                     onClick={controls.toggleFullscreen}
                 >
-                    <IconSwap active={state.fullscreen} a={ICON.fullscreen} b={ICON.fullscreenQuit} />
+                    <IconSwap
+                        active={state.fullscreen}
+                        a={ICON.fullscreen}
+                        b={ICON.fullscreenQuit}
+                    />
                 </button>
             ) : null}
         </div>

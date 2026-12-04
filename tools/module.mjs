@@ -150,22 +150,6 @@ export async function testFrontend(context) {
     return runUiChecks(options);
 }
 
-/** Format consumer sources through the host's native Prettier and public Frontend plugin. */
-export function formatFrontend(context) {
-    const require = createRequire(path.join(context.root, 'package.json'));
-    return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [require.resolve('prettier/bin/prettier.cjs'),
-            ...(context.args?.length ? context.args : ['--write', 'src'])], {
-            cwd: context.root, env: context.env, stdio: 'inherit', windowsHide: true,
-        });
-        child.on('error', reject);
-        child.on('exit', (code, signal) => {
-            if (code === 0) resolve(true);
-            else reject(new Error(`Frontend format failed: ${signal ?? code}`));
-        });
-    });
-}
-
 /** Spawn native Next with only the explicit host environment. */
 export function runFrontendNext(context, command) {
     if (!['dev', 'build', 'start'].includes(command)) throw new Error(`Unknown Next action: ${command}`);
@@ -205,7 +189,6 @@ export default {
         watch: watchFrontend,
         check: checkFrontend,
         test: testFrontend,
-        format: formatFrontend,
         dev: context => runFrontendNext(context, 'dev'),
         start: context => runFrontendNext(context, 'start'),
     },

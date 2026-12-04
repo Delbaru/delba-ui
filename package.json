@@ -14,7 +14,6 @@
     "./client": "./src/client.ts",
     "./carousel": "./src/components/NativeCarousel/index.ts",
     "./phone-field": "./src/components/PhoneField/index.ts",
-    "./skin": "./src/skin/index.ts",
     "./rich-text": "./src/rich-text.ts",
     "./url": "./src/core/base/url.ts",
     "./validation": "./src/validation.ts",
@@ -24,7 +23,6 @@
       "default": "./tools/next.mjs"
     },
     "./next-styles": "./src/next-styles.tsx",
-    "./prettier": "./tools/check/prettier-plugin.mjs",
     "./verify": {
       "types": "./tools/check/verify.d.mts",
       "default": "./tools/check/verify.mjs"
@@ -33,7 +31,6 @@
     "./motion": "./src/motion.ts",
     "./startup": "./src/startup.ts",
     "./package.json": "./package.json",
-    "./skin/runtime": "./src/skin/runtime.tsx",
     "./skin/effects": "./src/skin/_effects.scss",
     "./module": {
       "types": "./tools/module.d.mts",
@@ -62,7 +59,6 @@
     "tsx": "^4.21.0"
   },
   "peerDependencies": {
-    "prettier": "^3.6.2",
     "@fancyapps/ui": "^6.1.14",
     "@lexical/link": "^0.44.0",
     "@lexical/list": "^0.44.0",
@@ -79,24 +75,19 @@
     "typescript": "^5.0.0",
     "@next/env": "^16.3.3"
   },
-  "peerDependenciesMeta": {
-    "prettier": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@delba/eslint": "workspace:*",
     "@types/jsdom": "28.0.3",
     "jsdom": "30.0.1",
-    "prettier": "~3.6.2",
-    "@types/node": "^25.6.0"
+    "@types/node": "^25.6.0",
+    "eslint": "^9.39.4"
   },
   "imports": {
     "#core": "./src/core/index.ts",
     "#core/*": "./src/core/*/index.ts",
-    "#ui": "./src/ui.ts",
     "#components": "./src/components/index.ts",
     "#components/*": "./src/components/*/index.ts",
-    "#icons/*": "./assets/icons/*"
+    "#icons/*": "./assets/icons/*",
+    "#frontend": "./src/frontend.ts"
   }
 }

@@ -9,8 +9,8 @@ test('cover sizes preserve enough source pixels when a known wide bitmap is crop
   const sizes = imageSourceSizes({
     width: [160, 160, 160],
     height: [160, 160, 160],
-    aspectRatio: ['1/1', '1/1', '1/1'],
-    objectFit: ['cover', 'cover', 'cover'],
+    ratio: ['1/1', '1/1', '1/1'],
+    object_fit: ['cover', 'cover', 'cover'],
     source: { src: '/wide.webp', width: 1600, height: 800 },
     scale: SCALE,
   });
@@ -22,7 +22,7 @@ test('cover and contain do not oversample a narrow bitmap or unknown source dime
   const base = {
     width: [160, 160, 160] as [number, number, number],
     height: [160, 160, 160] as [number, number, number],
-    aspectRatio: ['1/1', '1/1', '1/1'] as [string, string, string],
+    ratio: ['1/1', '1/1', '1/1'] as [string, string, string],
     scale: SCALE,
   };
   const expected = imageSizes({ desktop: 160, mobile: 160, tablet: 160 }, SCALE);
@@ -30,7 +30,7 @@ test('cover and contain do not oversample a narrow bitmap or unknown source dime
   assert.equal(
     imageSourceSizes({
       ...base,
-      objectFit: 'cover',
+      object_fit: 'cover',
       source: { src: '/tall.webp', width: 800, height: 1600 },
     }),
     expected,
@@ -38,13 +38,13 @@ test('cover and contain do not oversample a narrow bitmap or unknown source dime
   assert.equal(
     imageSourceSizes({
       ...base,
-      objectFit: 'contain',
+      object_fit: 'contain',
       source: { src: '/wide.webp', width: 1600, height: 800 },
     }),
     expected,
   );
   assert.equal(
-    imageSourceSizes({ ...base, objectFit: 'cover', source: '/unknown.webp' }),
+    imageSourceSizes({ ...base, object_fit: 'cover', source: '/unknown.webp' }),
     expected,
   );
 });
@@ -54,7 +54,7 @@ test('percent width and height do not imply a frame aspect ratio', () => {
   const sizes = imageSourceSizes({
     width: percent,
     height: percent,
-    objectFit: 'cover',
+    object_fit: 'cover',
     source: { src: '/wide.webp', width: 1600, height: 800 },
     scale: SCALE,
   });

@@ -4,21 +4,26 @@ import { assetUrl, stateProps, type WithRef } from '#core';
 import { MotionLayers } from '#core/Motion';
 import checkIcon from '#icons/controls/check.svg';
 import { Flex } from '../Flex';
-import { Icon } from '../Icon';
+import { Icon } from '../Icon/Icon';
 import { useCheckbox } from './Checkbox.model';
 import { MixedMark } from './MixedMark';
-import type { CheckboxProps } from './Checkbox.types';
+import type { Props } from './Checkbox.types';
 import styles from './Checkbox.module.scss';
 
-export type { CheckboxProps } from './Checkbox.types';
+export type { Props } from './Checkbox.types';
 
-export function Checkbox(props: WithRef<CheckboxProps, HTMLInputElement>) {
-    const { label, effects, input, alignItems, gap, indicator, children } = useCheckbox(props);
+export function Checkbox(props: WithRef<Props, HTMLInputElement>) {
+    const { label, effects, input, align, gap, indicator, children } = useCheckbox(props);
 
     return (
         <label {...label}>
             <MotionLayers effects={effects} />
-            <Flex gap={gap} align={[alignItems, alignItems, alignItems]} grow={[1, 1, 1]} minW={[0, 0, 0]}>
+            <Flex
+                gap={gap}
+                align={[align, align, align]}
+                grow={[1, 1, 1]}
+                min_w={[0, 0, 0]}
+            >
                 <input {...input} />
                 {indicator && (
                     <Flex
@@ -29,9 +34,9 @@ export function Checkbox(props: WithRef<CheckboxProps, HTMLInputElement>) {
                             r: [8, 8, 8],
                             align: ['center', 'center', 'center'],
                             justify: ['center', 'center', 'center'],
-                            borderW: [1, 1, 1],
-                            borderS: ['solid', 'solid', 'solid'],
-                            borderC: [
+                            border_width: [1, 1, 1],
+                            border_style: ['solid', 'solid', 'solid'],
+                            border_color: [
                                 'var(--checkbox-box-border, var(--text-muted))',
                                 'var(--checkbox-box-border, var(--text-muted))',
                                 'var(--checkbox-box-border, var(--text-muted))',
@@ -40,7 +45,7 @@ export function Checkbox(props: WithRef<CheckboxProps, HTMLInputElement>) {
                             states: {
                                 ...indicator.options?.box?.states,
                                 hover: {
-                                    borderC: [
+                                    border_color: [
                                         'var(--checkbox-hover-border, var(--text))',
                                         'var(--checkbox-hover-border, var(--text))',
                                         'var(--checkbox-hover-border, var(--text))',
@@ -53,7 +58,7 @@ export function Checkbox(props: WithRef<CheckboxProps, HTMLInputElement>) {
                                         'var(--checkbox-checked, var(--primary))',
                                         'var(--checkbox-checked, var(--primary))',
                                     ],
-                                    borderC: [
+                                    border_color: [
                                         'var(--checkbox-checked, var(--primary))',
                                         'var(--checkbox-checked, var(--primary))',
                                         'var(--checkbox-checked, var(--primary))',
@@ -61,7 +66,7 @@ export function Checkbox(props: WithRef<CheckboxProps, HTMLInputElement>) {
                                     ...indicator.options?.box?.states?.checked,
                                 },
                                 error: {
-                                    borderC: ['var(--error)', 'var(--error)', 'var(--error)'],
+                                    border_color: ['var(--error)', 'var(--error)', 'var(--error)'],
                                     ...indicator.options?.box?.states?.error,
                                 },
                                 disabled: {
@@ -78,8 +83,8 @@ export function Checkbox(props: WithRef<CheckboxProps, HTMLInputElement>) {
                         <Icon
                             src={indicator.indeterminate ? MixedMark : assetUrl(checkIcon)}
                             preset={{
-                                w: indicator.iconSize,
-                                h: indicator.iconSize,
+                                w: indicator.icon_size,
+                                h: indicator.icon_size,
                                 fill: 'var(--white-100)',
                                 ...indicator.options?.icon,
                             }}

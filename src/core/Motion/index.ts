@@ -1,20 +1,4 @@
 export { MotionLayers } from './MotionLayers';
-export type {
-  SurfaceAnimate,
-  SurfaceFillHover,
-  SurfaceIdleGlow,
-  SurfaceMotionEffects,
-  SurfaceMotionOptions,
-  MotionChannels,
-  MotionChannelExtensions,
-  MotionInput,
-  OpenMotionChannels,
-  MotionState,
-} from './SurfaceMotion.types';
+export type { Animate, FillHover, IdleGlow, Effects, Options, Channels, ChannelExtensions, Input, OpenChannels, State } from './SurfaceMotion.types';
 export { useSurfaceMotion } from './useSurfaceMotion';
-export {
-  revealMotionClassName,
-  revealEntryAnimationName,
-  revealPausedAnimationNames,
-  revealAnimationNames,
-} from './Appearance';
+export { revealMotionClassName, revealEntryAnimationName, revealPausedAnimationNames, revealAnimationNames } from './Appearance';

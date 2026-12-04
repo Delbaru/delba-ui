@@ -32,13 +32,11 @@ export function useFieldFeedback(options: FieldFeedbackOptions) {
         id: showBelow ? messageId : undefined,
         text: showBelow ? error : undefined,
         role: showBelow ? ('alert' as const) : undefined,
-        color: 'var(--error)',
         className: errorClassName,
       },
       comment: {
         id: showComment ? messageId : undefined,
         text: showComment ? comment : undefined,
-        color: 'var(--text-muted)',
         paddingLeft,
       },
     },

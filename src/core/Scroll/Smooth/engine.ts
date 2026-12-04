@@ -1,9 +1,6 @@
-import { MEDIA_QUERY } from '../../base/breakpoints';
-import {
-  autoDurationMs, canScrollBy, clampScroll, hashTarget, isManualDrift, lerpStep, tweenPosition, wheelDeltaPx,
-  type SmoothScrollEasing,
-} from './smooth-scroll';
-import type { SmoothScrollConfig, SmoothScrollTarget, SmoothScrollToOptions } from './types';
+import { query as MEDIA_QUERY } from '../../base/breakpoints';
+import { autoDurationMs, canScrollBy, clampScroll, hashTarget, isManualDrift, lerpStep, tweenPosition, wheelDeltaPx, type Easing } from './smooth-scroll';
+import type { Config, Target, ToOptions } from './types';
 import type { SmoothViewport } from './viewport';
 
 export const SMOOTH_SCROLL_IGNORE = 'data-smooth-scroll-ignore';
@@ -16,13 +13,13 @@ type Tween = {
   resolve: () => number | null;
   start: number;
   durationMs: number;
-  easing: SmoothScrollEasing;
+  easing: Easing;
 };
 
 const owners = new WeakMap<EventTarget, (id: string) => Element | number | null>();
 
 /** Writes native scroll positions, so sticky elements, focus and find-in-page use the actual viewport. */
-export function createSmoothScroll(viewport: SmoothViewport, initial: SmoothScrollConfig) {
+export function createSmoothScroll(viewport: SmoothViewport, initial: Config) {
   const { document, view, host, source, events, position } = viewport;
   if (owners.has(source)) {
     throw new Error(`Only one Flex with a smooth scroll preset may own this ${host ? 'container' : 'window'}`);
@@ -100,15 +97,15 @@ export function createSmoothScroll(viewport: SmoothViewport, initial: SmoothScro
     frame = view.requestAnimationFrame(tick);
   };
 
-  const resolveTarget = (target: SmoothScrollTarget, options: SmoothScrollToOptions) =>
+  const resolveTarget = (target: Target, options: ToOptions) =>
     viewport.resolve(target, options.offset ?? config.offset, options.block ?? 'start');
 
-  const getTargetTop = (target: SmoothScrollTarget, options: SmoothScrollToOptions = {}) => {
+  const getTargetTop = (target: Target, options: ToOptions = {}) => {
     const top = resolveTarget(target, options)?.();
     return top == null ? null : clampScroll(top, viewport.maximum());
   };
 
-  const scrollTo = (to: SmoothScrollTarget, options: SmoothScrollToOptions = {}) => {
+  const scrollTo = (to: Target, options: ToOptions = {}) => {
     if (destroyed) return;
     const resolve = resolveTarget(to, options);
     const destination = resolve?.();
@@ -287,7 +284,7 @@ export function createSmoothScroll(viewport: SmoothViewport, initial: SmoothScro
     getTargetTop,
     isMoving: () => nativeTarget === null ? mode !== 'idle' : undefined,
     stop,
-    configure(next: SmoothScrollConfig) {
+    configure(next: Config) {
       config = next;
       onMotionChange();
     },

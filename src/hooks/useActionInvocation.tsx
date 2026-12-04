@@ -6,19 +6,19 @@ import { isAbortActionError } from './action-invocation.model';
 import { useSurfaceAdmission } from '../core/Surface/Admission';
 
 /** A result is never implicitly treated as an exception by the controller. */
-export type ActionInvocationResult =
+export type Result =
   | { status: 'success' }
   | { status: 'cancelled'; reason: unknown }
   | { status: 'failed'; error: unknown };
 
-export interface ActionFailureContext { actionName?: string }
-export type ActionFailureHandler = (error: unknown, context: ActionFailureContext) => void;
-export type ActionCancellationPredicate = (error: unknown) => boolean;
+export interface FailureContext { actionName?: string }
+export type FailureHandler = (error: unknown, context: FailureContext) => void;
+export type CancellationPredicate = (error: unknown) => boolean;
 
 interface ActionInvocationServices {
   admission: ReturnType<typeof createActionAdmission>;
-  failureRef: { current: ActionFailureHandler | undefined };
-  cancelledRef: { current: ActionCancellationPredicate | undefined };
+  failureRef: { current: FailureHandler | undefined };
+  cancelledRef: { current: CancellationPredicate | undefined };
   scopeKey?: string | number;
   alive: { current: boolean };
   currentScope: { current: string | number | undefined };
@@ -33,8 +33,8 @@ export function ActionInvocationProvider({
   children, onFailure, isCancelled, scopeKey,
 }: {
   children: ReactNode;
-  onFailure?: ActionFailureHandler;
-  isCancelled?: ActionCancellationPredicate;
+  onFailure?: FailureHandler;
+  isCancelled?: CancellationPredicate;
   /** Change on logout/account change to suppress stale cross-session delivery. */
   scopeKey?: string | number;
 }) {
@@ -55,8 +55,7 @@ export function ActionInvocationProvider({
     return () => { alive.current = false; };
   }, []);
   return (
-    <InvocationContext.Provider
-        value={{
+    <InvocationContext.Provider value={{
           admission,
           failureRef,
           cancelledRef,
@@ -64,19 +63,18 @@ export function ActionInvocationProvider({
           alive,
           currentScope,
           epoch,
-        }}
-    >
+        }}>
       {children}
     </InvocationContext.Provider>
   );
 }
 
-export type ActionFunction<A extends readonly unknown[]> = (...args: A) => unknown;
-export interface ActionInvocationOptions<A extends readonly unknown[]> {
-  action?: ActionFunction<A>;
+export type Command<A extends readonly unknown[]> = (...args: A) => unknown;
+export interface Options<A extends readonly unknown[]> {
+  action?: Command<A>;
   /** Independent row commands may overlap; shared admissionKey remains exclusive. */
   concurrency?: 'single' | 'parallel';
-  onSettled?: (result: ActionInvocationResult) => void;
+  onSettled?: (result: Result) => void;
   actionName?: string;
   onSuccess?: () => void;
   /** Requests cancellation; the admission remains held until settlement. */
@@ -86,12 +84,22 @@ export interface ActionInvocationOptions<A extends readonly unknown[]> {
   /** Explicitly shared operation identity; remains held through unmount until settlement. */
   admissionKey?: string;
 }
-export interface ActionInvocationController<A extends readonly unknown[]> {
+export interface Controller<A extends readonly unknown[]> {
   pending: boolean;
   cancel?: () => boolean;
   /** Returns undefined for no action/reentry, otherwise a handled settlement. */
-  invoke: (...args: A) => Promise<ActionInvocationResult> | undefined;
+  invoke: (...args: A) => Promise<Result> | undefined;
 }
+
+export type Binding =
+  | (Omit<Options<[]>, 'action'> & {
+      preset: 'default';
+      run: () => unknown;
+      controller?: never;
+      disabled?: boolean;
+    })
+  | { preset: 'default'; controller: Controller<[]>; run?: never; disabled?: boolean };
+
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return value !== null && (typeof value === 'object' || typeof value === 'function') &&
@@ -101,14 +109,18 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 /** One hook instance can be invoked from both keyboard and pointer triggers. */
 export function useActionInvocation<A extends readonly unknown[] = []>({
   action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel, concurrency = 'single',
-}: ActionInvocationOptions<A>): ActionInvocationController<A> {
+}: Options<A>): Controller<A> {
   const surfaceAdmission = useSurfaceAdmission();
   const surface = useRef(surfaceAdmission);
   useInsertionEffect(() => { surface.current = surfaceAdmission; }, [surfaceAdmission]);
   const services = useContext(InvocationContext);
   // Standalone hooks are isolated; explicit sharing belongs to one provider instance.
-  const [localAdmission] = useState(createActionAdmission);
-  const admission = services?.admission ?? localAdmission;
+  // Unkeyed invocations need only their local ticket. Native callbacks and
+  // inactive components never allocate a redundant admission registry.
+  const localAdmission = useRef<ReturnType<typeof createActionAdmission> | null>(null);
+  if (!services && admissionKey !== undefined && !localAdmission.current)
+    localAdmission.current = createActionAdmission();
+  const admission = services?.admission ?? localAdmission.current;
   const onSettledRef = useRef(onSettled);
   const committed = useRef({ action, onSuccess, onCancel, actionName, services, admissionKey, concurrency });
   const cancellation = useRef<(() => boolean) | null>(null);
@@ -126,11 +138,11 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
 
   const sharedKey = admissionKey === undefined ? undefined : JSON.stringify([services?.scopeKey, identity, admissionKey]);
   const subscribe = useCallback(
-    (listener: () => void) => sharedKey === undefined ? () => {} : admission.subscribeKey(sharedKey, listener),
+    (listener: () => void) => sharedKey === undefined ? () => {} : admission!.subscribeKey(sharedKey, listener),
     [admission, sharedKey],
   );
   const sharedPending = useSyncExternalStore(subscribe,
-    () => sharedKey !== undefined && admission.pending(sharedKey), noPending);
+    () => sharedKey !== undefined && admission!.pending(sharedKey), noPending);
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -170,7 +182,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     setPending(false);
   }, [services, identity, onSettled, action, onSuccess, onCancel, actionName, admissionKey, concurrency]);
 
-  const invoke = (...args: A): Promise<ActionInvocationResult> | undefined => {
+  const invoke = (...args: A): Promise<Result> | undefined => {
     const invocation = committed.current;
     if (
         !mounted.current || !surface.current.isActive() ||
@@ -186,7 +198,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
         (!services.alive.current ||
         services.currentScope.current !== services.scopeKey)
     ) return undefined;
-    const release = sharedKey === undefined ? undefined : admission.acquire(sharedKey);
+    const release = sharedKey === undefined ? undefined : admission!.acquire(sharedKey);
     if (
         sharedKey !== undefined &&
         !release
@@ -231,7 +243,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
       try { handler(error, { actionName: invocation.actionName }); }
       catch (reportError) { console.error('UI action error reporter failed', reportError); }
     };
-    const classify = (error: unknown): ActionInvocationResult => {
+    const classify = (error: unknown): Result => {
       let cancelled = isAbortActionError(error);
       const predicate = currentSession() &&
           startedGeneration === generation.current &&
@@ -243,7 +255,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
       }
       return cancelled ? { status: 'cancelled', reason: error } : { status: 'failed', error };
     };
-    const settle = (result: ActionInvocationResult): ActionInvocationResult => {
+    const settle = (result: Result): Result => {
       // Provider delivery intentionally survives child unmount, but NOT a session change.
       if (result.status === 'failed') report(result.error);
       if (

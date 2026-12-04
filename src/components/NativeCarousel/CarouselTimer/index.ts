@@ -1,2 +1,3 @@
 export { CarouselTimer } from './CarouselTimer';
-export type { CarouselTimerProps } from './CarouselTimer.types';
+
+export type { Props } from './CarouselTimer.types';

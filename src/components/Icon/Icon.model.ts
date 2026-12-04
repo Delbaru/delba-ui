@@ -6,17 +6,17 @@ import {
     boxLayout,
     visibilityClasses,
     createLayoutClasses,
-    cx,
-    resolveRadiusInput,
+    classes as cx,
     splitBoxLayout,
     splitRootDomProps,
     stateProps,
     type WithRef,
 } from '#core';
-import { useElement, type ElementEvents } from '#core/Element';
+import { useElement, type Events as ElementEvents } from '#core/Element';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 import { resolvePopupOptions, usePopup } from '../../core/Popup/Popup';
 import { ICON_FRAME_LAYOUT, iconStyles } from './Icon.config';
-import type { IconProps } from './Icon.types';
+import type { Props } from './Icon.types';
 import { parseAspectRatio } from './svg';
 import { useIconSources } from './useIconSources';
 import styles from './Icon.module.scss';
@@ -24,7 +24,7 @@ import styles from './Icon.module.scss';
 const classes = createLayoutClasses();
 type IconVisualNode = HTMLElement | SVGSVGElement;
 
-export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
+export function useIcon(input: WithRef<Props, SVGSVGElement>) {
     const props = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const {
@@ -36,8 +36,7 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         href,
         target,
         rel,
-        ui,
-        collapse,
+        frontend,
         id,
         role,
         tabIndex,
@@ -47,25 +46,22 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         color,
         fill,
         stroke,
-        strokeWidth,
+        stroke_width,
         state,
-        rootW,
-        rootH,
-        rootMinW,
-        rootMaxW,
-        rootMinH,
-        rootMaxH,
-        rootR,
-        rootTLR,
-        rootTRR,
-        rootBRR,
-        rootBLR,
-        rootClassName,
-        rootBg,
-        perspective3d,
-        parallax,
-        animate,
-        linkState,
+        root_w,
+        root_h,
+        root_min_w,
+        root_max_w,
+        root_min_h,
+        root_max_h,
+        root_r,
+        root_tlr,
+        root_trr,
+        root_brr,
+        root_blr,
+        root_class_name,
+        root_bg,
+        link_state,
         onClick,
         onMouseEnter,
         onMouseLeave,
@@ -82,22 +78,21 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         'data-point-events': pointEvents,
         ...native
     } = rest;
+    const collapse = resolveCollapseOptions(frontend?.collapse);
+    const motion = frontend?.motion;
+        const animate = motion?.animate;
     const {
         w,
-        minW,
-        maxW,
+        min_w,
+        max_w,
         h,
-        minH,
-        maxH,
+        min_h,
+        max_h,
         r,
         tlr,
         trr,
         brr,
         blr,
-        borderTLR,
-        borderTRR,
-        borderBRR,
-        borderBLR,
         m,
         mt,
         mr,
@@ -105,13 +100,13 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         ml,
         grow,
         border,
-        borderC,
-        borderS,
-        borderW,
-        borderT,
-        borderR,
-        borderB,
-        borderL,
+        border_color,
+        border_style,
+        border_width,
+        border_top,
+        border_right,
+        border_bottom,
+        border_left,
         ...remainingBox
     } = box;
     const { rootProps, elementProps } = splitRootDomProps(native);
@@ -120,42 +115,36 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
         name,
         component,
         hover,
-        normalizePaint: fill != null || stroke != null || strokeWidth != null,
+        normalizePaint: fill != null || stroke != null || stroke_width != null,
     });
-    const iconRadius = resolveRadiusInput({
+    const iconRadius = {
         r,
         tlr,
         trr,
         brr,
         blr,
-        borderTLR,
-        borderTRR,
-        borderBRR,
-        borderBLR,
-    });
+    };
     const frameLayout = {
-        w: rootW,
-        minW: rootMinW,
-        maxW: rootMaxW,
-        h: rootH,
-        minH: rootMinH,
-        maxH: rootMaxH,
-        bg: rootBg,
+        w: root_w,
+        min_w: root_min_w,
+        max_w: root_max_w,
+        h: root_h,
+        min_h: root_min_h,
+        max_h: root_max_h,
+        bg: root_bg,
         border,
-        borderC,
-        borderS,
-        borderW,
-        borderT,
-        borderR,
-        borderB,
-        borderL,
-        ...resolveRadiusInput({
-            r: rootR ?? iconRadius.r,
-            tlr: rootTLR ?? iconRadius.tlr,
-            trr: rootTRR ?? iconRadius.trr,
-            brr: rootBRR ?? iconRadius.brr,
-            blr: rootBLR ?? iconRadius.blr,
-        }),
+        border_color,
+        border_style,
+        border_width,
+        border_top,
+        border_right,
+        border_bottom,
+        border_left,
+        r: root_r ?? r,
+        tlr: root_tlr ?? tlr,
+        trr: root_trr ?? trr,
+        brr: root_brr ?? brr,
+        blr: root_blr ?? blr,
     };
     const hoverEffect = animate?.hover && animate.hover.effect;
     const idleEffect = animate?.idle && animate.idle.effect;
@@ -167,20 +156,20 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
     );
     const hasFrame =
         frameMotion ||
-        rootClassName !== undefined ||
+        root_class_name !== undefined ||
         Object.values(frameLayout).some((value) => value !== undefined);
     const glyphIsVisual = !hasFrame && !sources.hasHover;
     const hasLink = Boolean(href);
     const { paint, rotation, strokeWidths } = iconStyles.resolve({
         rotate,
-        strokeWidth,
+        stroke_width,
         // Plain glyphs and stacks receive their color from the compiler.
         // Frame/link paint remains a separate native surface channel.
         color: hasFrame || hasLink ? color : undefined,
         fill,
         stroke,
     });
-    const popupOptions = collapse?.open === false ? undefined : ui?.popup;
+    const popupOptions = collapse?.open === false ? undefined : frontend?.popup;
     const standalonePopup = resolvePopupOptions(hasLink ? undefined : popupOptions);
     const popup = usePopup(standalonePopup);
     const focusAttrs = {
@@ -213,9 +202,9 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
     const element = useElement<IconVisualNode>({
         ref: glyphIsVisual ? ref : undefined,
         refs: [standalonePopup ? popup.anchor : undefined],
-        motion: { perspective3d, parallax, animate: hasFrame ? animate : undefined },
+        motion: { ...motion, animate: hasFrame ? animate : undefined },
         style: hasFrame ? undefined : glyphIsVisual ? { ...paint, ...visualStyle } : visualStyle,
-        linkState,
+        linkState: link_state,
         events: [
             {
                 handlers: {
@@ -249,11 +238,11 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
     const iconLayout = hasFrame || hasLink
         ? boxLayout(classes, {
               w,
-              minW,
-              maxW,
+              min_w,
+              max_w,
               h,
-              minH,
-              maxH,
+              min_h,
+              max_h,
               m,
               mt,
               mr,
@@ -324,7 +313,7 @@ export function useIcon(input: WithRef<IconProps, SVGSVGElement>) {
                   ...classes.value('display', ICON_FRAME_LAYOUT.display),
                   ...classes.value('align', ICON_FRAME_LAYOUT.align),
                   ...classes.value('justify', ICON_FRAME_LAYOUT.justify),
-                  rootClassName,
+                  root_class_name,
                   element.className,
               ),
           }

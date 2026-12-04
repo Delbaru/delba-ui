@@ -4,9 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { EditSession } from './EditSession';
 import { scheduleLayoutRead } from '../base/layout-read';
 import { useSurfaceVisible } from '../Surface';
-import type { EditController, EditElement, EditOptions } from './Edit.types';
+import type { Controller, Element as EditElement, Options } from './Edit.types';
 
-export function useEdit(options: EditOptions): EditController {
+export function useEdit(options: Options): Controller {
     const [session] = useState(() => new EditSession(options));
     const state = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
     const element = useRef<EditElement | null>(null);

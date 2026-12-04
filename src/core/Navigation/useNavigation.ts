@@ -1,16 +1,9 @@
 'use client';
 
 import { useCallback, useRef, type KeyboardEvent } from 'react';
-import {
-  navigationEventTarget,
-  navigationItems,
-  navigationStep,
-  navigationTarget,
-  ownsNavigationTarget,
-  type NavigationOptions,
-} from './Navigation';
+import { navigationEventTarget, navigationItems, navigationStep, navigationTarget, ownsNavigationTarget, type Options } from './Navigation';
 
-interface NavigationScopeOptions extends NavigationOptions {
+interface NavigationScopeOptions extends Options {
   boundary: string;
   includeAriaDisabled?: boolean;
 }

@@ -1,5 +1,5 @@
 import { getScrollEvents } from './scroll-events';
-import { alignedScrollTop, offsetCss, type SmoothScrollOffset } from './smooth-scroll';
+import { alignedScrollTop, offsetCss, type Offset } from './smooth-scroll';
 
 export type ScrollView = NonNullable<Document['defaultView']>;
 
@@ -52,7 +52,7 @@ export function createSmoothViewport(document: Document, host?: HTMLElement) {
     }
   };
 
-  const measureOffset = (offset: SmoothScrollOffset): number => {
+  const measureOffset = (offset: Offset): number => {
     if (typeof offset === 'number') return offset;
     if (typeof offset === 'function') return offset();
     const scope = host ?? document.body;
@@ -70,7 +70,7 @@ export function createSmoothViewport(document: Document, host?: HTMLElement) {
     }
   };
 
-  const resolve = (target: number | Element | string, offset: SmoothScrollOffset, block: ScrollLogicalPosition) => {
+  const resolve = (target: number | Element | string, offset: Offset, block: ScrollLogicalPosition) => {
     if (typeof target === 'number') return () => target;
     const element = typeof target === 'string' ? findElement(target) : target;
     if (!element || !contains(element)) return null;

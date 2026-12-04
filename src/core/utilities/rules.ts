@@ -1,7 +1,7 @@
 import { slotClassName, utilitySlots } from './classes';
-import type { ResponsiveValue } from '../base/responsive';
+import type { Responsive } from '../base/responsive';
 import { escapeClassName, type UtilityEntry } from './keys';
-import { BREAKPOINTS, MEDIA, UTILITIES, textDomain, type Breakpoint, type Utility } from './registry';
+import { BREAKPOINTS, MEDIA, UTILITIES, fontDomain, type Breakpoint, type Utility } from './registry';
 
 /**
  * Правила таблицы утилит для генератора. В бандл приложения этот модуль не попадает: рантайму
@@ -22,7 +22,7 @@ const rule = (utility: Utility, breakpoint: Breakpoint | null, entry: UtilityEnt
 };
 
 /** Ровно те классы, которые рантайм выдаст на это значение пропа. */
-export function exactRules(utility: Utility, value: ResponsiveValue<UtilityEntry>): UtilityRule[] {
+export function exactRules(utility: Utility, value: Responsive<UtilityEntry>): UtilityRule[] {
   return utilitySlots(utility, value).flatMap((slot) => rule(utility, slot.breakpoint, slot.entry) ?? []);
 }
 
@@ -34,7 +34,7 @@ export function looseRules(utility: Utility, entry: UtilityEntry): UtilityRule[]
 /** Закрытые словари печатаются целиком — искать их значения в коде не нужно. `typography` — варианты проекта. */
 export function domainRules(typography?: readonly string[]): UtilityRule[] {
   return UTILITIES.flatMap((utility) => {
-    const domain = utility.name === 'text' && typography ? textDomain(typography) : (utility.domain ?? []);
+    const domain = utility.name === 'font' && typography ? fontDomain(typography) : (utility.domain ?? []);
     return domain.flatMap((entry) => looseRules(utility, entry));
   });
 }

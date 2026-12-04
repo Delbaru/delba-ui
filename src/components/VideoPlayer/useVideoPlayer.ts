@@ -6,8 +6,8 @@ import { clamp } from '../../core/utils';
 
 import type {
     UseVideoPlayerOptions,
-    VideoPlayerController,
-    VideoPlayerSnapshot,
+    Controller as VideoPlayerController,
+    Snapshot as VideoPlayerSnapshot,
 } from './VideoPlayer.types';
 
 // Мелкое сравнение snapshot — чтобы getSnapshot возвращал стабильную ссылку, пока состояние не менялось

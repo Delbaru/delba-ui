@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defineNavigation, navigationField, decodeNavigationSearch, encodeNavigationSearch } from '../../../src/core/Navigation/Definition';
-import { createNavigationInstance, type WorkspaceNavigationOptions, type NavigationTransition } from '../../../src/core/Navigation/Store';
+import { createNavigationInstance, type HostOptions, type Transition } from '../../../src/core/Navigation/Store';
 
 interface State {
     roomId: string | null;
@@ -17,7 +17,7 @@ const definition = defineNavigation<State>({
     fields: { tab: navigationField.enum(['live', 'history']) },
 });
 
-function options(extra: Partial<WorkspaceNavigationOptions<State>> = {}): WorkspaceNavigationOptions<State> {
+function options(extra: Partial<HostOptions<State>> = {}): HostOptions<State> {
     return { definition, scope: 'main', session: 'actor:1', ...extra };
 }
 
@@ -116,7 +116,7 @@ test('rejecting an unrelated local action preserves the deferred room intent', a
 
 test('directory loading defers a deep link and revalidate resolves it after data arrives', async () => {
     let rooms: string[] | undefined;
-    const policy = ({ to }: NavigationTransition<State>) => {
+    const policy = ({ to }: Transition<State>) => {
         if (!rooms) return false as const;
         return { roomId: rooms.includes(to.roomId ?? '') ? to.roomId : rooms[0] ?? null };
     };
@@ -231,7 +231,7 @@ test('the router echo of an unversioned rollback preserves one deferred target',
     const writes: string[] = [];
     const write = (search: string) => { writes.push(search); };
     let ready = false;
-    const policy: WorkspaceNavigationOptions<State>['policy'] = ({ to }) => {
+    const policy: HostOptions<State>['policy'] = ({ to }) => {
         policies.push(to.roomId);
         return to.roomId === 'B' && !ready ? false : {};
     };
@@ -252,7 +252,7 @@ test('the router echo of an unversioned rollback preserves one deferred target',
 
 test('an intervening URL transition invalidates an unobserved rollback echo', async () => {
     const write = () => {};
-    const policy: WorkspaceNavigationOptions<State>['policy'] = ({ to }) => to.roomId === 'B' ? false : {};
+    const policy: HostOptions<State>['policy'] = ({ to }) => to.roomId === 'B' ? false : {};
     const withRoute = (search: string) => options({ policy, route: { search, write } });
     for (const next of ['route', 'set']) {
         const instance = createNavigationInstance(withRoute('room=A&tab=live'));

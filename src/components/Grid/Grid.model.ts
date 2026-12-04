@@ -6,40 +6,38 @@ import {
     visibilityClasses,
     containerClass,
     createLayoutClasses,
-    cx,
+    classes as cx,
     splitBoxLayout,
     type WithRef,
 } from '#core';
 import { useElement } from '#core/Element';
-import type { GridProps } from './Grid.types';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
+import type { Props } from './Grid.types';
 import styles from './Grid.module.scss';
 
 const c = createLayoutClasses();
 
-export function useGrid(input: WithRef<GridProps, HTMLDivElement>) {
+export function useGrid(input: WithRef<Props, HTMLDivElement>) {
     const {
         ref,
         children,
-        collapse,
+        frontend,
         className,
         style,
         columns,
         rows,
         gap,
-        rowGap,
-        columnGap,
-        perspective3d,
-        parallax,
-        animate,
-        justifyItems: _justifyItems,
-        alignItems: _alignItems,
-        alignContent: _alignContent,
-        autoFlow: _autoFlow,
+        row_gap,
+        column_gap,
+        justify_items: _justifyItems,
+        align: _alignItems,
+        align_content: _alignContent,
+        auto_flow: _autoFlow,
         areas,
         items,
         renderItem,
         container,
-        linkState,
+        link_state,
         ...props
     } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
@@ -47,12 +45,13 @@ export function useGrid(input: WithRef<GridProps, HTMLDivElement>) {
     const element = useElement({
         ref,
         refs: [hostRef],
-        motion: { perspective3d, parallax, animate },
+        motion: frontend?.motion,
         style: { gridTemplateAreas: areas?.map((row) => `"${row}"`).join(' '), ...style },
-        linkState,
+        linkState: link_state,
         events: [{ handlers: rest }],
     });
-    const change = animate?.change;
+    const change = frontend?.motion?.animate?.change;
+    const collapse = resolveCollapseOptions(frontend?.collapse);
 
     return {
         root: {
@@ -72,11 +71,11 @@ export function useGrid(input: WithRef<GridProps, HTMLDivElement>) {
             ...element.events,
         },
         effects: element.effects,
-        collapse: collapse && { ...collapse, clip: box.minH != null },
+        collapse: collapse && { ...collapse, clip: box.min_h != null },
         layout: change && {
             host: hostRef,
             options: change,
-            layoutKey: JSON.stringify([columns, rows, gap, rowGap, columnGap, areas, className]),
+            layoutKey: JSON.stringify([columns, rows, gap, row_gap, column_gap, areas, className]),
         },
         children,
         items,

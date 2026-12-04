@@ -1,66 +1,71 @@
-import type { ButtonPresets, ButtonProps } from '../../../src/components/Button';
-import type { InputPresets } from '../../../src/components/Input';
-import type { TextareaProps } from '../../../src/components/Textarea';
-
-export const button: ButtonProps = {
-    children: 'More',
-    animate: {
-        appearance: { when: 'load', effect: 'fade' },
-        hover: { effect: 'rise' },
-        idle: { effect: 'glow' },
-    },
-    ui: { popup: { preset: 'tooltip', text: 'More actions', position: 'right', gap: 8 } },
-};
-
-// @ts-expect-error tooltip belongs to ui.popup
-export const tooltip = { tooltip: 'More actions' } satisfies ButtonProps;
-// @ts-expect-error tooltip position belongs to ui.popup
-export const tooltipDirection = { tooltipDirection: 'right' } satisfies ButtonProps;
-// @ts-expect-error tooltip gap belongs to ui.popup
-export const tooltipGap = { tooltipGap: 8 } satisfies ButtonProps;
-// @ts-expect-error appearance belongs to its own channel
-export const appearance = { animate: { when: 'load', effect: 'fade' } } satisfies ButtonProps;
+import type { frontend } from '@delba/frontend';
 
 export const presets = {
     action: {
-        h: [32, 32, 32],
-        aspectRatio: [1, null, 1],
-        dir: ['row-reverse', 'row', 'row-reverse'],
-        fontSize: [14, 14, 14],
-        lineHeight: [1.2, 1.2, 1.2],
-        states: { hover: { bg: ['var(--surface)', null, null] }, disabled: { opacity: 0.4 } },
+        h: 32,
+        ratio: [1, null, 1],
+        dir: ['row_reverse', 'row', 'row_reverse'],
+        align: 'center',
+        justify: 'center',
+        font: 'body',
+        states: { hover: { bg: 'var(--surface)' }, disabled: { opacity: 0.4 } },
     },
-} as const satisfies ButtonPresets;
+} as const satisfies frontend.preset.Map<frontend.button.Props>;
 
-export const presetButton = {
+export const button = {
     preset: presets.action,
-    dir: ['column', null, null],
-} satisfies ButtonProps;
-export const inputPresets = {
-    compact: {
-        p: [
-            [4, 8],
-            [4, 8],
-            [4, 8],
-        ],
-        fontSize: [14, 14, 14],
-        states: { error: { borderW: [1, 1, 1] } },
+    dir: 'column',
+    type: 'submit',
+    name: 'intent',
+    value: 'save',
+    form: 'editor',
+    frontend: {
+        motion: { animate: { appearance: { when: 'load', effect: 'fade' } } },
+        popup: { preset: 'tooltip', text: 'Save', position: 'right', gap: 8 },
+        action: { preset: 'default', run: () => undefined, onSettled: result => result.status },
     },
-} as const satisfies InputPresets;
-export const textareaEditing = {
-    autoGrow: true,
+    onClick: event => event.preventDefault(),
+    style: { minWidth: 0, textAlign: 'center' },
+} satisfies frontend.button.Props;
+
+export const nativeLink = { href: '/help', new_tab: true, download: true } satisfies frontend.button.Props;
+export const input = {
+    name: 'title',
+    size: 20,
+    placeholder_color: 'currentColor',
+    preset: { p: [[4, 8], [4, 8], [4, 8]], states: { error: { border_width: 1 } } },
+} satisfies frontend.input.Props;
+export const textarea = {
+    auto_grow: true,
     autoContinue: (value, caret) => ({ value: value + '\n', caret: caret + 1 }),
     layout: 'row',
+    gap: 8,
     slots: { actions: 'Send' },
-} satisfies TextareaProps;
+    field: { className: 'native-control', style: { minHeight: 0 } },
+} satisfies frontend.textarea.Props;
 
-// @ts-expect-error native direction is the layout tuple, not the HTML dir attribute
-export const invalidDirection = { dir: 'rtl' } satisfies ButtonProps;
-// @ts-expect-error native event handlers stay on the instance, outside visual presets
-export const invalidPreset = { action: { onClick: () => {} } } satisfies ButtonPresets;
+// @ts-expect-error Product variants belong to consumer presets.
+export const buttonVariant = { variant: 'primary' } satisfies frontend.button.Props;
+// @ts-expect-error Product sizes belong to consumer presets.
+export const buttonSize = { size: 'medium' } satisfies frontend.button.Props;
+// @ts-expect-error Native input size is numeric, not a product skin.
+export const inputSize = { size: 'fullWidth' } satisfies frontend.input.Props;
+// @ts-expect-error Product variants are not a field API.
+export const inputVariant = { variant: 'primary' } satisfies frontend.input.Props;
+// @ts-expect-error Product size is not a multiline field API.
+export const textareaSize = { size: 'default' } satisfies frontend.textarea.Props;
+// @ts-expect-error One motion mechanism belongs to frontend.motion.
+export const rootMotion = { animate: { idle: { effect: 'glow' } } } satisfies frontend.button.Props;
+// @ts-expect-error One collapse mechanism belongs to frontend.collapse.
+export const rootCollapse = { collapse: { open: true } } satisfies frontend.flex.Props;
+// @ts-expect-error Layout DSL values use snake_case.
+export const oldDirection = { dir: 'row-reverse' } satisfies frontend.button.Props;
+// @ts-expect-error Native HTML direction is separate from flex direction.
+export const invalidDirection = { dir: 'rtl' } satisfies frontend.button.Props;
+// @ts-expect-error Native event handlers remain on instances, outside visual presets.
+export const invalidPreset = { action: { onClick: () => undefined } } satisfies frontend.preset.Map<frontend.button.Props>;
 
-export const namedButtonTypography = { preset: { font: 'body' } } satisfies ButtonProps;
-export const namedTextareaTypography = {
-    preset: { font: 'body' },
-    gap: [8, 8, 8],
-} satisfies TextareaProps;
+// @ts-expect-error GridItem has no content/layout change executor.
+export const invalidGridItemMotion = { frontend: { motion: { animate: { change: { effect: 'layout' } } } } } satisfies frontend.grid.item.Props;
+// @ts-expect-error Generic fields accept only supported appearance/hover/idle effects.
+export const invalidInputMotion = { frontend: { motion: { animate: { hover: { effect: 'unknown' } } } } } satisfies frontend.input.Props;

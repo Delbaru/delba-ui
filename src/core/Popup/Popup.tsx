@@ -1,27 +1,18 @@
 'use client';
 
-import {
-    useLayoutEffect,
-    useId,
-    useRef,
-    useState,
-    type ReactNode,
-    type MouseEvent,
-    type KeyboardEvent,
-    type FocusEvent,
-    type PointerEvent as ReactPointerEvent,
-} from 'react';
-import { Dropdown, type DropdownProps } from '../../components/Dropdown';
-import { Tooltip } from '../../components/Tooltip';
+import { useLayoutEffect, useId, useRef, useState, type ReactNode, type MouseEvent, type KeyboardEvent, type FocusEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Dropdown } from '../../components/Dropdown';
+import type { Props as DropdownProps } from '../../components/Dropdown/Dropdown.types';
+import { Tooltip as TooltipView } from '../../components/Tooltip';
 import { useTooltip } from '../../hooks/useTooltip';
-import { ContextPopup, type ContextPoint } from './Context';
+import { ContextPopup, type Point } from './Context';
 import { useMergedRefs } from '../useMergedRefs';
 import { useSurfaceActive } from '../Surface';
 import styles from './Popup.module.scss';
 import { useTooltipScope } from './TooltipScope';
 export { TooltipScope, useTooltipScope } from './TooltipScope';
 
-export type TooltipPopup = {
+export type Tooltip = {
     preset: 'tooltip';
     text: ReactNode;
     position?: 'top' | 'bottom' | 'left' | 'right';
@@ -34,10 +25,10 @@ export type TooltipPopup = {
 type PopupController = { close(): void };
 type MenuContent = ReactNode | ((popup: PopupController) => ReactNode);
 type Panel = NonNullable<DropdownProps['panel']>;
-export type PopupPlacement = 'top' | 'bottom' | 'left' | 'right';
-export type MenuPosition = PopupPlacement | `${PopupPlacement}-${'start' | 'end'}`;
-export type PopupOptions =
-    | TooltipPopup
+export type Placement = 'top' | 'bottom' | 'left' | 'right';
+export type MenuPosition = Placement | `${Placement}-${'start' | 'end'}`;
+export type Options =
+    | Tooltip
     | {
           preset: 'context';
           on?: 'rightClick';
@@ -58,7 +49,7 @@ export type PopupOptions =
           consume?: boolean;
       };
 
-export function resolvePopupOptions(options?: PopupOptions) {
+export function resolvePopupOptions(options?: Options) {
     if (
         options?.preset === 'tooltip' &&
         (options.text === null ||
@@ -88,7 +79,7 @@ function coarsePointer(element: HTMLElement) {
     return element.ownerDocument.defaultView?.matchMedia('(pointer: coarse)').matches === true;
 }
 
-export function usePopup(input?: PopupOptions) {
+export function usePopup(input?: Options) {
     const supplied = resolvePopupOptions(input);
     const active = useSurfaceActive(Boolean(supplied));
     const tooltipScope = useTooltipScope();
@@ -105,7 +96,7 @@ export function usePopup(input?: PopupOptions) {
         y: number;
         opener: HTMLElement;
     } | null>(null);
-    const [point, setPoint] = useState<ContextPoint | null>(null);
+    const [point, setPoint] = useState<Point | null>(null);
     const [open, setOpen] = useState(false);
     const [keyboard, setKeyboard] = useState(false);
     const kind = options?.preset === 'menu' ? (options.on ?? 'click') : options?.preset;
@@ -159,7 +150,7 @@ export function usePopup(input?: PopupOptions) {
     const visible = context ? Boolean(point) : menu && open;
     const menuId = useId();
     const position = menu ? (options.position ?? (hover ? 'top' : 'bottom-start')) : 'bottom-start';
-    const placement = position.split('-')[0] as PopupPlacement;
+    const placement = position.split('-')[0] as Placement;
     const align = position.endsWith('-start')
         ? 'start'
         : position.endsWith('-end')
@@ -390,7 +381,7 @@ export function usePopup(input?: PopupOptions) {
                 }
             </Dropdown>
         ) : tooltipOptions ? (
-            <Tooltip
+            <TooltipView
                 as="span"
                 ref={tooltip.tooltipRef}
                 id={tooltipId}
@@ -399,7 +390,7 @@ export function usePopup(input?: PopupOptions) {
                 {...tooltip.bubbleProps}
             >
                 {tooltipOptions.text}
-            </Tooltip>
+            </TooltipView>
         ) : null;
     return {
         anchor: anchorRef,

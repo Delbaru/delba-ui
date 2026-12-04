@@ -3,7 +3,7 @@
 import styles from './useIconSwap.module.scss';
 import { createElement, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { cx, MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';
+import { classes as cx, MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';
 import { motionTimeCss, readMotionTimeMs } from '../../../core/base/timing';
 import { resolveIconChange, type IconChangeAnimate } from './types';
 import { MOTION_DEFAULTS } from '../../../core/base/motion-defaults';

@@ -1,5 +1,5 @@
 import { FRONTEND_THEME } from './core/theme.generated';
-import { fillClass, borderClass, textClass } from './skin/index';
+import { fillClass, borderClass, textClass } from './core/theme-classes';
 
 export type FontName = (typeof FRONTEND_THEME.fonts)[number];
 export type Fill = keyof typeof FRONTEND_THEME.colors;

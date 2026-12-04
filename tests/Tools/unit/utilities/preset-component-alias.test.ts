@@ -8,7 +8,8 @@ import { createPresetCompiler } from '../../../../tools/utilities/presets';
 import { starterFrontend } from '../../../../tools/visual/starter';
 
 const native: Source = { file: '/fixture/native.tsx', text: `
-  export function Native(props) { return resolvePresetProps(props); }
+  import { frontend } from '@delba/frontend';
+  export function Native(props) { return frontend.preset.resolve(props); }
 ` };
 const roots: Source = { file: '/fixture/roots.tsx', text: `
   import { Native } from './native';
@@ -101,9 +102,9 @@ test('mutable, scoped, cyclic and dynamic component aliases remain unproved', ()
 
 // Reproduces the observed TaskCard Title input and its public barrel shape.
 // The compiler owns this finite complete plan; it must not approximate a partial role.
-const titleProps = `h={['auto','auto','auto']} minH={[20,20,20]} p={[0,0,0]} r={[0,0,0]}
-  borderW={[0,0,0]} grow={[1,1,1]} minW={[0,0,0]} justifyContent="start"
-  textAlign={['left','left','left']} whiteSpace={['normal','normal','normal']}
+const titleProps = `h={['auto','auto','auto']} min_h={[20,20,20]} p={[0,0,0]} r={[0,0,0]}
+  border_width={[0,0,0]} grow={[1,1,1]} min_w={[0,0,0]} justify="start"
+  text_align={['left','left','left']} white_space={['normal','normal','normal']}
   color="var(--text)" bg={['transparent','transparent','transparent']}
   states={{ hover: { bg: ['transparent','transparent','transparent'], color: 'var(--text)' } }}`;
 const titleSources = (composite: boolean): Source[] => [native,
@@ -111,9 +112,9 @@ const titleSources = (composite: boolean): Source[] => [native,
       import { Native } from './native';
       const presets = { quiet: {
         cursor: 'pointer', h: [28,28,28], p: [[4,8],[4,8],[4,8]], r: [4,4,4], gap: [8,8,8],
-        alignItems: ['center','center','center'], justifyContent: ['center','center','center'], font: 'p2',
-        bg: ['transparent','transparent','transparent'], color: 'var(--text)', borderW: [1,1,1],
-        borderS: ['solid','solid','solid'], borderC: ['transparent','transparent','transparent'],
+        align: ['center','center','center'], justify: ['center','center','center'], font: 'p2',
+        bg: ['transparent','transparent','transparent'], color: 'var(--text)', border_width: [1,1,1],
+        border_style: ['solid','solid','solid'], border_color: ['transparent','transparent','transparent'],
         states: { hover: { bg: ['var(--secondary-hover)','var(--secondary-hover)','var(--secondary-hover)'], color: 'var(--text)' },
           active: { bg: ['var(--secondary-pressed)','var(--secondary-pressed)','var(--secondary-pressed)'], color: 'var(--text)' },
           pressed: { bg: ['var(--secondary-pressed)','var(--secondary-pressed)','var(--secondary-pressed)'] },
@@ -121,10 +122,10 @@ const titleSources = (composite: boolean): Source[] => [native,
       } };
       export function DButton({ preset = 'quiet', multiline = false, ...props }) {
         return <Native preset={presets[preset]}
-          whiteSpace={multiline ? ['normal','normal','normal'] : ['nowrap','nowrap','nowrap']}
-          textAlign={multiline ? ['left','left','left'] : undefined}
+          white_space={multiline ? ['normal','normal','normal'] : ['nowrap','nowrap','nowrap']}
+          text_align={multiline ? ['left','left','left'] : undefined}
           h={multiline ? ['auto','auto','auto'] : undefined}
-          minH={multiline ? presets[preset].h : undefined} {...props} />;
+          min_h={multiline ? presets[preset].h : undefined} {...props} />;
       }
     ` },
     { file: '/fixture/index.ts', text: composite
@@ -169,9 +170,9 @@ test('a native owner keeps its complete DButton surface when its content contain
         text: source.text.replace('export function DButton({', `
           function DText({ variant = 'p2', ...props }) { return <Native font={variant} {...props} />; }
           export function DButton({`)
-            .replace('minH={multiline ? presets[preset].h : undefined} {...props} />;',
-                `minH={multiline ? presets[preset].h : undefined} {...props}>
-                   {props.children ?? (props.text !== undefined ? <DText as="span" variant="p2">{props.text}</DText> : null)}
+            .replace('min_h={multiline ? presets[preset].h : undefined} {...props} />;',
+                `min_h={multiline ? presets[preset].h : undefined} {...props}>
+                   {props.children ?? (props.text !== undefined ? <DText as="span" font="p2">{props.text}</DText> : null)}
                  </Native>;`),
     } : source);
     assert.ok(sources.find(source => source.file === '/fixture/button.tsx')!.text.includes('props.children ??'));
@@ -195,7 +196,7 @@ test('independent sibling styled roots still leave wrapper specialization unprov
           import { Native } from './native';
           function DText({ variant = 'p2', ...props }) { return <Native font={variant} {...props} />; }
           export function Pair({ preset, ...props }) {
-            return <><Native preset={preset} {...props} /><DText variant="p2">Sibling</DText></>;
+            return <><Native preset={preset} {...props} /><DText font="p2">Sibling</DText></>;
           }
         ` },
         { file: '/fixture/page.tsx', text: `import { Pair } from './roots'; const page = <Pair gap={8} />;` },
@@ -208,16 +209,16 @@ test('AssistantWelcome multiline control reaches the native surface instead of s
     sources.push({ file: '/fixture/page.tsx', text: `
       import { DButton } from './ui';
       const welcome = <DButton preset="quiet" multiline p={[12,12,12]} r={[4,4,4]} gap={[12,12,12]}
-        alignItems={['center','center','center']} justifyContent={['space_between','space_between','space_between']} />;
+        align={['center','center','center']} justify={['space_between','space_between','space_between']} />;
       const ordinary = <DButton preset="quiet" multiline={false} p={[12,12,12]} />;
     ` });
     const selected = candidates(sources);
     assert.equal(selected.length, 2);
     assert.deepEqual(selected[0]!.props.h, ['auto', 'auto', 'auto']);
-    assert.deepEqual(selected[0]!.props.minH, [28, 28, 28]);
-    assert.deepEqual(selected[0]!.props.whiteSpace, ['normal', 'normal', 'normal']);
-    assert.deepEqual(selected[0]!.props.textAlign, ['left', 'left', 'left']);
-    assert.deepEqual(selected[1]!.props.whiteSpace, ['nowrap', 'nowrap', 'nowrap']);
+    assert.deepEqual(selected[0]!.props.min_h, [28, 28, 28]);
+    assert.deepEqual(selected[0]!.props.white_space, ['normal', 'normal', 'normal']);
+    assert.deepEqual(selected[0]!.props.text_align, ['left', 'left', 'left']);
+    assert.deepEqual(selected[1]!.props.white_space, ['nowrap', 'nowrap', 'nowrap']);
     assert.equal(selected[1]!.props.h, undefined);
     const compiler = createPresetCompiler();
     extractUtilityRules(sources, {}, compiler.collect);

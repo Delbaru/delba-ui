@@ -1,4 +1,4 @@
-import type { ResponsiveValue } from '../base/responsive';
+import type { Responsive } from '../base/responsive';
 import { utilityClasses } from '../utilities/classes';
 import type { UtilityEntry } from '../utilities/keys';
 import { resolveUtility } from '../utilities/registry';
@@ -16,9 +16,9 @@ export interface LayoutClassOptions {
 
 export interface ClassBuilder {
   /** Проп утилиты (`gap`, `columns`, `w`, `p`…) или класс модуля компонента (`variant`, `size`). */
-  value: (prefix: string, value: ResponsiveValue<unknown> | undefined) => string[];
+  value: (prefix: string, value: Responsive<unknown> | undefined) => string[];
   /** Класс модуля со своим ключом значения (`slides-per-view_1-5`). */
-  key: <T>(prefix: string, value: ResponsiveValue<T> | undefined, toKey: (v: T) => string | undefined) => string[];
+  key: <T>(prefix: string, value: Responsive<T> | undefined, toKey: (v: T) => string | undefined) => string[];
 }
 
 /** Класс модуля есть только у целого неотрицательного числа (`height_56`); остальное — утилите. */
@@ -44,7 +44,7 @@ export const createLayoutClasses = (styles: Readonly<Record<string, string>> = {
       const localPrefix = local[prefix];
       if (localPrefix && onlyNumbers(value)) return responsiveClasses(styles, localPrefix, value, moduleKey);
       const utility = resolveUtility(prefix);
-      if (utility) return utilityClasses(utility, value as ResponsiveValue<UtilityEntry>);
+      if (utility) return utilityClasses(utility, value as Responsive<UtilityEntry>);
       return responsiveClasses(styles, prefix, value, moduleKey);
     },
     key: (prefix, value, toKey) => responsiveClasses(styles, prefix, value, toKey),

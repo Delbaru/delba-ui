@@ -1,16 +1,16 @@
 /** Browser-safe state values. Navigation never stores DTOs, files or credentials. */
-export type NavigationValue = string | number | boolean | null;
+export type Value = string | number | boolean | null;
 
 /** Augmented by the project's generated declaration, from its Frontend config. */
-export interface NavigationRegistry {}
+export interface Registry {}
 
-export type NavigationId = Extract<keyof NavigationRegistry, string>;
-export type RegisteredNavigation<Id extends NavigationId> = NavigationRegistry[Id] extends object
-    ? NavigationRegistry[Id]
+export type Id = Extract<keyof Registry, string>;
+export type Registered<NavigationId extends Id> = Registry[NavigationId] extends object
+    ? Registry[NavigationId]
     : never;
 
 /** Erased config shape; concrete state interfaces do not need a string index signature. */
-export interface NavigationRegistration {
+export interface Registration {
     readonly id: string;
     readonly initial: object;
     readonly url: readonly string[];
@@ -19,20 +19,20 @@ export interface NavigationRegistration {
 }
 
 /** Serializable validation metadata shared by declarations, URL decoding and set(). */
-export interface NavigationField<Value extends NavigationValue = NavigationValue> {
+export interface Field<FieldValue extends Value = Value> {
     readonly kind: 'string' | 'number' | 'boolean' | 'enum';
     readonly nullable?: boolean;
-    readonly values?: readonly Value[];
+    readonly values?: readonly FieldValue[];
     readonly min?: number;
     readonly max?: number;
     readonly maxLength?: number;
 }
 
-export type NavigationFields<State extends object> = {
-    readonly [Key in keyof State]?: State[Key] extends NavigationValue ? NavigationField<State[Key]> : never;
+export type Fields<State extends object> = {
+    readonly [Key in keyof State]?: State[Key] extends Value ? Field<State[Key]> : never;
 };
 
-export interface NavigationDefinition<State extends object = object> extends NavigationRegistration {
+export interface Definition<State extends object = object> extends Registration {
     /** Literal section name, registered once in Frontend config. */
     readonly id: string;
     /** Safe initial state, also used when a URL field is absent or invalid. */
@@ -40,7 +40,7 @@ export interface NavigationDefinition<State extends object = object> extends Nav
     /** Only these state fields may enter the URL. Missing/null values remove their query parameter. */
     readonly url: readonly Extract<keyof State, string>[];
     /** Explicit enum/number/boolean metadata; null defaults otherwise mean nullable strings. */
-    readonly fields?: NavigationFields<State>;
+    readonly fields?: Fields<State>;
     /** Optional existing query names, e.g. { chatId: 'chat', messageId: 'around' }. */
     readonly query?: Partial<Record<Extract<keyof State, string>, string>>;
 }
@@ -66,9 +66,9 @@ type LiteralFields<State extends object> = {
 
 type RequiredNavigationFields<State extends object> = [LiteralFields<State>] extends [never]
     ? object
-    : { readonly fields: NavigationFields<State> & Required<Pick<NavigationFields<State>, LiteralFields<State>>> };
+    : { readonly fields: Fields<State> & Required<Pick<Fields<State>, LiteralFields<State>>> };
 
-function validateField(field: NavigationField | undefined, key: string): void {
+function validateField(field: Field | undefined, key: string): void {
     if (!isPlain(field) || !['string', 'number', 'boolean', 'enum'].includes(field.kind)) {
         throw new Error(`Invalid Navigation field metadata: ${key}`);
     }
@@ -92,16 +92,16 @@ function validateField(field: NavigationField | undefined, key: string): void {
 
 /** Pure declaration: no React, CSS, store, browser access or I/O at import/definition time.
  * @example
- * ui.navigation.define<{ tab: 'live' | 'history'; roomId: string | null }>({
+ * frontend.navigation.define<{ tab: 'live' | 'history'; roomId: string | null }>({
  *   id: 'broadcasts', initial: { tab: 'live', roomId: null }, url: ['tab', 'roomId'],
- *   fields: { tab: ui.navigation.field.enum(['live', 'history']) },
+ *   fields: { tab: frontend.navigation.field.enum(['live', 'history']) },
  * });
  */
-export function defineNavigation<State extends object>(definition: NavigationDefinition<State> & RequiredNavigationFields<State>): NavigationDefinition<State> {
+export function defineNavigation<State extends object>(definition: Definition<State> & RequiredNavigationFields<State>): Definition<State> {
     if (!isPlain(definition) || typeof definition.id !== 'string' || !definition.id || definition.id.length > 128) throw new Error('Navigation definition requires a bounded id.');
     if (!isPlain(definition.initial)) throw new Error('Navigation initial state must be a plain scalar object.');
     if (!Array.isArray(definition.url)) throw new Error('Navigation URL fields must be an array.');
-    const url: NavigationDefinition<State>['url'] = definition.url;
+    const url: Definition<State>['url'] = definition.url;
     if (definition.fields !== undefined && !isPlain(definition.fields)) throw new Error('Navigation fields must be metadata.');
     if (definition.query !== undefined && !isPlain(definition.query)) throw new Error('Navigation query mapping must be an object.');
     const keys = Object.keys(definition.initial);
@@ -115,7 +115,7 @@ export function defineNavigation<State extends object>(definition: NavigationDef
     }
     for (const key of Object.keys(definition.fields ?? {})) {
         if (!own(definition.initial, key)) throw new Error(`Unknown Navigation validation field: ${key}`);
-        validateField((definition.fields as Record<string, NavigationField>)[key], key);
+        validateField((definition.fields as Record<string, Field>)[key], key);
     }
     const queryNames = new Set<string>();
     for (const key of Object.keys(definition.query ?? {})) {
@@ -129,16 +129,16 @@ export function defineNavigation<State extends object>(definition: NavigationDef
         queryNames.add(query);
     }
     validateNavigationPatch(definition, definition.initial);
-    return Object.freeze<NavigationDefinition<State>>({
+    return Object.freeze<Definition<State>>({
         ...definition,
         initial: Object.freeze({ ...definition.initial }),
         url: Object.freeze([...url]),
         fields: definition.fields ? Object.freeze(Object.fromEntries(
-            Object.entries(definition.fields as Record<string, NavigationField>).map(([key, field]) => [key, Object.freeze({
+            Object.entries(definition.fields as Record<string, Field>).map(([key, field]) => [key, Object.freeze({
                 ...field,
                 values: field.values ? Object.freeze([...field.values]) : undefined,
             })]),
-        )) as NavigationFields<State> : undefined,
+        )) as Fields<State> : undefined,
         query: definition.query ? Object.freeze({ ...definition.query }) : undefined,
     });
 }
@@ -146,28 +146,28 @@ export function defineNavigation<State extends object>(definition: NavigationDef
 /** Field builders are metadata only; they do not install a runtime or read application config. */
 export const navigationField = {
     /** Bounded string; nullable is explicit, and default maximum length is 4096 characters. */
-    string<const Nullable extends boolean = false>(options: { nullable?: Nullable; maxLength?: number } = {}): NavigationField<Nullable extends true ? string | null : string> {
+    string<const Nullable extends boolean = false>(options: { nullable?: Nullable; maxLength?: number } = {}): Field<Nullable extends true ? string | null : string> {
         return { kind: 'string', ...options };
     },
-    boolean<const Nullable extends boolean = false>(options: { nullable?: Nullable } = {}): NavigationField<Nullable extends true ? boolean | null : boolean> {
+    boolean<const Nullable extends boolean = false>(options: { nullable?: Nullable } = {}): Field<Nullable extends true ? boolean | null : boolean> {
         return { kind: 'boolean', ...options };
     },
-    number<const Nullable extends boolean = false>(options: { nullable?: Nullable; min?: number; max?: number } = {}): NavigationField<Nullable extends true ? number | null : number> {
+    number<const Nullable extends boolean = false>(options: { nullable?: Nullable; min?: number; max?: number } = {}): Field<Nullable extends true ? number | null : number> {
         return { kind: 'number', ...options };
     },
     /** Nonempty unique enum of one scalar type. Runtime validation does not infer alternatives from initial. */
-    enum<const Values extends readonly (string | number)[], const Nullable extends boolean = false>(values: Values, options: { nullable?: Nullable } = {}): NavigationField<Nullable extends true ? Values[number] | null : Values[number]> {
+    enum<const Values extends readonly (string | number)[], const Nullable extends boolean = false>(values: Values, options: { nullable?: Nullable } = {}): Field<Nullable extends true ? Values[number] | null : Values[number]> {
         if (!values.length) throw new Error('Navigation enum requires at least one value.');
-        return { kind: 'enum', values: Object.freeze([...values]), ...options } as NavigationField<Nullable extends true ? Values[number] | null : Values[number]>;
+        return { kind: 'enum', values: Object.freeze([...values]), ...options } as Field<Nullable extends true ? Values[number] | null : Values[number]>;
     },
 };
 
-export function navigationKeys<State extends object>(definition: NavigationDefinition<State>): Extract<keyof State, string>[] {
+export function navigationKeys<State extends object>(definition: Definition<State>): Extract<keyof State, string>[] {
     return Object.keys(definition.initial) as Extract<keyof State, string>[];
 }
 
-export function navigationFieldFor<State extends object>(definition: NavigationDefinition<State>, key: Extract<keyof State, string>): NavigationField {
-    const explicit = definition.fields?.[key] as NavigationField | undefined;
+export function navigationFieldFor<State extends object>(definition: Definition<State>, key: Extract<keyof State, string>): Field {
+    const explicit = definition.fields?.[key] as Field | undefined;
     if (explicit) return explicit;
     const initial = definition.initial[key];
     if (initial === null) return { kind: 'string', nullable: true };
@@ -178,7 +178,7 @@ export function navigationFieldFor<State extends object>(definition: NavigationD
 }
 
 /** Runtime input validation also rejects unknown keys and non-scalar data. Errors omit values. */
-export function validateNavigationPatch<State extends object>(definition: NavigationDefinition<State>, patch: Partial<State>): void {
+export function validateNavigationPatch<State extends object>(definition: Definition<State>, patch: Partial<State>): void {
     if (!isPlain(patch)) throw new Error('Navigation patch must be a plain object.');
     for (const key of Object.keys(patch) as Extract<keyof State, string>[]) {
         if (!own(definition.initial, key)) throw new Error(`Unknown Navigation field: ${key}`);
@@ -187,7 +187,7 @@ export function validateNavigationPatch<State extends object>(definition: Naviga
         const valid = value === null
             ? field.nullable === true
             : field.kind === 'enum'
-                ? field.values?.includes(value as NavigationValue) === true
+                ? field.values?.includes(value as Value) === true
                 : field.kind === 'string'
                     ? typeof value === 'string' && value.length <= (field.maxLength ?? 4096)
                     : field.kind === 'number'
@@ -198,7 +198,7 @@ export function validateNavigationPatch<State extends object>(definition: Naviga
 }
 
 /** Decode only whitelisted fields; invalid/duplicate values safely return to their initial value. */
-export function decodeNavigationSearch<State extends object>(definition: NavigationDefinition<State>, search: string): Partial<State> {
+export function decodeNavigationSearch<State extends object>(definition: Definition<State>, search: string): Partial<State> {
     const params = new URLSearchParams(search.length <= 32768 ? search : '');
     const patch: Partial<State> = {};
     for (const key of definition.url) {
@@ -225,7 +225,7 @@ export function decodeNavigationSearch<State extends object>(definition: Navigat
 }
 
 /** Preserve unrelated query parameters while encoding the accepted whitelisted state. */
-export function encodeNavigationSearch<State extends object>(definition: NavigationDefinition<State>, state: Readonly<State>, search = ''): string {
+export function encodeNavigationSearch<State extends object>(definition: Definition<State>, state: Readonly<State>, search = ''): string {
     const params = new URLSearchParams(search.length <= 32768 ? search : '');
     for (const key of definition.url) {
         const name = definition.query?.[key] ?? key;

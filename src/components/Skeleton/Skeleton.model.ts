@@ -1,10 +1,10 @@
 'use client';
 
-import { cx } from '#core';
-import type { FlexProps } from '../Flex';
+import { classes as cx } from '#core';
+import type { Props as FlexProps } from '../Flex';
 import { useAnimationVisibility } from '../../hooks/useAnimationVisibility';
 import { SKELETON_DEFAULTS } from './Skeleton.config';
-import type { SkeletonProps } from './Skeleton.types';
+import type { Props } from './Skeleton.types';
 import styles from './Skeleton.module.scss';
 
 export function useSkeleton({
@@ -14,7 +14,7 @@ export function useSkeleton({
     rows = SKELETON_DEFAULTS.rows,
     gap = SKELETON_DEFAULTS.gap,
     className,
-}: SkeletonProps) {
+}: Props) {
     const ref = useAnimationVisibility();
     const stripe: FlexProps = {
         h, r,

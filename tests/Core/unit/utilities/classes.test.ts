@@ -6,6 +6,7 @@ import { utilityClasses } from '../../../../src/core/utilities/classes';
 import { entryKey, hashKey } from '../../../../src/core/utilities/keys';
 import { resolveUtility, type Utility } from '../../../../src/core/utilities/registry';
 import { domainRules, exactRules, looseRules, renderRules } from '../../../../src/core/utilities/rules';
+import { presetTierSlots } from '../../../../src/core/Preset/PresetPlan';
 
 const u = (name: string): Utility => {
   const utility = resolveUtility(name);
@@ -25,16 +26,16 @@ test('numeric and CSS zero lengths share one class and declaration', () => {
 });
 
 test('letter spacing accepts font-relative lengths and preserves numeric rpx values', () => {
-  assert.equal(exactRules(u('letterSpacing'), ['-0.03em', '-0.03em', '-0.03em'])[0]?.declaration, 'letter-spacing: -0.03em');
-  assert.equal(exactRules(u('letterSpacing'), [2, 2, 2])[0]?.declaration, 'letter-spacing: calc(var(--rpx) * 2)');
-  assert.equal(u('letterSpacing').declare('invalid'), null);
+  assert.equal(exactRules(u('letter_spacing'), ['-0.03em', '-0.03em', '-0.03em'])[0]?.declaration, 'letter-spacing: -0.03em');
+  assert.equal(exactRules(u('letter_spacing'), [2, 2, 2])[0]?.declaration, 'letter-spacing: calc(var(--rpx) * 2)');
+  assert.equal(u('letter_spacing').declare('invalid'), null);
 });
 
 test('native reverse flex directions have matching runtime classes and generated declarations', () => {
-  for (const direction of ['row-reverse', 'column-reverse']) {
+  for (const direction of ['row_reverse', 'column_reverse']) {
     const [name] = utilityClasses(u('dir'), [direction, direction, direction]);
-    assert.equal(name, `dir_${direction}`);
-    assert.ok(domainRules().some(rule => rule.className === name && rule.declaration === `flex-direction: ${direction}`));
+    assert.equal(name, `dir_${entryKey(direction)}`);
+    assert.ok(domainRules().some(rule => rule.className === name && rule.declaration === `flex-direction: ${direction.replaceAll('_', '-')}`));
   }
 });
 
@@ -92,12 +93,12 @@ test('строка, не похожая на значение CSS, класса 
 });
 
 test('слово, которое свойство не принимает, класса не даёт — база desktop не протекает на телефон', () => {
-  const maxH = utilityClasses(u('maxH'), ['calc(var(--rpx) * 464)', 'auto', 'auto']);
-  assert.equal(maxH.length, 1);
-  assert.ok(maxH[0]?.startsWith('d_maxH_'), 'max-height: auto невалиден — остаётся только desktop');
+  const max_h = utilityClasses(u('max_h'), ['calc(var(--rpx) * 464)', 'auto', 'auto']);
+  assert.equal(max_h.length, 1);
+  assert.ok(max_h[0]?.startsWith('d_max_h_'), 'max-height: auto невалиден — остаётся только desktop');
   assert.deepEqual(utilityClasses(u('p'), [16, 'auto', 'auto']), ['d_p_16']);
   assert.deepEqual(utilityClasses(u('m'), [16, 'auto', 'auto']), ['m_16', 'n_m_auto']);
-  assert.deepEqual(utilityClasses(u('maxW'), 'none'), ['maxW_none']);
+  assert.deepEqual(utilityClasses(u('max_w'), 'none'), ['max_w_none']);
   assert.deepEqual(utilityClasses(u('w'), 'none'), []);
 });
 
@@ -112,9 +113,9 @@ test('значение не своего типа класса не даёт', (
   assert.throws(() => utilityClasses(u('w'), [16, 40] as never), /desktop/);
 });
 
-test('синонимы пропов ведут к тем же утилитам, атрибуты HTML — нет', () => {
-  assert.equal(resolveUtility('aspectRatio')?.name, 'ratio');
-  assert.equal(resolveUtility('borderTLR')?.name, 'tlr');
+test('короткие канонические имена зарегистрированы, прежние aliases и native attrs — нет', () => {
+  assert.equal(resolveUtility('ratio')?.name, 'ratio');
+  assert.equal(resolveUtility('borderTLR'), undefined);
   assert.equal(resolveUtility('width'), undefined);
   assert.equal(resolveUtility('variant'), undefined);
 });
@@ -145,4 +146,52 @@ test('explicit responsive triples preserve utility classes and CSS declarations'
   for (const input of inputs) {
     assert.deepEqual(utilityClasses(padding, input), utilityClasses(padding, resolveResponsive(input)));
   }
+});
+
+test('layout props have one registered spelling and preserve canonical preset projection', () => {
+    for (const old of ['alignItems', 'justifyContent', 'aspectRatio', 'borderTLR', 'fontSize', 'rowGap'])
+        assert.equal(resolveUtility(old), undefined);
+    const align = ['start', null, 'flex_end'] as const;
+    assert.deepEqual(presetTierSlots('base', { align, justify: 'space_between' }), [
+        { band: 'd', tier: 'base', property: 'align-items', value: 'start' },
+        { band: 't', tier: 'base', property: 'align-items', value: 'flex-end' },
+        { band: 'a', tier: 'base', property: 'justify-content', value: 'space-between' },
+    ]);
+});
+
+test('layout enum dictionaries reject inherited Object names', () => {
+    for (const name of ['align', 'justify', 'align_self', 'dir', 'wrap', 'display', 'justify_items', 'align_content', 'auto_flow', 'font']) {
+        for (const invalid of ['constructor', 'toString', '__proto__']) {
+            assert.equal(u(name).declare(invalid), null);
+            assert.deepEqual(utilityClasses(u(name), invalid), []);
+        }
+    }
+});
+
+test('ordinary preset styles keep their canonical CSS destinations', () => {
+    assert.deepEqual(presetTierSlots('base', {
+        opacity: 0.4,
+        overflow_x: 'hidden',
+        z_index: 2,
+    }), [
+        { band: 'a', tier: 'base', property: 'opacity', value: '0.4' },
+        { band: 'a', tier: 'base', property: 'overflow-x', value: 'hidden' },
+        { band: 'a', tier: 'base', property: 'z-index', value: '2' },
+    ]);
+});
+
+
+test('snake case enum values project to native CSS and reject old duplicate spellings', () => {
+    for (const [name, canonical, native, old] of [
+        ['dir', 'row_reverse', 'flex-direction: row-reverse', 'row-reverse'],
+        ['display', 'inline_flex', 'display: inline-flex', 'inline-flex'],
+        ['white_space', 'pre_wrap', 'white-space: pre-wrap', 'pre-wrap'],
+        ['text_transform', 'full_width', 'text-transform: full-width', 'full-width'],
+    ]) {
+        assert.equal(u(name!).declare(canonical!), native);
+        assert.equal(u(name!).declare(old!), null);
+        assert.deepEqual(presetTierSlots('base', { [name!]: canonical }), [
+            { band: 'a', tier: 'base', property: native!.split(': ')[0], value: native!.split(': ')[1] },
+        ]);
+    }
 });

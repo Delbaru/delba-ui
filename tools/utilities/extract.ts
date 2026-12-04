@@ -23,7 +23,7 @@ import { PRESET_STATES } from '../../src/core/Preset/Preset.config';
 import { entryKey, type UtilityEntry } from '../../src/core/utilities/keys';
 import { resolveUtility, type Utility } from '../../src/core/utilities/registry';
 import { domainRules, exactRules, looseRules, type UtilityRule } from '../../src/core/utilities/rules';
-import type { ResponsiveValue } from '../../src/core/base/responsive';
+import type { Responsive } from '../../src/core/base/responsive';
 
 export interface Source {
   readonly file: string;
@@ -114,7 +114,7 @@ interface FileFacts {
   readonly componentFunctions: Map<string, ts.FunctionLikeDeclaration>;
   readonly functions: Map<string, ts.FunctionLikeDeclaration>;
   readonly usages: Usage[];
-  /** Ключ данных → куда он уходит: `fontSize={item.valueFontSize}` даёт `valueFontSize` → проп `fontSize` у `Text`. */
+  /** Ключ данных → куда он уходит: `font_size={item.valueFontSize}` даёт `valueFontSize` → проп `font_size` у `Text`. */
   readonly dataKeys: { readonly key: string; readonly tag: string | null; readonly prop: string }[];
 }
 
@@ -206,13 +206,6 @@ function paramBindings(fn: ts.FunctionLikeDeclaration, facts: FileFacts): Map<st
           for (const element of node.name.elements) {
             const key = element.propertyName ? propName(element.propertyName) : element.name.getText();
             if ((key === 'box' || key === 'rest') && ts.isIdentifier(element.name)) objects.add(element.name.text);
-          }
-        }
-        if (helper === 'resolveFieldLayout' && argument && ts.isIdentifier(node.name)) {
-          const input = unwrap(argument);
-          if (isPropsObject(input) || (ts.isObjectLiteralExpression(input)
-            && input.properties.some((property) => ts.isSpreadAssignment(property) && isPropsObject(property.expression)))) {
-            objects.add(node.name.text);
           }
         }
       }
@@ -444,8 +437,8 @@ function collectComponents(facts: FileFacts): void {
     const walkBody = (node: ts.Node, jsxTag: string | null): void => {
       // Общий стилизатор поля применяет коробку напрямую, даже если p также проброшен в helper pl.
       if (ts.isCallExpression(node) && coreHelper(node, facts) === 'fieldLayoutClasses') {
-        for (const prop of [...BOX_LAYOUT_KEYS, 'color', 'placeholderColor']) {
-          if (prop !== 'grow' && prop !== 'shrink' && prop !== 'aspectRatio') forwards.push({ param: prop, to: prop, tag: null, direct: true });
+        for (const prop of [...BOX_LAYOUT_KEYS, 'color', 'placeholder_color']) {
+          if (prop !== 'grow' && prop !== 'shrink' && prop !== 'ratio') forwards.push({ param: prop, to: prop, tag: null, direct: true });
         }
       }
       if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -789,6 +782,7 @@ export type PresetCandidate = Readonly<{ tiers: readonly string[]; props: Record
 function collectPresetCandidates(files: readonly FileFacts[], evaluate: (usage: Usage) => Value[],
     accept: (candidate: PresetCandidate) => void) {
   const native = new Set<string>(PRESET_STATES);
+  const sourceFacts = new Map(files.map(file => [file.sf, file]));
   const presetObjects = new Set<ts.Node>();
   const instanceObjects = new Set<ts.Node>();
   const presetStates = new Set<ts.Node>();
@@ -824,7 +818,15 @@ function collectPresetCandidates(files: readonly FileFacts[], evaluate: (usage: 
     let current: ts.Node | undefined = node;
     while (current) {
       if (presetObjects.has(current)) return true;
-      if (ts.isSatisfiesExpression(current) && /Preset(?:Map|s)?\b/.test(current.type.getText())) return true;
+      if (ts.isSatisfiesExpression(current) && ts.isTypeReferenceNode(current.type)) {
+        const parts = current.type.typeName.getText().split('.');
+        const facts = sourceFacts.get(current.getSourceFile());
+        const imported = facts?.imports.get(parts[0]!);
+        if ((parts.length === 3 && parts[1] === 'preset' && /^(Map|Style)$/.test(parts[2]!) &&
+             imported?.name === 'frontend' && imported.specifier === '@delba/frontend') ||
+            (parts.length === 1 && imported && /^(Map|Style)$/.test(imported.name) &&
+             /(?:^|\/)core\/Preset$/.test(imported.specifier))) return true;
+      }
       if (ts.isVariableDeclaration(current) && ts.isIdentifier(current.name) && /(?:^presets$|Presets$|PRESETS$)/.test(current.name.text)) return true;
       if (ts.isFunctionLike(current)) break;
       current = current.parent;
@@ -1096,11 +1098,17 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
       let contract: NativeContract | undefined;
       const visit = (node: ts.Node): void => {
         if (contract || (node !== fn.body && ts.isFunctionLike(node))) return;
-        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.arguments[0] &&
+        if (ts.isCallExpression(node) && node.arguments[0] &&
             ts.isIdentifier(unwrap(node.arguments[0])) && (unwrap(node.arguments[0]) as ts.Identifier).text === parameter) {
-          const imported = facts.imports.get(node.expression.text);
-          const resolver = imported?.name ?? node.expression.text;
-          if (resolver === 'resolvePresetProps' || resolver === 'usePresetProps') {
+          const call = node.expression;
+          const imported = ts.isIdentifier(call) ? facts.imports.get(call.text) : undefined;
+          const resolver = imported?.name ?? (ts.isIdentifier(call) ? call.text : undefined);
+          const presetImport = imported?.name === 'resolve' && /(?:^|\/)core\/Preset(?:\/Preset)?$/.test(imported.specifier);
+          const namespace = ts.isPropertyAccessExpression(call) && call.name.text === 'resolve' &&
+            ts.isPropertyAccessExpression(call.expression) && call.expression.name.text === 'preset' &&
+            ts.isIdentifier(call.expression.expression) ? facts.imports.get(call.expression.expression.text) : undefined;
+          const presetNamespace = namespace?.name === 'frontend' && namespace.specifier === '@delba/frontend';
+          if (resolver === 'usePresetProps' || presetImport || presetNamespace) {
             const options = node.arguments[1] ? evaluator.evaluate(node.arguments[1], facts).flatMap(value => materialize(value)) : [{}];
             if (options.length !== 1 || !options[0] || typeof options[0] !== 'object' || Array.isArray(options[0])) return;
             const option = options[0] as SurfaceData;
@@ -1111,7 +1119,7 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
             contract = { target: option.target === 'field' ? 'field' : 'root', nativeOnly: (omitted ?? []) as string[], defaults: (defaults ?? {}) as SurfaceData };
             return;
           }
-          const target = functionAt(facts, node.expression.text);
+          const target = ts.isIdentifier(call) ? functionAt(facts, call.text) : undefined;
           if (target) contract = nativeContract(target.facts, target.fn, depth + 1);
         }
         ts.forEachChild(node, visit);
@@ -1402,11 +1410,11 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
           const implementationRoot = options.implementationRoot?.replaceAll('\\', '/');
           const componentOwner = usage.tag ? component(facts, usage.tag) : undefined;
           const glyphDetail = componentOwner?.name === 'Icon' &&
-            /^(w|h|minW|maxW|minH|maxH)$/.test(utility.name);
+            /^(w|h|min_w|max_w|min_h|max_h)$/.test(utility.name);
           if (authoredRoot && normalizedFile.startsWith(`${authoredRoot}/`) &&
               (!implementationRoot || !normalizedFile.startsWith(`${implementationRoot}/`)) &&
               !glyphDetail &&
-              /^(w|h|minW|maxW|minH|maxH|p[trbl]?|m[trbl]?|gap|rowGap|columnGap|r|tlr|trr|brr|blr|top|left|right|bottom)$/.test(utility.name)) {
+              /^(w|h|min_w|max_w|min_h|max_h|p[trbl]?|m[trbl]?|gap|row_gap|column_gap|r|tlr|trr|brr|blr|top|left|right|bottom)$/.test(utility.name)) {
             const checkGrid = (entry: Value): void => {
               if (Array.isArray(entry)) entry.forEach(checkGrid);
               else if (typeof entry === 'number' && Number.isFinite(entry) && entry % 4 !== 0)
@@ -1416,7 +1424,7 @@ export function extractUtilityRules(sources: readonly Source[], options: Extract
           }
           if (direct && !hasUnknown(value)) {
             try {
-              rules.push(...exactRules(utility, value as ResponsiveValue<UtilityEntry>));
+              rules.push(...exactRules(utility, value as Responsive<UtilityEntry>));
             } catch (error) {
               const { line, character } = facts.sf.getLineAndCharacterOfPosition(usage.expr.getStart(facts.sf));
               throw new Error(

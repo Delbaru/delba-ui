@@ -11,7 +11,7 @@ test('repeated labels retain distinct steps and only the selected label is acces
   try {
     const html = renderToStaticMarkup(createElement(TextClip, {
       content: 'Same label',
-      options: { steps: ['Same label', 'Same label'], currentStep: 1 },
+      options: { steps: ['Same label', 'Same label'], current_step: 1 },
     }));
     assert.equal((html.match(/Same label/g) ?? []).length, 2);
     assert.equal((html.match(/aria-hidden="true"/g) ?? []).length, 1);

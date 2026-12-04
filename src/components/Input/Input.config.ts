@@ -1,20 +1,21 @@
+import type { box as BoxContract } from '../../core/layout/box';
+
 import type { WithRef } from '#core';
 
 import {
     createLayoutClasses,
-    cx,
+    classes as cx,
     fieldHelperPaddingLeft,
     fieldLayoutClasses,
     fieldRootLayoutClasses,
-    resolveFieldLayout,
     nativeFieldLayout,
     splitBoxLayout,
     stateProps,
 } from '#core';
-import type { InputProps } from './Input.types';
+import type { Props } from './Input.types';
 import styles from './Input.module.scss';
 
-const classes = createLayoutClasses(styles, { local: { h: 'height' } });
+const classes = createLayoutClasses();
 
 interface FieldState {
     active: boolean;
@@ -25,66 +26,48 @@ interface FieldState {
 }
 
 type AppearanceOptions = Pick<
-    InputProps,
-    | 'variant'
-    | 'size'
+    Props,
     | 'font'
     | 'color'
-    | 'placeholderColor'
+    | 'placeholder_color'
     | 'label'
-    | 'labelColor'
+    | 'label_color'
     | 'required'
     | 'className'
     | 'style'
-    | 'rowClassName'
+    | 'row_class_name'
     | 'state'
     | 'disabled'
-    | 'linkState'
-    | 'animate'
-    | 'perspective3d'
-    | 'parallax'
-    | 'collapse'
+    | 'link_state'
+    | 'frontend'
 > &
-    import('../../core').BoxLayoutProps;
+    BoxContract.Props;
 
 /** Resolves visual state and motion; input value and events stay with the field model. */
 function appearance(props: AppearanceOptions, state: FieldState) {
     const { box } = splitBoxLayout(props);
-    const layout = resolveFieldLayout({
-        ...box,
-        variant: props.variant,
-        size: props.size,
-        color: props.color,
-        placeholderColor: props.placeholderColor,
-    });
+    const layout = { ...box, color: props.color, placeholder_color: props.placeholder_color };
 
     return {
         helperPadding: fieldHelperPaddingLeft(layout.p, layout.pl),
         label: props.label
             ? {
                   text: props.label,
-                  color: props.labelColor,
+                  color: props.label_color,
                   required: props.required,
               }
             : undefined,
         root: {
             className: cx(
                 styles.Input,
-                ...classes.value(
-                    'text',
-                    props.font ? [props.font, props.font, props.font] : undefined,
-                ),
                 ...fieldRootLayoutClasses(classes, { hide: box.hide }),
                 state.inputType,
                 styles[state.inputType],
                 props.className,
             ),
             style: props.style,
-            collapse: props.collapse,
-            animate: props.animate,
-            perspective3d: props.perspective3d,
-            parallax: props.parallax,
-            linkState: props.linkState,
+            frontend: props.frontend,
+            link_state: props.link_state,
             ...stateProps(
                 props.state,
                 props.disabled && 'disabled',
@@ -94,7 +77,7 @@ function appearance(props: AppearanceOptions, state: FieldState) {
         },
         control: {
             'data-ui-preset-field': '',
-            className: cx(...fieldLayoutClasses(classes, nativeFieldLayout(layout)), props.rowClassName),
+            className: cx(...fieldLayoutClasses(classes, nativeFieldLayout(layout)), props.row_class_name),
             style: undefined,
             ...stateProps(
                 props.state,
@@ -109,7 +92,7 @@ function appearance(props: AppearanceOptions, state: FieldState) {
 }
 
 /** Separates public field behavior from layout/decoration and native input attributes. */
-function read(props: WithRef<InputProps, HTMLInputElement>) {
+function read(props: WithRef<Props, HTMLInputElement>) {
     const { rest } = splitBoxLayout(props);
     const {
         ref,
@@ -132,30 +115,25 @@ function read(props: WithRef<InputProps, HTMLInputElement>) {
         length,
         numberOptions,
         phone,
-        variant,
-        size,
         font,
         color,
-        placeholderColor,
+        placeholder_color,
         label,
-        labelColor,
+        label_color,
         comment,
         className,
         style,
-        rowClassName,
+        row_class_name,
         field,
+        frontend,
         slots,
         loading,
         revealable,
         showNumberControls,
-        errorPlacement,
+        error_placement,
         nativeValidation,
-        collapse,
         state,
-        linkState,
-        animate,
-        perspective3d,
-        parallax,
+        link_state,
         'data-point-events': pointEvents,
         ...inputProps
     } = rest;

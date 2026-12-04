@@ -308,7 +308,7 @@ async function fixtureResolvers(output: ReturnType<ReturnType<typeof createPrese
         .replace("from './PresetResolver'", 'from ' + JSON.stringify(resolver))
         .replace("import styles from './du.g.module.css';", 'const styles = ' + JSON.stringify(proof) + ';');
     const engine = await import(resolver) as typeof import('../../../../src/core/Preset/PresetResolver');
-    const facade = await import(javascript(facadeSource)) as { resolvePresetProps:
+    const facade = await import(javascript(facadeSource)) as { resolve:
         (input: object, options?: { target?: 'root' | 'field' }) => ReturnType<typeof engine.resolveCanonicalPresetProps> };
     return { engine, facade, proof };
 }
@@ -322,9 +322,9 @@ test('opposite-target public composition preserves global block order when the f
     const output = compiler.render(starterFrontend.responsive);
     const { engine, facade, proof } = await fixtureResolvers(output);
     for (const target of ['root', 'field'] as const) {
-        const a = facade.resolvePresetProps({ preset: last }, { target });
-        const b = facade.resolvePresetProps({ preset: middle }, { target });
-        const unknown = facade.resolvePresetProps({ cursor: 'var(--block-order-unknown)' }, { target });
+        const a = facade.resolve({ preset: last }, { target });
+        const b = facade.resolve({ preset: middle }, { target });
+        const unknown = facade.resolve({ cursor: 'var(--block-order-unknown)' }, { target });
         const compose = (classes: readonly string[]) => engine.resolveComponentPresetProps({ className: classes.join(' '),
             style: { ...a.style, ...b.style, ...unknown.style } }, { target: target === 'field' ? 'root' : 'field' }, proof);
         const plan = compose([a.className, b.className, unknown.className]).resource!.surfaces.find(surface => surface.target === target)!;

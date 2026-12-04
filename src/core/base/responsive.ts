@@ -7,10 +7,10 @@ import { BREAKPOINT } from './breakpoints';
 // Доп. правило: `null` внутри массива означает "не трогать этот брейкпоинт"
 // (то есть не генерировать класс/стиль и оставить значение от базового стиля/variant).
 /** Scalars broadcast; array-valued entries belong inside an explicit band tuple. */
-export type ResponsiveValue<T> = Exclude<T, readonly unknown[]> | readonly [T | null, T | null, T | null];
+export type Responsive<T> = Exclude<T, readonly unknown[]> | readonly [T | null, T | null, T | null];
 
 /** One normalization for authored props and computed values; null never inherits desktop. */
-export const resolveResponsive = <T,>(value: ResponsiveValue<T>): [T | null, T | null, T | null] => {
+export const resolveResponsive = <T,>(value: Responsive<T>): [T | null, T | null, T | null] => {
   if (!Array.isArray(value)) return [value as T, value as T, value as T];
   if (value.length !== 3 || value[0] === undefined || value[1] === undefined || value[2] === undefined)
     throw new Error('Responsive values require [desktop, mobile, tablet]; use null to skip');
@@ -18,8 +18,8 @@ export const resolveResponsive = <T,>(value: ResponsiveValue<T>): [T | null, T |
 };
 
 export function resolveResponsiveWithDefaults<T>(
-  value: ResponsiveValue<T> | undefined,
-  defaults: ResponsiveValue<T>,
+  value: Responsive<T> | undefined,
+  defaults: Responsive<T>,
 ): [T | null, T | null, T | null] {
   const base = resolveResponsive<T>(defaults);
   if (value === undefined) return base;
@@ -36,7 +36,7 @@ export const getBreakpointIndex = (viewportWidth: number): 0 | 1 | 2 => {
 
 /** Значение на одном брейкпоинте (0 — desktop, 1 — mobile, 2 — tablet) с запасным вариантом. */
 export const resolveResponsiveAtBreakpoint = <T,>(
-  value: ResponsiveValue<T> | undefined,
+  value: Responsive<T> | undefined,
   fallback: T,
   breakpointIndex: 0 | 1 | 2
 ): T => {

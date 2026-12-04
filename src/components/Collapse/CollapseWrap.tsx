@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 
 import styles from './CollapseWrap.module.scss';
 
-import { cx, resolveResponsive, useMergedRefs, type ResponsiveValue, type Transition } from '#core';
+import { classes as cx, resolveResponsive, useMergedRefs, type Responsive, type Transition } from '#core';
 import { useCollapseMotion, type CollapseHandle } from '../../hooks/useCollapseMotion';
 import { useCollapseControls, type CollapseControls } from '../../hooks/useCollapseControls';
 
@@ -20,7 +20,7 @@ export interface CollapseWrapProps {
     /** Class of the existing motion wrapper; does not add another DOM node. */
     className?: string;
     axis?: 'row' | 'column';
-    gap?: ResponsiveValue<number>;
+    gap?: Responsive<number>;
     gapSide?: 'start' | 'end';
     fade?: boolean;
     animated?: boolean;
@@ -58,7 +58,7 @@ export interface CollapseSettings {
     /** Анимировать изначально открытый компонент. */
     appear?: boolean;
     /** Зазор перед открытым компонентом, [desktop, mobile, tablet]. */
-    gap?: ResponsiveValue<number>;
+    gap?: Responsive<number>;
     /** С какой стороны содержимого находится зазор. */
     gapSide?: 'start' | 'end';
     /** Менять прозрачность вместе с высотой. */

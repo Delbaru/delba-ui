@@ -3,7 +3,7 @@ const WEEK_LENGTH = 7;
 const MONDAY = 1;
 const WEEKEND = [0, 6];
 
-export interface CalendarGridOptions {
+export interface GridOptions {
   /** JavaScript weekday number, Sunday = 0 through Saturday = 6. Defaults to Monday. */
   weekStartsOn?: number;
   /** Pad the grid to at least this many complete weeks. */
@@ -77,7 +77,7 @@ function weekStart(date: string, weekStartsOn = MONDAY): string {
 }
 
 /** Includes the entire first and last weeks intersecting the month. */
-function monthGrid(month: string, { weekStartsOn = MONDAY, minWeeks = 0 }: CalendarGridOptions = {}): string[] {
+function monthGrid(month: string, { weekStartsOn = MONDAY, minWeeks = 0 }: GridOptions = {}): string[] {
   const first = toUtcDate(`${month}-01`);
   const offset = weekOffset(first, weekStartsOn);
   const lastDay = toUtcDate(`${shiftMonth(month, 1)}-01`);

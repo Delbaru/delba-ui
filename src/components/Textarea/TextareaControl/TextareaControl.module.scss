@@ -1,7 +1,5 @@
-@use '../../../core/mixins' as m;
 @layer ui.components {
     .TextareaControl {
-        transition: var(--t-fast);
         display: flex;
         align-items: stretch;
         position: relative;
@@ -15,22 +13,21 @@
             border: none;
             background: transparent;
             color: inherit;
-            outline: none;
-            caret-color: var(--primary);
+            caret-color: auto;
             font: inherit;
             letter-spacing: inherit;
             text-transform: inherit;
             resize: none;
 
             &::placeholder {
-                color: var(--field-placeholder-color, var(--text-muted));
+                color: var(--field-placeholder-color, currentColor);
             }
             &:-webkit-autofill,
             &:-webkit-autofill:hover,
             &:-webkit-autofill:focus,
             &:-webkit-autofill:active {
                 -webkit-text-fill-color: inherit;
-                caret-color: var(--primary);
+                caret-color: auto;
                 transition:
                     background-color 600000s 0s,
                     color 600000s 0s;
@@ -75,18 +72,7 @@
             pointer-events: none;
         }
 
-        &[state~='error'] {
-            border-color: var(--error);
-        }
 
-        &[state~='active'] {
-            &:active {
-                border-color: var(--text-muted);
-            }
-        }
-        &:not([state~='error']):hover {
-            border-color: var(--text-muted);
-        }
     }
 }
 @layer ui.states {

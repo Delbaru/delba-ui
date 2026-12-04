@@ -1,4 +1,4 @@
-import { MEDIA_QUERY } from './breakpoints';
+import { query as MEDIA_QUERY } from './breakpoints';
 
 /**
  * Запас к расчётной длительности анимации, мс. Страховочный таймер обязан срабатывать ПОЗЖЕ

@@ -1,31 +1,29 @@
-import type { FlexProps } from '../../../src/components/Flex';
-import type { GridProps } from '../../../src/components/Grid/Grid.types';
-import type { TextProps } from '../../../src/components/Text';
-import type { LexicalTextProps } from '../../../src/components/RichText';
-import type { ImgProps } from '../../../src/components/Img';
-import type { IconProps } from '../../../src/components/Icon';
-import type { ModalProps } from '../../../src/components/Modal';
+﻿import type { frontend } from '@delba/frontend';
 
 type Assert<Condition extends true> = Condition;
 type ObjectOnly<Value> = Exclude<NonNullable<Value>, object> extends never
-  ? Extract<NonNullable<Value>, readonly unknown[]> extends never ? true : false
-  : false;
-type NoLegacyProps<Props> = Extract<keyof Props, 'animation' | 'transitionKey' | 'reveal'> extends never ? true : false;
+    ? Extract<NonNullable<Value>, readonly unknown[]> extends never ? true : false
+    : false;
+type Motion<Props extends { frontend?: { motion?: unknown } }> =
+    NonNullable<NonNullable<Props['frontend']>['motion']>;
+type NoLegacyProps<Props> = Extract<keyof Props,
+    'animation' | 'transitionKey' | 'reveal' | 'animate' | 'perspective3d' | 'perspective_3d' | 'parallax' | 'collapse'
+> extends never ? true : false;
 
-/** Compiled by the strict library type gate; tuples and strings must not re-enter public motion. */
+/** Motion has one typed door; root props cannot activate a second executor. */
 export type ObjectMotionContract = [
-  Assert<ObjectOnly<FlexProps['animate']>>,
-  Assert<ObjectOnly<GridProps['animate']>>,
-  Assert<ObjectOnly<TextProps['animate']>>,
-  Assert<ObjectOnly<LexicalTextProps['animate']>>,
-  Assert<ObjectOnly<ImgProps['animate']>>,
-  Assert<ObjectOnly<IconProps['animate']>>,
-  Assert<ObjectOnly<ModalProps['animate']>>,
-  Assert<NoLegacyProps<FlexProps>>,
-  Assert<NoLegacyProps<GridProps>>,
-  Assert<NoLegacyProps<TextProps>>,
-  Assert<NoLegacyProps<LexicalTextProps>>,
-  Assert<NoLegacyProps<ImgProps>>,
-  Assert<NoLegacyProps<IconProps>>,
-  Assert<NoLegacyProps<ModalProps>>,
+    Assert<ObjectOnly<Motion<frontend.flex.Props>>>,
+    Assert<ObjectOnly<Motion<frontend.grid.Props>>>,
+    Assert<ObjectOnly<Motion<frontend.text.Props>>>,
+    Assert<ObjectOnly<Motion<frontend.richText.Props>>>,
+    Assert<ObjectOnly<Motion<frontend.img.Props>>>,
+    Assert<ObjectOnly<Motion<frontend.icon.Props>>>,
+    Assert<ObjectOnly<Motion<frontend.modal.Props>>>,
+    Assert<NoLegacyProps<frontend.flex.Props>>,
+    Assert<NoLegacyProps<frontend.grid.Props>>,
+    Assert<NoLegacyProps<frontend.text.Props>>,
+    Assert<NoLegacyProps<frontend.richText.Props>>,
+    Assert<NoLegacyProps<frontend.img.Props>>,
+    Assert<NoLegacyProps<frontend.icon.Props>>,
+    Assert<NoLegacyProps<frontend.modal.Props>>,
 ];

@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from 'react';
 import type { Flex } from '../Flex';
-import type { ResponsiveValue } from '#core';
+import type { Responsive } from '#core';
 
-export type MarqueeProps = Omit<
+export type Props = Omit<
   ComponentProps<typeof Flex>,
   'ref' | 'as' | 'dir' | 'gap' | 'children'
 > & {
@@ -10,7 +10,7 @@ export type MarqueeProps = Omit<
   /** Тег каждой копии ленты. `ul` — когда элементы `li`: список читается один раз, копии скрыты. */
   as?: 'div' | 'ul';
   /** Зазор между элементами и между копиями, кортеж `[desktop, mobile, tablet]`. */
-  gap?: ResponsiveValue<number>;
+  gap?: Responsive<number>;
   /** Скорость, px в секунду. Лента длиннее — едет столько же пикселей в секунду, а не дольше круг. */
   speed?: number;
   /** Ехать вправо, а не влево. */

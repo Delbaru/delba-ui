@@ -1,16 +1,16 @@
 'use client';
 
 import { createPortal } from 'react-dom';
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { Flex } from '../../Flex';
 import { ToastCard } from '../ToastCard/ToastCard';
 import { ToastContext, useToastQueue } from './ToastProvider.model';
-import type { ToastProviderProps } from './ToastProvider.types';
+import type { Props } from './ToastProvider.types';
 import { TOAST_VIEWPORT } from './ToastProvider.config';
 import styles from './ToastProvider.module.scss';
 
 /** Provider-scoped notification queue; its portal is created after client mount. */
-export function ToastProvider({ children, className, renderToast }: ToastProviderProps) {
+export function ToastProvider({ children, className, renderToast }: Props) {
   const queue = useToastQueue();
 
   return (

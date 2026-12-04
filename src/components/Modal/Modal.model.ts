@@ -1,12 +1,12 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useState, useId, useLayoutEffect, useContext } from 'react';
-import { composeEventHandlers, MEDIA_QUERY, type WithRef } from '#core';
+import { compose as composeEventHandlers, query as MEDIA_QUERY, type WithRef } from '#core';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useInteractionActivity } from '../../core/InteractionScope';
 import { useModalRegistry } from './ModalProvider';
 import { ModalRuntimeContext } from './ModalProvider/ModalProvider.model';
-import type { ModalProps, ModalTriggerProps } from './Modal.types';
+import type { Props, TriggerProps as ModalTriggerProps } from './Modal.types';
 import { useSurfaceVisible } from '../../core/Surface';
 
 export function useDeclarativeModal({
@@ -18,7 +18,7 @@ export function useDeclarativeModal({
   suspended: ownSuspended = false,
   inheritSuspension = true,
   ...props
-}: WithRef<ModalProps, HTMLDivElement>) {
+}: WithRef<Props, HTMLDivElement>) {
   const registry = useModalRegistry();
   const parentRuntime = useContext(ModalRuntimeContext);
   const surfaceVisible = useSurfaceVisible();

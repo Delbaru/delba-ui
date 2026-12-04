@@ -1,15 +1,15 @@
 'use client';
 
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { Flex } from '../../Flex';
 import { CAROUSEL_PROGRESS_FILL } from './CarouselProgress.config';
 import { useCarouselProgress } from './CarouselProgress.model';
 import styles from './CarouselProgress.module.scss';
 
-import type { CarouselProgressProps } from './CarouselProgress.types';
+import type { Props } from './CarouselProgress.types';
 
 /** A leaf indicator: timing updates mutate only its fill, never render the gallery each frame. */
-export function CarouselProgress({ controller, fill = CAROUSEL_PROGRESS_FILL, ref, className, ...props }: CarouselProgressProps) {
+export function CarouselProgress({ controller, fill = CAROUSEL_PROGRESS_FILL, ref, className, ...props }: Props) {
     const progress = useCarouselProgress({ controller, ref });
 
     return <Flex

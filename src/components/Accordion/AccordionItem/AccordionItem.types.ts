@@ -1,4 +1,4 @@
 export type {
-  DisclosureItemProps as AccordionItemProps,
-  DisclosureTriggerOptions as AccordionItemTriggerOptions,
+  ItemProps as Props,
+  TriggerOptions,
 } from '#core/Disclosure';

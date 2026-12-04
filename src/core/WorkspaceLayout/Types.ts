@@ -1,26 +1,26 @@
 import type { KeyboardEventHandler, PointerEventHandler, ReactNode, RefCallback } from 'react';
 
 /** Container bands, in the same units as the authored widths. */
-export type LayoutLength = number | {
+export type Length = number | {
     readonly wide: number;
     readonly constrained?: number;
     readonly narrow?: number;
 };
 
 /** Visibility remains controlled by the owner; bands only choose which supplied value applies. */
-export type LayoutActive = boolean | {
+export type Active = boolean | {
     readonly wide: boolean;
     readonly constrained?: boolean;
     readonly narrow?: boolean;
 };
 
 /** Geometry only. The owner supplies accepted visibility and guarded close commands. */
-export interface LayoutArea {
-    readonly width?: LayoutLength;
-    readonly minWidth?: LayoutLength;
-    readonly maxWidth?: LayoutLength;
+export interface Area {
+    readonly width?: Length;
+    readonly minWidth?: Length;
+    readonly maxWidth?: Length;
     readonly grow?: number;
-    readonly active?: LayoutActive;
+    readonly active?: Active;
     readonly resize?: 'left' | 'right';
     readonly remember?: boolean;
     /** Below this container width the area overlays siblings instead of reserving space. */
@@ -35,10 +35,10 @@ export interface LayoutArea {
     readonly focusReturn?: () => HTMLElement | null;
 }
 
-export type LayoutAreas = Readonly<Record<string, LayoutArea>>;
+export type Areas = Readonly<Record<string, Area>>;
 
-export interface LayoutOptions<Areas extends LayoutAreas = LayoutAreas> {
-    readonly areas: Areas;
+export interface Options<AreaDefinitions extends Areas = Areas> {
+    readonly areas: AreaDefinitions;
     readonly breakpoints?: { readonly narrow?: number; readonly constrained?: number };
     /** Deterministic server/hydration width before the container is measured. Default: 1200. */
     readonly initialWidth?: number;
@@ -46,7 +46,7 @@ export interface LayoutOptions<Areas extends LayoutAreas = LayoutAreas> {
     readonly unit?: 'rpx' | 'px';
 }
 
-export interface LayoutResizeBinding {
+export interface ResizeBinding {
     readonly role: 'separator';
     readonly tabIndex: number;
     readonly 'aria-orientation': 'vertical';
@@ -57,7 +57,7 @@ export interface LayoutResizeBinding {
     readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
 }
 
-export interface LayoutAreaController {
+export interface AreaController {
     readonly width: number;
     readonly minWidth: number;
     readonly maxWidth: number;
@@ -67,11 +67,11 @@ export interface LayoutAreaController {
     /** Bounded by the current container and sibling minimums. Invalid values are ignored. */
     readonly setWidth: (width: number) => void;
     /** Provide your own accessible label on the rendered separator. */
-    readonly resize: LayoutResizeBinding | undefined;
+    readonly resize: ResizeBinding | undefined;
     readonly close: () => Promise<void>;
 }
 
-export interface LayoutRootController<Areas extends LayoutAreas> {
+export interface RootController<AreaDefinitions extends Areas> {
     readonly id: string;
     readonly scope: string;
     readonly width: number;
@@ -81,17 +81,17 @@ export interface LayoutRootController<Areas extends LayoutAreas> {
     readonly fits: boolean;
     readonly container: RefCallback<HTMLElement>;
     readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
-    readonly area: <Name extends Extract<keyof Areas, string>>(name: Name) => LayoutAreaController;
-    readonly close: <Name extends Extract<keyof Areas, string>>(name: Name) => Promise<void>;
+    readonly area: <Name extends Extract<keyof AreaDefinitions, string>>(name: Name) => AreaController;
+    readonly close: <Name extends Extract<keyof AreaDefinitions, string>>(name: Name) => Promise<void>;
 }
 
-export type LayoutController<Areas extends LayoutAreas = LayoutAreas> = LayoutRootController<Areas> & {
-    readonly [Name in keyof Areas]: LayoutAreaController;
+export type Controller<AreaDefinitions extends Areas = Areas> = RootController<AreaDefinitions> & {
+    readonly [Name in keyof AreaDefinitions]: AreaController;
 };
 
-export type { LayoutRegistry } from '../../layout';
+export type { Registry } from '../../layout';
 
-export interface LayoutScopeProps<Areas extends LayoutAreas = LayoutAreas> {
+export interface Props<AreaDefinitions extends Areas = Areas> {
     readonly id: string;
     /** A stable workspace/window id, independent of the currently selected object. */
     readonly scope: string;
@@ -99,11 +99,11 @@ export interface LayoutScopeProps<Areas extends LayoutAreas = LayoutAreas> {
     readonly session: string;
     /** Stable effective actor identity for width persistence across reloads; never a session token. */
     readonly preferenceScope?: string;
-    readonly config?: LayoutOptions<Areas>;
+    readonly config?: Options<AreaDefinitions>;
     readonly children: ReactNode;
 }
 
-export interface LayoutStorage {
+export interface Storage {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
 }

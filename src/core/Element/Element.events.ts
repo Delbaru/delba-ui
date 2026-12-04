@@ -1,12 +1,12 @@
 import type { DOMAttributes, EventHandler, SyntheticEvent } from 'react';
-import { composeEventHandlers } from '../composeEventHandlers';
+import { compose } from '../composeEventHandlers';
 
-export type ElementEvents<T extends Element = HTMLElement> = Omit<DOMAttributes<T>, 'children' | 'dangerouslySetInnerHTML'>;
+export type Events<T extends Element = HTMLElement> = Omit<DOMAttributes<T>, 'children' | 'dangerouslySetInnerHTML'>;
 type Handler<T extends Element = HTMLElement> = EventHandler<SyntheticEvent<T>>;
 
-export interface ElementEventLayer<T extends Element = HTMLElement> {
-    handlers: ElementEvents<T>;
-    cancelable?: boolean | readonly (keyof ElementEvents<T>)[];
+export interface EventLayer<T extends Element = HTMLElement> {
+    handlers: Events<T>;
+    cancelable?: boolean | readonly (keyof Events<T>)[];
 }
 
 export function splitElementEvents<Props extends object>(props: Props) {
@@ -16,17 +16,17 @@ export function splitElementEvents<Props extends object>(props: Props) {
         if (/^on[A-Z]/.test(name) && typeof value === 'function') handlers[name] = value as Handler;
         else attributes[name] = value;
     }
-    return { attributes: attributes as Omit<Props, keyof ElementEvents>, handlers: handlers as ElementEvents };
+    return { attributes: attributes as Omit<Props, keyof Events>, handlers: handlers as Events };
 }
 
-export function composeElementEvents<T extends Element = HTMLElement>(layers: readonly ElementEventLayer<T>[]): ElementEvents<T> {
+export function composeElementEvents<T extends Element = HTMLElement>(layers: readonly EventLayer<T>[]): Events<T> {
     const result: Record<string, Handler<T> | undefined> = {};
     for (const layer of layers) {
         for (const [name, value] of Object.entries(layer.handlers)) {
             if (typeof value !== 'function') continue;
             const cancelable = layer.cancelable === true
                 || Array.isArray(layer.cancelable) && layer.cancelable.includes(name);
-            result[name] = composeEventHandlers(result[name], value as Handler<T>, { cancelable });
+            result[name] = compose(result[name], value as Handler<T>, { cancelable });
         }
     }
     return result;

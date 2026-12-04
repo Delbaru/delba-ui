@@ -3,7 +3,7 @@ import test from 'node:test';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
-import { ui, type FeedEdges, type FeedTarget } from '@delba/frontend';
+import { frontend } from '@delba/frontend';
 import { ProjectActivity } from './ProjectActivity.fixture';
 
 test('collection target, user cancellation, recovery and near-edge loading stay viewport-local', async () => {
@@ -72,28 +72,28 @@ test('collection target, user cancellation, recovery and near-edge loading stay 
         load: async () => { loadCalls.push(edge); return true; },
         retry: async () => {},
     });
-    const edges: FeedEdges = { start: makeEdge('newer'), end: makeEdge('older') };
+    const edges: frontend.scroll.feed.Edges = { start: makeEdge('newer'), end: makeEdge('older') };
     const render = async ({ target, active = true, short = false, project = 'alpha', newestFirst = true,
         entries = short ? items.slice(0, 1) : items, edgePorts = short ? edges : undefined }: {
-        target?: FeedTarget;
+        target?: frontend.scroll.feed.Target;
         active?: boolean;
         short?: boolean;
         project?: string;
         newestFirst?: boolean;
         entries?: typeof items;
-        edgePorts?: FeedEdges;
+        edgePorts?: frontend.scroll.feed.Edges;
     } = {}) => {
         await act(async () => {
             root.render(
                 <>
-                    <ui.surface.Scope active={active}>
+                    <frontend.surface.Scope active={active}>
                         <ProjectActivity
                             project={project}
                             newestFirst={newestFirst}
                             activity={{ items: entries, target, edges: edgePorts,
                                 onTargetCancel: intent => cancelled.push(intent.revision) }}
                         />
-                    </ui.surface.Scope>
+                    </frontend.surface.Scope>
                     <ProjectActivity project="beta" activity={{ items }} />
                 </>,
             );

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LayoutStore } from '../../../src/core/WorkspaceLayout/Store';
-import type { LayoutOptions, LayoutStorage } from '../../../src/core/WorkspaceLayout/Types';
+import type { Options as LayoutOptions, Storage as LayoutStorage } from '../../../src/core/WorkspaceLayout/Types';
 
 const options: LayoutOptions = {
     areas: {

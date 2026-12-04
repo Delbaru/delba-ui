@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import {
   revealAnimationNames, revealEntryAnimationName, revealMotionClassName, revealPausedAnimationNames,
 } from '#core/Motion';
-import { MEDIA_QUERY } from '../../../core/base/breakpoints';
+import { query as MEDIA_QUERY } from '../../../core/base/breakpoints';
 import { readMotionTimeMs } from '../../../core/base/timing';
 import { normalizeObserverMargin } from '../../../core/base/observer-margin';
 import { configuredMotionEasing, motionInView } from '../../../core/base/motion-config';
@@ -180,7 +180,7 @@ export function useTextTimeline(
     if (mq.matches) finish();
     const Observer = view.IntersectionObserver;
     let observer: IntersectionObserver | undefined;
-    if (config.when === 'inView' && Observer) {
+    if (config.when === 'in_view' && Observer) {
       const threshold = Math.min(1, Math.max(0, config.threshold ?? motionInView.threshold));
       observer = new Observer(
         ([entry]) => {
@@ -193,7 +193,7 @@ export function useTextTimeline(
         {
           threshold,
           rootMargin:
-            normalizeObserverMargin(config.rootMargin ?? motionInView.rootMargin) ?? '0px',
+            normalizeObserverMargin(config.root_margin ?? motionInView.rootMargin) ?? '0px',
         },
       );
       observer.observe(node);

@@ -4,7 +4,7 @@ import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { type WithRef } from '#core';
 import { Text } from '../../Text';
 import { Flex } from '../../Flex';
-import type { VideoPlayerPreviewSource } from '../VideoPlayer.types';
+import type { PreviewSource as VideoPlayerPreviewSource } from '../VideoPlayer.types';
 import { formatClock } from '../VideoPlayer.config';
 import styles from './TimelinePreview.module.scss';
 
@@ -101,9 +101,17 @@ export function TimelinePreview({ ref, source }: WithRef<{ source?: VideoPlayerP
                 playsInline
             /> : null}
 
-            <Text variant={['micro', null, null]} color='var(--white-100)' whiteSpace={['nowrap', null, null]}>{formatClock(sec)}</Text>
+            <Text
+                font={['micro', null, null]}
+                color='var(--white-100)'
+                white_space={['nowrap', null, null]}
+            >{formatClock(sec)}</Text>
 
-            <span ref={caretRef} className={styles.previewCaret} aria-hidden='true' />
+            <span
+                ref={caretRef}
+                className={styles.previewCaret}
+                aria-hidden='true'
+            />
         </Flex>
     );
 }

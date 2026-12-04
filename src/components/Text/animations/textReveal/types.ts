@@ -9,6 +9,6 @@ export interface TextRevealOptions {
    * Потолок суммарной длительности волны, сек (по умолчанию 0.5). На длинном тексте разброс задержек между
    * буквами сжимается, чтобы уложиться в этот бюджет — иначе многострочный ревил тянулся бы секундами.
    */
-  maxDuration?: MotionTime;
+  max_duration?: MotionTime;
 }
 import type { MotionTime } from '../../../../core/base/timing';

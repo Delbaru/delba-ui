@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { renderComponentStylesBridge } from '../../../../tools/utilities/preset-delivery';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { starterFrontend } from '../../../../tools/visual/starter';
@@ -14,11 +16,12 @@ import { compiledPresetClass, compiledPresetId, PRESET_FALLBACK_SCHEMA, compactP
 import { resolveUtility } from '../../../../src/core/utilities/registry';
 
 const fixture = [{ file: '/fixture/Button.tsx', text: `
+import { frontend } from '@delba/frontend';
 const presets = {
  quiet: { h: [28,28,28], p: [[4,8],[4,8],[4,8]], gap: 8, color: 'var(--text)',
    states: { hover: { bg: 'var(--secondary-hover)' }, disabled: { opacity: 0.4 } } }
-} satisfies ButtonPresets;
-const element = <Button preset={presets.quiet} minW={0} gap={12} />;
+} satisfies frontend.preset.Map<frontend.button.Props>;
+const element = <Button preset={presets.quiet} min_w={0} gap={12} />;
 const finite = <Button gap={small ? 8 : 12} />;
 ` }];
 const quiet = { h: [28,28,28], p: [[4,8],[4,8],[4,8]], gap: 8, color: 'var(--text)' };
@@ -33,22 +36,23 @@ const compileFixture = () => {
 test('source surfaces resolve known wrapper branches and preserve repeated finite bindings', () => {
     const surfaces: { props: Record<string, unknown>; surface: { preset: Record<string, unknown>; nativeOnly: readonly string[] } }[] = [];
     extractUtilityRules([{ file: '/fixture/Surface.tsx', text: `
-      function Native(props) { return resolvePresetProps(props, { defaults: { gap: 4 }, nativeOnly: ['rows'] }); }
+      import { frontend } from '@delba/frontend';
+      function Native(props) { return frontend.preset.resolve(props, { defaults: { gap: 4 }, nativeOnly: ['rows'] }); }
       const presets = { first: { p: 4 }, second: { p: 8 } };
       function Wrapper({ preset, ...props }) { return <Native preset={preset ? presets[preset] : undefined} {...props} />; }
       const colors = ['red', 'blue'];
       const token = colors[index];
       const border = '1px solid ' + token;
       const plain = <Wrapper gap={8} />;
-      const repeated = <Native borderL={[token, token, token]} color={\`var(--x-\${token}-\${token})\`} />;
+      const repeated = <Native border_left={[token, token, token]} color={\`var(--x-\${token}-\${token})\`} />;
     ` }], {}, candidate => { if (candidate.surface) surfaces.push(candidate); });
     const plain = surfaces.filter(value => value.props.gap === 8);
     assert.equal(plain.length, 1);
     assert.deepEqual(plain[0].surface.preset, { gap: 4 });
     assert.deepEqual(plain[0].surface.nativeOnly, ['rows']);
-    const repeated = surfaces.filter(value => Array.isArray(value.props.borderL));
+    const repeated = surfaces.filter(value => Array.isArray(value.props.border_left));
     assert.ok(repeated.length > 0);
-    for (const value of repeated) assert.equal(new Set(value.props.borderL).size, 1);
+    for (const value of repeated) assert.equal(new Set(value.props.border_left).size, 1);
     assert.ok(!JSON.stringify(surfaces).includes('--x-red-blue'));
     assert.ok(!JSON.stringify(surfaces).includes('--x-blue-red'));
 });
@@ -56,21 +60,22 @@ test('source surfaces resolve known wrapper branches and preserve repeated finit
 test('surface boolean provenance keeps related attributes correlated and rejects excessive products', () => {
     const surfaces: { props: Record<string, unknown> }[] = [];
     extractUtilityRules([{ file: '/fixture/Boolean.tsx', text: `
-      function Native(props) { return resolvePresetProps(props); }
+      import { frontend } from '@delba/frontend';
+      function Native(props) { return frontend.preset.resolve(props); }
       function Card({ selected, active, opened, updated, ghosted }) {
         const fill = selected ? 'red' : active ? 'blue' : opened ? 'white' : 'black';
         const border = selected ? 'red' : active ? 'blue' : 'black';
         const shadow = opened ? 'none' : updated ? '0 0 1px red' : '0 0 1px blue';
-        return <Native bg={fill} borderL={border} boxShadow={shadow} opacity={ghosted ? .5 : 1} />;
+        return <Native bg={fill} border_left={border} box_shadow={shadow} opacity={ghosted ? .5 : 1} />;
       }
       function Excess({ a,b,c,d,e,f }) { return <Native color={a?'red':'blue'} bg={b?'red':'blue'}
-        borderL={c?'red':'blue'} opacity={d?.5:1} gap={e?4:8} p={f?4:8} />; }
+        border_left={c?'red':'blue'} opacity={d?.5:1} gap={e?4:8} p={f?4:8} />; }
     ` }], {}, candidate => { if (candidate.surface) surfaces.push(candidate); });
-    const cards = surfaces.filter(value => 'boxShadow' in value.props);
+    const cards = surfaces.filter(value => 'box_shadow' in value.props);
     assert.ok(cards.length > 1 && cards.length <= 32);
     for (const { props } of cards) {
-        if (props.bg === 'red') assert.equal(props.borderL, 'red');
-        if (props.bg === 'blue') assert.equal(props.borderL, 'blue');
+        if (props.bg === 'red') assert.equal(props.border_left, 'red');
+        if (props.bg === 'blue') assert.equal(props.border_left, 'blue');
     }
     assert.equal(surfaces.filter(value => 'p' in value.props).length, 0);
 });
@@ -89,7 +94,8 @@ test('unproved raw surfaces cannot leave orphan declaration programs', () => {
 test('opaque consumer spreads demand broadcasts while wrapper forwarding stays specialized', () => {
     const owners: string[] = [];
     extractUtilityRules([{ file: '/fixture/Spread.tsx', text: `
-      function Native(props) { return resolvePresetProps(props); }
+      import { frontend } from '@delba/frontend';
+      function Native(props) { return frontend.preset.resolve(props); }
       function Wrapper({ preset, ...props }) { return <Native preset={preset} {...props} />; }
       function Body(props) { const { ...rest } = props; return <Native {...rest} />; }
       const element = <Wrapper {...runtimeConfiguration} />;
@@ -112,15 +118,16 @@ test('broadcast demand follows authored tiers and unknown named state properties
 test('direct programs follow proven role, instance, shared spread and state ownership', () => {
     const candidates: { tiers: readonly string[]; props: Record<string, unknown> }[] = [];
     extractUtilityRules([{ file: '/fixture/Ownership.tsx', text: `
+      import { frontend } from '@delba/frontend';
       const shared = { gap: 12 };
-      const presets = { quiet: { ...shared, h: 32, states: { hover: { opacity: .4 } } } } satisfies ButtonPresets;
+      const presets = { quiet: { ...shared, h: 32, states: { hover: { opacity: .4 } } } } satisfies frontend.preset.Map<frontend.button.Props>;
       const role = <Button preset={presets.quiet} />;
       const instance = <Button {...shared} p={8} states={{ hover: { cursor: 'pointer' } }} />;
       const sharedStates = { focus: { overflow: 'hidden' } };
       const referenced = { h: 36, states: sharedStates };
       const sharedRole = <Button preset={referenced} />;
       const sharedInstance = <Button states={sharedStates} />;
-      resolvePresetProps(input, { defaults: { position: 'relative' } });
+      frontend.preset.resolve(input, { defaults: { position: 'relative' } });
     ` }], {}, candidate => candidates.push(candidate));
     const tiers = (name: string) => [...new Set(candidates.filter(candidate => Object.hasOwn(candidate.props, name)).flatMap(candidate => candidate.tiers))].sort();
     assert.deepEqual(tiers('gap'), ['base', 'explicit']);
@@ -264,7 +271,7 @@ test('source coverage is not truncated by popularity, slot budgets, or buckets',
     const compiler = createPresetCompiler();
     const baselineCount = compiler.render(starterFrontend.responsive).count;
     for (let h = 0; h < 160; h++) compiler.collect({ tiers: ['explicit'], props: { h } });
-    compiler.collect({ tiers: ['explicit'], props: { cursor: 'red; } body { color: red', boxShadow: 'calc(1px' } });
+    compiler.collect({ tiers: ['explicit'], props: { cursor: 'red; } body { color: red', box_shadow: 'calc(1px' } });
     const output = compiler.render(starterFrontend.responsive);
     assert.equal(output.count - baselineCount, 160);
     for (let h = 0; h < 160; h++) {
@@ -274,13 +281,23 @@ test('source coverage is not truncated by popularity, slot budgets, or buckets',
     assert.doesNotMatch(canonicalCss(output), /body \{|calc\(1px["']/);
 });
 
-test('global program, field-token and fallback rules depend on the importing local proof module', () => {
+test('global programs and fallback rules are imported by their JS owner while proof modules stay local', () => {
     const output = compileFixture();
     const css = compiledCss(output);
     assert.doesNotMatch(css, /:global\(|\.ui_Preset/);
     const root = '.' + presetRootClass(output.version, 'canonical');
     assert.ok(css.includes(root + '.ui_Field'));
-    assert.ok(output.cssModule.startsWith("@import './du.g.css';\n"));
+    assert.doesNotMatch(output.cssModule, /@import|@layer|duP[CS]_/);
+    assert.doesNotMatch(output.componentCssModule, /@import|@layer|duP[CS]_/);
+    for (const mode of ['canonical', 'surface'] as const) {
+        const bridge = renderComponentStylesBridge(mode);
+        assert.ok(bridge.includes("import './du.g.css';\n"));
+        assert.ok(bridge.includes(`import './${mode === 'surface' ? 'dpc' : 'dpu'}.g.css';\n`));
+        assert.ok(bridge.indexOf("import './du.g.css';") < bridge.indexOf(mode === 'surface' ? "import './dpc.g.css';" : "import './dpu.g.css';"));
+    }
+    const facade = readFileSync(new URL('../../../../src/core/Preset/Preset.ts', import.meta.url), 'utf8');
+    assert.ok(facade.includes("import './du.g.css';"));
+    assert.ok(facade.indexOf("import './du.g.css';") < facade.indexOf("import './dpu.g.css';"));
     assert.ok(output.cssModule.includes('.ui_Preset{--ui-preset-anchor-proof:1;}'));
     assert.ok(output.cssModule.includes('.' + PRESET_FALLBACK_SCHEMA + '{'));
     const shared = ':is(' + root + ',.' + presetRootClass(output.version, 'surface') + ')';
@@ -415,19 +432,19 @@ test('packed manifest keys round-trip every lane and retain CSS value bytes', ()
 test('the configured role remains static when a known metric is explicitly overridden', () => {
     const compiler = createPresetCompiler();
     const role = Object.keys(TYPOGRAPHY_FIELDS).find(name =>
-        presetTierSlots('base', { variant: name }).some(slot => slot.property === 'font-weight' && slot.band === 'a'))!;
+        presetTierSlots('base', { font: name }).some(slot => slot.property === 'font-weight' && slot.band === 'a'))!;
     assert.ok(role);
-    compiler.collect({ tiers: ['explicit'], props: { fontWeight: 600 } });
+    compiler.collect({ tiers: ['explicit'], props: { font_weight: 600 } });
     const output = compiler.render(starterFrontend.responsive);
-    const instance = { fontWeight: 600, cursor: 'var(--unknown-heading-cursor)' };
-    const slots = presetSlots({ variant: role, ...instance }, instance, {}, {}, [], output.atoms);
+    const instance = { font_weight: 600, cursor: 'var(--unknown-heading-cursor)' };
+    const slots = presetSlots({ font: role, ...instance }, instance, {}, {}, [], output.atoms);
     for (const target of ['root', 'field'] as const) {
         const result = selectPresetPrograms(slots, output.manifest, classes(output), target, output.version);
         assert.deepEqual(result.remaining, slots.filter(slot => slot.property === 'cursor'));
         assert.equal(result.classes.length, 2, 'one residual role and one explicit weight');
     }
-    const partial = { fontWeight: [600, null, 600] };
-    const partialSlots = presetSlots({ variant: role, ...partial }, partial, {}, {}, [], output.atoms);
+    const partial = { font_weight: [600, null, 600] };
+    const partialSlots = presetSlots({ font: role, ...partial }, partial, {}, {}, [], output.atoms);
     const partialResult = selectPresetPrograms(partialSlots, output.manifest, classes(output), 'root', output.version);
     assert.ok(!partialResult.remaining.some(slot => slot.tier === 'base' && slot.property === 'font-weight'),
         'surviving mobile role field has a static band program');

@@ -1,5 +1,5 @@
-import { cx } from '#core';
-import type { CalendarDay } from '#core/Calendar';
+import { classes as cx } from '#core';
+import type { Day as CalendarDay } from '#core/Calendar';
 import { UI_MESSAGES } from '../../../core/base/messages';
 import { Button } from '../../Button';
 import { Flex } from '../../Flex';
@@ -19,7 +19,11 @@ export function CalendarDays({
   pick,
 }: CalendarDaysProps) {
   return (
-    <Flex className={styles.CalendarDays} dir={['column', 'column', 'column']} gap={[8, 8, 8]}>
+    <Flex
+        className={styles.CalendarDays}
+        dir={['column', 'column', 'column']}
+        gap={[8, 8, 8]}
+    >
       <Grid columns={[7, 7, 7]}>
         {UI_MESSAGES.calendar.weekdays.map((label, index) => (
           <Flex
@@ -29,12 +33,18 @@ export function CalendarDays({
               w={[40, 40, 40]}
               h={[40, 40, 40]}
           >
-            <Text variant={['caption', 'caption', 'caption']} color="var(--text-muted)">{label}</Text>
+            <Text
+                font={['caption', 'caption', 'caption']}
+                color="var(--text-muted)"
+            >{label}</Text>
           </Flex>
         ))}
       </Grid>
 
-      <Grid columns={[7, 7, 7]} gap={[4, 4, 4]}>
+      <Grid
+          columns={[7, 7, 7]}
+          gap={[4, 4, 4]}
+      >
         {days.map((day) => {
           const { date, inMonth, disabled, selected, weekend, number } = day;
           const chosen = !disabled && selected;
@@ -55,24 +65,28 @@ export function CalendarDays({
 
           return (
             <Button
-              id={dayId}
-              key={dayId}
-              type="button"
-              aria-pressed={chosen}
-              disabled={disabled}
-              w={[40, 40, 40]}
-              h={[40, 40, 40]}
-              r={[8, 8, 8]}
-              className={styles.day}
-              bg={[background, background, background]}
-              state={state}
-              linkState={[
+                id={dayId}
+                key={dayId}
+                type="button"
+                aria-pressed={chosen}
+                disabled={disabled}
+                w={[40, 40, 40]}
+                h={[40, 40, 40]}
+                r={[8, 8, 8]}
+                className={styles.day}
+                bg={[background, background, background]}
+                state={state}
+                link_state={[
                 { target: dayId, on: 'hover', set: 'hover' },
                 { target: dayId, on: 'active', set: 'active' },
               ]}
-              onClick={() => pick(date)}
+                onClick={() => pick(date)}
             >
-              <Text className={styles.dayText} variant={['caption', 'caption', 'caption']} color={color}>{number}</Text>
+              <Text
+                  className={styles.dayText}
+                  font={['caption', 'caption', 'caption']}
+                  color={color}
+              >{number}</Text>
             </Button>
           );
         })}

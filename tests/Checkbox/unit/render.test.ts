@@ -12,7 +12,7 @@ test('native indicator visual slots retain mixed form semantics and one owned gl
         form: 'task',
         indeterminate: true,
         disabled: true,
-        alignSelf: ['start', 'start', 'start'],
+        align_self: ['start', 'start', 'start'],
         preset: {
             indicator: {
                 box: {
@@ -63,13 +63,7 @@ test('checkbox motion stays on its label while native inputs own form semantics'
     const html = renderToStaticMarkup(
         createElement(
             Checkbox,
-            {
-                id: 'agreement',
-                name: 'agreement',
-                form: 'editor',
-                defaultChecked: true,
-                animate: { hover: { effect: 'rise' }, idle: { effect: 'glow' } },
-            },
+            { id: 'agreement', name: 'agreement', form: 'editor', defaultChecked: true, frontend: { motion: { animate: { hover: { effect: 'rise' }, idle: { effect: 'glow' } } },  } },
             'Accept',
         ),
     );

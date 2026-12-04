@@ -5,7 +5,7 @@ import { assetUrl, preserveFocus } from '#core';
 import { UI_MESSAGES } from '../../../core/base/messages';
 import { Button } from '../../Button';
 import { Flex } from '../../Flex';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 
 import calendarIcon from '#icons/controls/calendar.svg';
 import chevronIcon from '#icons/controls/chevron-down-thin.svg';
@@ -19,37 +19,47 @@ export function InputActions({ actions }: { actions: Actions }) {
   if (!password.visible && !calendar.visible && !number.visible) return null;
 
   return (
-    <Flex className={styles.InputActions} align={['center', 'center', 'center']} data-input-action="true">
+    <Flex
+        className={styles.InputActions}
+        align={['center', 'center', 'center']}
+        data-input-action="true"
+    >
       {password.visible && (
         <Button
             type="button"
             p={[0, 0, 0]}
             w={[24, 24, 24]}
             h={[24, 24, 24]}
-            className={styles.passwordToggle}
             aria-label={password.revealed ? UI_MESSAGES.input.hidePassword : UI_MESSAGES.input.showPassword}
             onMouseDown={preserveFocus}
             onClick={password.toggle}
         >
-          <Icon src={assetUrl(eyeIcon)} w={[24, 24, 24]} h={[24, 24, 24]} aria-hidden />
+          <Icon
+              src={assetUrl(eyeIcon)}
+              w={[24, 24, 24]}
+              h={[24, 24, 24]}
+              aria-hidden
+          />
         </Button>
       )}
       {calendar.visible && (
         <Button
             type="button"
             p={[0, 0, 0]}
-            w={[48, null, null]}
-            h={[48, null, null]}
-            r={[16, null, null]}
-            bg={['var(--background)', 'var(--background)', 'var(--background)']}
-            className={styles.dateToggle}
+            w={[24, 24, 24]}
+            h={[24, 24, 24]}
             aria-label={UI_MESSAGES.input.openCalendar}
             aria-expanded={calendar.open}
             aria-controls={calendar.open ? calendar.id : undefined}
             onMouseDown={preserveFocus}
             onClick={calendar.toggle}
         >
-          <Icon src={assetUrl(calendarIcon)} w={[24, null, null]} h={[24, null, null]} aria-hidden />
+          <Icon
+              src={assetUrl(calendarIcon)}
+              w={[24, null, null]}
+              h={[24, null, null]}
+              aria-hidden
+          />
         </Button>
       )}
       {number.visible && (
@@ -74,7 +84,7 @@ export function InputActions({ actions }: { actions: Actions }) {
                   src={assetUrl(chevronIcon)}
                   w={[16, null, null]}
                   h={['auto', null, null]}
-                  rootClassName={step === 1 ? styles.up : undefined}
+                  root_class_name={step === 1 ? styles.up : undefined}
                   aria-hidden
               />
             </Button>

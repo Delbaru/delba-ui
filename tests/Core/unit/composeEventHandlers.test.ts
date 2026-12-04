@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { composeEventHandlers } from '../../../src/core/composeEventHandlers';
+import { compose as composeEventHandlers } from '../../../src/core/composeEventHandlers';
 
 test('notifications receive the same event in order, even when it is cancelled', () => {
   const calls: string[] = [];

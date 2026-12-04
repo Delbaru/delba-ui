@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMergedRefs } from '#core';
-import type { CarouselProgressProps } from './CarouselProgress.types';
+import type { Props } from './CarouselProgress.types';
 
-export function useCarouselProgress({ controller, ref }: Pick<CarouselProgressProps, 'controller' | 'ref'>) {
+export function useCarouselProgress({ controller, ref }: Pick<Props, 'controller' | 'ref'>) {
     const [root, setRoot] = useState<HTMLElement | null>(null);
     const mergedRef = useMergedRefs<HTMLElement>(ref, setRoot);
     const bar = useRef<HTMLElement>(null);

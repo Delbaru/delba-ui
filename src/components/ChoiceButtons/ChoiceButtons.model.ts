@@ -4,11 +4,11 @@ import { useRef, useState } from 'react';
 import { useFormField } from '#core/Form';
 import { useFormReset } from '../../core/useFormReset';
 import { choiceButtonsDefaults } from './ChoiceButtons.config';
-import type { ChoiceButtonsItem, ChoiceButtonsProps } from './ChoiceButtons.types';
+import type { Item as ChoiceButtonsItem, Props } from './ChoiceButtons.types';
 
 export function useChoiceButtons<T extends string>({
     items, name, form, value, defaultValue = null, disabled = false, required = false, onChange,
-}: ChoiceButtonsProps<T>) {
+}: Props<T>) {
     const field = useFormField<T | null>(name);
     const bound = field && value === undefined &&
         (field.value === undefined || field.value === null || typeof field.value === 'string');

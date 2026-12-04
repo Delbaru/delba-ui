@@ -1,4 +1,4 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { KeyboardEvent } from 'react';
 import { dropdownKeyboard } from '../../../src/components/Dropdown/Dropdown.keyboard';

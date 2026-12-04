@@ -2,7 +2,7 @@ import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useEffect, useMemo, useState } from 'react';
 import {
     buildClampStyle,
-    cx,
+    classes as cx,
     createLayoutClasses,
     getBreakpointIndex,
     resolveResponsiveAtBreakpoint,
@@ -18,17 +18,16 @@ import {
     resolveRichTextSequence,
 } from './LexicalText.config';
 import { richTextContent } from './RichText.content';
-import type { LexicalTextProps } from './LexicalText.types';
+import type { Props } from './LexicalText.types';
 import styles from './LexicalText.module.scss';
 
 const c = createLayoutClasses();
 
-export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>) {
+export function useLexicalText(input: WithRef<Props, HTMLDivElement>) {
     const {
         ref,
         content,
         variant = DEFAULT_LEXICAL_TEXT_VARIANT,
-        animate,
         links = DEFAULT_LEXICAL_TEXT_LINKS,
         rows,
         ellipsis,
@@ -36,12 +35,11 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
         state,
         className,
         style,
-        perspective3d,
-        parallax,
-        ui,
-        linkState,
+        frontend,
+        link_state,
         ...props
     } = usePresetProps(input, { nativeOnly: ['variant', 'rows'] });
+    const { animate, perspective_3d, parallax } = frontend?.motion ?? {};
     const [root, setRoot] = useState<HTMLElement | null>(null);
     const [breakpoint, setBreakpoint] = useState<0 | 1 | 2>(0);
     const responsive = Array.isArray(variant) && new Set(variant).size > 1;
@@ -63,7 +61,7 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
     const sequence = resolveRichTextSequence(content, animate);
     const { box, rest } = splitBoxLayout(props);
     const preset = resolveResponsiveAtBreakpoint(variant, 'default', breakpoint);
-    const popup = ui?.popup;
+    const popup = frontend?.popup;
     const preview =
         (rows !== undefined || ellipsis) && body.preview
             ? {
@@ -78,9 +76,9 @@ export function useLexicalText(input: WithRef<LexicalTextProps, HTMLDivElement>)
     const element = useInteractiveElement({
         ref,
         refs: [responsive ? setRoot : undefined],
-        motion: { animate, perspective3d, parallax },
+        motion: { animate, perspective_3d, parallax },
         popup,
-        linkState,
+        linkState: link_state,
         className: cx(
             styles.LexicalText,
             styles.RichText,

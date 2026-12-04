@@ -5,12 +5,12 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useForm } from '../../../src/core/Form/Form';
 import { SurfaceScope } from '../../../src/core/Surface';
-import type { DraftStorage, FormController, FormOptions } from '../../../src/core/Form/Form.types';
+import type { Storage as DraftStorage, Controller, Options } from '../../../src/core/Form/Form.types';
 import { formSurfaceEvents } from '../../../src/core/Form/Surface';
 
 type Values = { text: string; files: File[] };
 type Result = { id: string };
-type Submit = FormOptions<Values, Result>['submit'];
+type Submit = Options<Values, Result>['submit'];
 
 function storageFixture(raw: string | null = null, acknowledge?: DraftStorage['acknowledge']) {
     let revision = 0;
@@ -51,9 +51,9 @@ function storageFixture(raw: string | null = null, acknowledge?: DraftStorage['a
 
 async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options: {
     preset?: 'default' | 'message';
-    onSuccess?: FormOptions<Values, Result>['onSuccess'];
-    validate?: FormOptions<Values, Result>['validate'];
-    errorsFrom?: FormOptions<Values, Result>['errorsFrom'];
+    onSuccess?: Options<Values, Result>['onSuccess'];
+    validate?: Options<Values, Result>['validate'];
+    errorsFrom?: Options<Values, Result>['errorsFrom'];
 } = {}) {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost' });
     const globals = {
@@ -70,7 +70,7 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
     }
     const root = createRoot(dom.window.document.getElementById('root')!);
     let closed = false;
-    let current!: FormController<Values>;
+    let current!: Controller<Values>;
     function Host({ scope, draftKey, disabled, storage }: { scope: string; draftKey: string; disabled: boolean; storage: DraftStorage }) {
         current = useForm<Values, Result>({
             scope,
@@ -205,7 +205,7 @@ test('disabled current draft eviction preserves cached B Files and fences late A
     const b = storageFixture();
     const fileA = new File(['A bytes'], 'A.txt');
     const fileB = new File(['B bytes'], 'B.txt');
-    let submitted: ReturnType<FormController<Values>['submit']>;
+    let submitted: ReturnType<Controller<Values>['submit']>;
     try {
         await harness.show('A', a.storage);
         await act(async () => {
@@ -317,7 +317,7 @@ test('late rejected submission from a discarded key cannot attach an error to a 
     const pending = new Promise<Result>((resolve, fail) => { finish = resolve; reject = fail; });
     const harness = await mountForm(() => pending);
     const a = storageFixture();
-    let submitted: ReturnType<FormController<Values>['submit']>;
+    let submitted: ReturnType<Controller<Values>['submit']>;
     try {
         await harness.show('A', a.storage);
         await act(async () => { harness.form.set('text', 'pending A'); });
@@ -348,7 +348,7 @@ test('default preset late success cannot apply submitted values or callbacks aft
         onSuccess: () => { successCalls++; },
     });
     const storage = storageFixture();
-    let submitted: ReturnType<FormController<Values>['submit']>;
+    let submitted: ReturnType<Controller<Values>['submit']>;
     try {
         await harness.show('default-A', storage.storage);
         await act(async () => { harness.form.set('text', 'submitted default content'); });
@@ -385,7 +385,7 @@ test('discard then unmount fences the explicit message storage acknowledgement f
         acknowledge = settlement.acknowledge;
         return pending;
     });
-    let submitted: ReturnType<FormController<Values>['submit']>;
+    let submitted: ReturnType<Controller<Values>['submit']>;
     try {
         await harness.show('message-A', storage.storage);
         await act(async () => { harness.form.set('text', 'message awaiting receipt'); });

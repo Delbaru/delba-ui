@@ -33,6 +33,7 @@ for (const strict of [false, true]) test('idle action hosts avoid Surface render
     let commits = 0;
     let finish!: () => void;
     let buttonStarts = 0;
+    let nativeKeys = 0;
     let finishButton!: () => void;
     const hiddenAttempts: unknown[] = [];
     const sync = () => { plainCalls++; };
@@ -49,8 +50,8 @@ for (const strict of [false, true]) test('idle action hosts avoid Surface render
         return null;
     }
     const body = <>
-        <Profiler id="plain-action-host" onRender={() => { commits++; }}><Button onClick={sync}>plain action</Button></Profiler>
-        <Button onClick={() => { buttonStarts++; return new Promise<void>(resolve => { finishButton = resolve; }); }}>async action</Button>
+        <Profiler id="plain-action-host" onRender={() => { commits++; }}><Button onClick={sync} onKeyDown={() => { nativeKeys++; }}>plain action</Button></Profiler>
+        <Button frontend={{ action: { preset: 'default', run: () => { buttonStarts++; return new Promise<void>(resolve => { finishButton = resolve; }); } } }}>async action</Button>
         <Probe /><LayoutAttempt />
         {createPortal(<><Button onClick={() => { portalCalls++; }}>portal action</Button><LayoutAttempt /></>, win.document.getElementById('portal')!)}
         <SurfaceScope active={true}><Button onClick={() => { portalCalls++; }}>inherited action</Button></SurfaceScope>
@@ -79,6 +80,9 @@ for (const strict of [false, true]) test('idle action hosts avoid Surface render
         const initialCommits = commits;
         await click('plain action');
         assert.equal(plainCalls, 1);
+        const plainButton = [...win.document.querySelectorAll('button')].find(button => button.textContent === 'plain action')!;
+        plainButton.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true }));
+        assert.equal(nativeKeys, 1, 'visible keyboard callbacks retain native event semantics');
         await act(async () => setShown(false));
         assert.ok(hiddenAttempts.length >= 2, 'normal and portal child layout effects attempt the saved invocation');
         assert.ok(hiddenAttempts.every(result => result === undefined), 'all layout attempts observe the committed hidden owner');
@@ -86,6 +90,10 @@ for (const strict of [false, true]) test('idle action hosts avoid Surface render
         await click('plain action');
         await click('portal action');
         await click('inherited action');
+        const hiddenKey = new win.KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true });
+        plainButton.dispatchEvent(hiddenKey);
+        assert.equal(nativeKeys, 1, 'the committed hidden admission gates native keyboard callbacks too');
+        assert.equal(hiddenKey.defaultPrevented, true);
         assert.equal(plainCalls, 1);
         assert.equal(portalCalls, 0);
         await click('independent action');
@@ -103,7 +111,7 @@ for (const strict of [false, true]) test('idle action hosts avoid Surface render
         await act(async () => setShown(false));
         await act(async () => setShown(true));
         await click('async action');
-        assert.equal(buttonStarts, 1, 'ordinary async onClick keeps its pending guard through hide/reveal');
+        assert.equal(buttonStarts, 1, 'explicit managed action keeps its pending guard through hide/reveal');
         await act(async () => { finishButton(); await Promise.resolve(); });
         assert.equal(asyncButton.disabled, false);
         let pending!: ReturnType<typeof action.invoke>;

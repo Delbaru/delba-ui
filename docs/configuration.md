@@ -1,5 +1,7 @@
 # Визуальный конфиг Frontend
 
+Актуальный breaking-контракт и границы текущей поставки — [DX v2.1](migration-dx-2.1.md).
+
 Приложение передаёт один полный `FrontendConfig` из `@delba/frontend/config`.
 Toolkit загружает корневой config и выбранное окружение. Frontend получает
 свою секцию и явный `root`. Полный [starterFrontend](../tools/visual/starter.ts)
@@ -22,7 +24,7 @@ export default withFrontend({}, { settings: delbaFrontendConfig });
 | `fonts` | Именованные family/fallback/faces, `primary` обязателен. Для системного шрифта faces пуст. |
 | `colors` | primary/secondary со всеми normal/hover/pressed/foreground. surface/text/line/error/warning/success/info и дополнительные роли. |
 | `gradients` | Именованные CSS-градиенты. Допустим пустой словарь. |
-| `typography` | body/caption/micro/title и дополнительные роли. Каждая содержит fontFamily/fontSize/fontWeight/lineHeight/letterSpacing/textTransform. |
+| `typography` | body/caption/micro/title и дополнительные роли. Каждая содержит font_family/font_size/font_weight/line_height/letter_spacing/text_transform. |
 | `geometry` | Именованные dimensions, positions, radii, padding, lines и shadows. `spaces` — необязательный словарь семантических отступов. |
 | `motion` | Полный timing/defaults/carousel/easing/visibility/inView/scroll/distance. |
 | `variables` | Дополнительные CSS-переменные. Строка, RPX-число или строгая адаптивная тройка. |
@@ -53,18 +55,18 @@ import { PresetStyles } from '@delba/frontend/next-styles';
 подключаемыми stylesheet оставляет `canonical`; выбранный режим записывается
 в generated bridge. Изменение этой настройки требует перезапуска dev server.
 Новый динамический CSS вне inventory требует повторной проверки этого договора.
-Публичный pure `resolvePresetProps()` сохраняет прежний вызов и отдельный полный
+Публичный pure `frontend.preset.resolve()` использует тот же planner и отдельный полный
 CSS: приложение, реально импортирующее helper, продолжает доставлять его матрицу.
 Размеры пути компонентов и pure helper измеряются отдельно.
 
-Декларации для Node-конфига импортируют `ui` из `@delba/frontend/navigation`.
-Это чистый вход без React, CSS и I/O, с теми же `ui.navigation.define` и
-`ui.navigation.field`, что у React-входа. Декларация не создаёт store.
+Декларации для Node-конфига импортируют `frontend` из `@delba/frontend/navigation`.
+Это чистый вход без React, CSS и I/O, с теми же `frontend.navigation.define` и
+`frontend.navigation.field`, что у React-входа. Декларация не создаёт store.
 
 ```ts
-import { ui } from '@delba/frontend/navigation';
+import { frontend } from '@delba/frontend/navigation';
 
-export const broadcasts = ui.navigation.define<{
+export const broadcasts = frontend.navigation.define<{
     broadcastId: string | null;
     tab: 'live' | 'history';
     settingsOpen: boolean;
@@ -72,7 +74,7 @@ export const broadcasts = ui.navigation.define<{
     id: 'broadcasts',
     initial: { broadcastId: null, tab: 'live', settingsOpen: false },
     url: ['broadcastId', 'tab'],
-    fields: { tab: ui.navigation.field.enum(['live', 'history']) },
+    fields: { tab: frontend.navigation.field.enum(['live', 'history']) },
 });
 
 // В единственном FrontendConfig:
@@ -132,7 +134,7 @@ Padding допускает число, две или четыре стороны
 
 Плавная прокрутка Flex берёт общие значения из `motion.scroll`. Для отдельной
 области можно переопределить `lerp`, `duration`, `offset` и `easing` в
-`ui.scroll` с пресетом `smooth`. Если фиксированная длительность отсутствует,
+`frontend.scroll` с пресетом `smooth`. Если фиксированная длительность отсутствует,
 движок рассчитывает её по расстоянию и границам `minDuration`, `maxDuration`
 и `durationPerScreen`. Длительность указывается в секундах.
 
@@ -148,7 +150,7 @@ utilities. `watchFrontend` возвращает `close()`, host пересозд
 
 UI entrypoints импортируют основу стилей автоматически. `withFrontend`
 подготавливает проекции перед Next dev/build и включает их в native сборку.
-Слой `ui.base` берёт палитру body и типографику body и заголовков из
+Слой `frontend.base` берёт палитру body и типографику body и заголовков из
 авторского конфига. Reset и поведение нативных элементов подключаются
 тем же входом. Геометрия шапки и других частей страницы задаётся их владельцами.
 Приложение не добавляет ручной импорт generated CSS и не переписывает layout
@@ -180,7 +182,7 @@ UI entrypoints импортируют основу стилей автомати
 
 `@delba/frontend/module` объявляет `delbaFrontend` / `frontend`, `requires: []`
 и пустую public ENV projection. Module actions принимают явные root, settings,
-env и args. Входы — prepare/build/watch/check/test/format/dev/start.
+env и args. Входы — prepare/build/watch/check/test/dev/start.
 У Node API есть `runFrontendNext(context, 'dev' | 'build' | 'start')`.
 
 `@delba/frontend/next-env` применяет уже выбранное host окружение через singleton

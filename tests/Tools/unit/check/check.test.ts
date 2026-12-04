@@ -192,7 +192,7 @@ test('архитектурный fixer меняет только TSX по явн
         assert.equal(check(project, { rules: [jsxFormatRule] }).length, 1);
         assert.equal(fs.readFileSync(tsx, 'utf8'), before);
         assert.equal(check(project, { rules: [jsxFormatRule], fix: true }).length, 0);
-        assert.equal(fs.readFileSync(tsx, 'utf8'), '<Card role="group" id="card" />;\n');
+        assert.equal(fs.readFileSync(tsx, 'utf8'), '<Card\n    role="group"\n    id="card"\n/>;\n');
         assert.equal(fs.readFileSync(tsFile, 'utf8'), generic);
     } finally {
         fs.rmSync(project, { recursive: true, force: true });

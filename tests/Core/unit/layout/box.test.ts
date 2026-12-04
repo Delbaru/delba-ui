@@ -12,16 +12,16 @@ const c = createLayoutClasses(
     { local: { h: 'height' } }
 );
 
-test('alignSelf belongs to the item root and accepts responsive null skips', () => {
-    const { box, rest } = splitBoxLayout({ alignSelf: ['start', null, 'flex_end'], id: 'item' });
+test('align_self belongs to the item root and accepts responsive null skips', () => {
+    const { box, rest } = splitBoxLayout({ align_self: ['start', null, 'flex_end'], id: 'item' });
     assert.deepEqual(rest, { id: 'item' });
-    const utility = resolveUtility('alignSelf');
+    const utility = resolveUtility('align_self');
     assert.ok(utility);
     assert.deepEqual(boxLayout(c, box), exactRules(utility, ['start', null, 'flex_end']).map(rule => rule.className));
     assert.deepEqual(fieldRootLayoutClasses(c, box), boxLayout(c, box));
     assert.deepEqual(fieldLayoutClasses(c, box), []);
-    assert.equal(resolveUtility('alignSelf')?.declare('flex_end'), 'align-self: flex-end');
-    assert.equal(resolveUtility('alignSelf')?.declare('auto'), 'align-self: auto');
+    assert.equal(resolveUtility('align_self')?.declare('flex_end'), 'align-self: flex-end');
+    assert.equal(resolveUtility('align_self')?.declare('auto'), 'align-self: auto');
 });
 
 test('splitBoxLayout: пропсы коробки отделяются, остальное уходит на узел', () => {
@@ -63,7 +63,7 @@ test('boxLayout: responsive положение, фон и скрытие не п
 });
 
 test('boxLayout: любое значение — классом утилиты, инлайна нет', () => {
-    assert.deepEqual(boxLayout(c, { bg: 'var(--white-100)', grow: [1, 0, null], mt: -8, aspectRatio: '16 / 9' }), [
+    assert.deepEqual(boxLayout(c, { bg: 'var(--white-100)', grow: [1, 0, null], mt: -8, ratio: '16 / 9' }), [
         'mt_-8',
         'bg_--white-100',
         'ratio_16/9',
@@ -72,9 +72,8 @@ test('boxLayout: любое значение — классом утилиты, 
     ]);
 });
 
-test('boxLayout: borderTLR — запасное имя, tlr важнее', () => {
-    assert.deepEqual(boxLayout(c, { borderTLR: 12 }), ['tlr_12']);
-    assert.deepEqual(boxLayout(c, { tlr: 8, borderTLR: 12 }), ['tlr_8']);
+test('boxLayout: canonical corner radius is applied directly', () => {
+    assert.deepEqual(boxLayout(c, { tlr: 12 }), ['tlr_12']);
 });
 
 test('createLayoutClasses: число локального пропа — из модуля, строка — утилитой', () => {

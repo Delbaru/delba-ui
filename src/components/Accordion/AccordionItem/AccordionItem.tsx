@@ -2,22 +2,36 @@
 
 import { Button, Flex, Text } from '#components';
 import type { WithRef } from '#core';
-import { ui } from '#ui';
+import * as frontend from '#frontend';
 import { accordion } from '../Accordion.config';
-import type { AccordionItemProps } from './AccordionItem.types';
+import type { Props } from './AccordionItem.types';
 
-export function AccordionItem(props: WithRef<AccordionItemProps, HTMLElement>) {
-  const item = ui.disclosure.item.use(accordion, props);
+export function AccordionItem(props: WithRef<Props, HTMLElement>) {
+  const item = frontend.disclosure.item.use(accordion, props);
 
   return (
     <Flex {...item.root}>
-      <Text {...item.heading} variant={['inherit', 'inherit', 'inherit']} m={[0, 0, 0]}>
+      <Text
+          {...item.heading}
+          font={['inherit', 'inherit', 'inherit']}
+          m={[0, 0, 0]}
+      >
         <Button {...item.trigger}>
-          <Text as="span" variant={['inherit', 'inherit', 'inherit']} grow={[1, 1, 1]} minW={[0, 0, 0]}>
+          <Text
+              as="span"
+              font={['inherit', 'inherit', 'inherit']}
+              grow={[1, 1, 1]}
+              min_w={[0, 0, 0]}
+          >
             {props.trigger.content}
           </Text>
           {item.indicator != null && (
-            <Flex as="span" aria-hidden grow={[0, 0, 0]} shrink={[0, 0, 0]}>{item.indicator}</Flex>
+            <Flex
+                as="span"
+                aria-hidden
+                grow={[0, 0, 0]}
+                shrink={[0, 0, 0]}
+            >{item.indicator}</Flex>
           )}
         </Button>
       </Text>

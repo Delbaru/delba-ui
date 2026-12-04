@@ -16,13 +16,13 @@ export function selectTypeChecks(
   setCountries: Dispatch<SetStateAction<Country[]>>,
 ) {
   const single = <Select options={options} value={country} onChange={setCountry}
-    animate={{ hover: { effect: 'rise' }, idle: { effect: 'glow' } }}
-    panel={{ animate: { appearance: { when: 'open', effect: 'fade' } } }} />;
+    frontend={{ motion: { animate: { hover: { effect: 'rise' }, idle: { effect: 'glow' } } } }}
+    panel={{ frontend: { motion: { animate: { appearance: { when: 'open', effect: 'fade' } } } } }} />;
   const searchable = <Select options={options} value={country} onChange={setCountry}
     search={{ value: '', onChange: (query: string) => { void query; } }} loading closeOnSelect={false} />;
   const multiple = <Select options={options} multiple value={countries} onChange={setCountries}
     scrollbar={{ width: 3, gutter: 'stable' }}
-    panel={{ matchTriggerWidth: false, minW: 'var(--dropdown-anchor-width)' }} />;
+    panel={{ matchTriggerWidth: false, min_w: 'var(--dropdown-anchor-width)' }} />;
   const defaults = <Select options={options} multiple defaultValue={['ru']} />;
 
   // @ts-expect-error Одиночный выбор не принимает массив.

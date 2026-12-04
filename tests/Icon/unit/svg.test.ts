@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hasIconSource, parseAspectRatio, parseRemoteSvg, parseSvg, resolveIconSource } from '../../../src/components/Icon/svg';
+import { hasIconSource, parseAspectRatio, parseRemoteSvg, parseSvg } from '../../../src/components/Icon/svg';
+import { register, resolveIconSource } from '../../../src/components/Icon/useFetchedSvg';
 
 test('parseSvg: viewBox и заливка корня читаются, безопасный цвет остаётся', () => {
     const parsed = parseSvg('<svg viewBox="0 0 24 24" fill="#111"><path fill="#fff" d="M0 0"/></svg>');
@@ -42,12 +43,21 @@ test('fetched SVG retains masks, gradients and local fragment references', async
     assert.match(parsed.content, /mask="url\(#mask\)"/);
 });
 
-test('resolveIconSource: имя, относительный путь, абсолютный адрес, объект', () => {
-    assert.deepEqual(resolveIconSource('ui/check'), { kind: 'url', url: '/icons/ui/check.svg' });
-    assert.deepEqual(resolveIconSource('./ui/arrows/arrow_gold.svg'), { kind: 'url', url: '/icons/ui/arrows/arrow_gold.svg' });
+test('explicit URLs retain native URL semantics; names require the SSR registry', () => {
+    register({ '/icons/test/eye.svg': '<svg><path d="M1 1"/></svg>' });
+    assert.deepEqual(resolveIconSource('relative/check.svg'), { kind: 'url', url: 'relative/check.svg' });
+    assert.deepEqual(resolveIconSource('./arrows/arrow_gold.svg'), { kind: 'url', url: './arrows/arrow_gold.svg' });
     assert.deepEqual(resolveIconSource('/icons/ui/x.svg'), { kind: 'url', url: '/icons/ui/x.svg' });
-    assert.deepEqual(resolveIconSource({ name: 'ui/eye' }), { kind: 'url', url: '/icons/ui/eye.svg' });
+    assert.deepEqual(resolveIconSource({ name: 'test/eye' }), { kind: 'url', url: '/icons/test/eye.svg' });
+    assert.deepEqual(resolveIconSource({ name: 'not-registered' }), { kind: 'empty' });
     assert.equal(hasIconSource(resolveIconSource(undefined)), false);
+});
+
+test('named components use the same registry as generated SVG markup', () => {
+    const Glyph = () => null;
+    register({ 'test/check': Glyph });
+    assert.deepEqual(resolveIconSource({ name: 'test/check' }), { kind: 'component', component: Glyph });
+    assert.deepEqual(resolveIconSource({ name: 'test/check', src: '/explicit.svg' }), { kind: 'url', url: '/explicit.svg' });
 });
 
 test('resolveIconSource: explicit SVG component wins over a URL source', () => {

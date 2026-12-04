@@ -10,7 +10,7 @@ import {
   placeholderText,
   stripPrefix,
   validate,
-  type PhoneFormat,
+  type Format as PhoneFormat,
   normalizePhoneInput,
   maxLengthOf,
 } from '../../../../src/core/fields/phone';

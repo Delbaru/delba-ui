@@ -108,7 +108,7 @@ test('actual contain Img SSR uses native auto sizing but preserves explicit prel
     const { Img: ServerImg } = createRequire(import.meta.url)('../../../src/components/Img/Img.tsx') as typeof import('../../../src/components/Img/Img');
     const props = {
         src: '/product.webp', alt: 'Contained product',
-        objectFit: ['contain', 'contain', 'contain'] as ['contain', 'contain', 'contain'],
+        object_fit: ['contain', 'contain', 'contain'] as ['contain', 'contain', 'contain'],
         w: ['100%', '100%', '100%'] as ['100%', '100%', '100%'],
         h: ['100%', '100%', '100%'] as ['100%', '100%', '100%'],
     };
@@ -128,11 +128,11 @@ test('automatic image sizes follow the rendered wrapper dimensions', () => {
     const wider = renderToStaticMarkup(createElement(ServerImg, {
         src: '/product.webp', alt: 'Rendered wrapper',
         w: [80, 80, 80], h: [80, 80, 80],
-        rootW: [160, 160, 160], rootH: [160, 160, 160],
+        root_w: [160, 160, 160], root_h: [160, 160, 160],
     }));
     const heightDerived = renderToStaticMarkup(createElement(ServerImg, {
         src: '/product.webp', alt: 'Height-derived wrapper',
-        aspectRatio: ['1/1', '1/1', '1/1'], rootH: [160, 160, 160],
+        ratio: ['1/1', '1/1', '1/1'], root_h: [160, 160, 160],
     }));
     const renderedSizes = imageSizes({ desktop: 160, mobile: 160, tablet: 160 }, SCALE);
     assert.ok(wider.includes(`sizes="${renderedSizes}"`));
@@ -150,9 +150,9 @@ test('cover source sizes account for each known art-direction bitmap ratio', () 
             null,
         ],
         alt: 'Art-directed cover',
-        aspectRatio: ['1/1', '1/1', '1/1'],
+        ratio: ['1/1', '1/1', '1/1'],
         w: [160, 160, 160], h: [160, 160, 160],
-        objectFit: ['cover', 'cover', 'cover'],
+        object_fit: ['cover', 'cover', 'cover'],
     }));
     const wideSizes = imageSizes({ desktop: 320, mobile: 320, tablet: 320 }, SCALE);
     const tallSizes = imageSizes({ desktop: 160, mobile: 160, tablet: 160 }, SCALE);

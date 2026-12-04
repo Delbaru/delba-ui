@@ -8,4 +8,4 @@ export const BREAKPOINT = {
     tabletMax: responsive.desktop.minWidth - 1,
     desktopMin: responsive.desktop.minWidth,
 } as const;
-export const MEDIA_QUERY = responsiveMedia(responsive);
+export const query = responsiveMedia(responsive);

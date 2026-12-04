@@ -1,5 +1,5 @@
 /** Data and authority are scoped by the Resource owner before presentation. */
-export type AsyncSource<T> = {
+export type Source<T> = {
     status?: 'disabled' | 'loading' | 'ready' | 'denied' | 'missing' | 'expired' | 'error';
     ready?: boolean;
     data?: T;
@@ -19,7 +19,7 @@ export function isAsyncEmpty(data: unknown): boolean {
     return data === null || data === undefined;
 }
 
-export function asyncSourceState<T>(from: AsyncSource<T>) {
+export function asyncSourceState<T>(from: Source<T>) {
     if (from.status !== undefined) {
         const ready = from.status === 'ready';
         const disabled = from.status === 'disabled';
@@ -43,13 +43,13 @@ export function asyncSourceState<T>(from: AsyncSource<T>) {
         retry: from.retry };
 }
 
-export type AsyncResources = Readonly<Record<string, AsyncSource<unknown>>>;
-export type AsyncValues<S extends AsyncResources> = { [K in keyof S]: S[K] extends AsyncSource<infer T> ? T : never };
-export type AsyncSelection<T> = { resource: AsyncSource<T>; resources?: never }
-    | { resources: AsyncResources & { readonly [Key in keyof T]-?: AsyncSource<T[Key]> }; resource?: never };
+export type Resources = Readonly<Record<string, Source<unknown>>>;
+export type Values<S extends Resources> = { [K in keyof S]: S[K] extends Source<infer T> ? T : never };
+export type Selection<T> = { resource: Source<T>; resources?: never }
+    | { resources: Resources & { readonly [Key in keyof T]-?: Source<T[Key]> }; resource?: never };
 
 /** A required set is ready only as a whole. Empty child arrays do not empty the containing workspace. */
-export function asyncResourcesState<S extends AsyncResources>(resources: S) {
+export function asyncResourcesState<S extends Resources>(resources: S) {
     const entries = Object.entries(resources);
     if (entries.length > 32) throw new Error('Too many required async resources');
     const states = entries.map(([key, value]) => ({ key, state: asyncSourceState(value) }));
@@ -60,7 +60,7 @@ export function asyncResourcesState<S extends AsyncResources>(resources: S) {
     const error = disabled ? undefined : failed?.state.error ?? warning?.state.error;
     const status: ReturnType<typeof asyncSourceState>['status'] = disabled ? 'disabled' : failed?.state.status ?? (ready ? 'ready' : 'loading');
     return {
-        data: ready ? Object.fromEntries(states.map(({ key, state }) => [key, state.data])) as AsyncValues<S> : undefined,
+        data: ready ? Object.fromEntries(states.map(({ key, state }) => [key, state.data])) as Values<S> : undefined,
         status,
         ready, disabled, error, hasError: error !== undefined && error !== null,
         pending: !failed && !disabled && !ready, keepCurrent: ready,
@@ -77,7 +77,7 @@ export function asyncResourcesState<S extends AsyncResources>(resources: S) {
     };
 }
 
-export function asyncSelectionState<T>(selection: AsyncSelection<T>) {
+export function asyncSelectionState<T>(selection: Selection<T>) {
     if (selection.resources !== undefined) return asyncResourcesState(selection.resources);
     const source = selection.resource;
     if (!source) throw new Error('An async resource is required');

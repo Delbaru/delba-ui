@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createFeedAnchorRetention } from '../../../src/core/Scroll/Feed';
-import { createFeedEdgeRequests, type FeedEdge } from '../../../src/core/Scroll/Edges';
+import { createFeedEdgeRequests, type Edge } from '../../../src/core/Scroll/Edges';
 
 function feed() {
     let gesture = 0;
@@ -158,7 +158,7 @@ test('releasing deep-link recenter into retention preserves the currently visibl
     assert.equal(scope.offset('b'), offset);
 });
 
-function edge(load: FeedEdge['load'], state?: Partial<FeedEdge>): FeedEdge {
+function edge(load: Edge['load'], state?: Partial<Edge>): Edge {
     return { available: true, pending: false, load, retry: async () => undefined, ...state };
 }
 

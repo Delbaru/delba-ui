@@ -1,10 +1,10 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type RefObject } from 'react';
-import { clamp01, cx, resolveRadiusInput, useMergedRefs, type WithRef } from '#core';
+import { clamp01, classes as cx, useMergedRefs, type WithRef } from '#core';
 import { usePointerRatio } from './usePointerRatio';
 import { useVideoPlayer } from './useVideoPlayer';
-import type { VideoPlayerProps, VideoPlayerController, VideoPlayerControlKey } from './VideoPlayer.types';
+import type { Props, Controller as VideoPlayerController, ControlKey as VideoPlayerControlKey } from './VideoPlayer.types';
 import type { TimelinePreviewHandle } from './TimelinePreview/TimelinePreview';
 import { DEFAULT_CONTROLS, DEFAULT_RATES, VIDEO_PLAYER_LAYOUT, nextRate, resolveSrc } from './VideoPlayer.config';
 import { readMotionDefaultMs, readMotionDefaultNumber } from '../../core/base/motion-config';
@@ -15,12 +15,36 @@ type RootRef = RefObject<HTMLDivElement | null>;
 
 /** Native playback is owned by the controller; this model connects it to the skin. */
 export function useVideoPlayerView({
-    ref, controller, apiRef, src, poster, objectFit, preview, controls, autoPlay,
-    label, labelIcon, rates = DEFAULT_RATES, interactive = true,
-    className, style, animate, perspective3d, parallax,
-    w, minW, maxW, h, minH, maxH, aspectRatio, grow,
-    r, tlr, trr, brr, blr, borderTLR, borderTRR, borderBRR, borderBLR,
-}: WithRef<VideoPlayerProps, HTMLDivElement>) {
+        frontend,
+        ref,
+        controller,
+        apiRef,
+        src,
+        poster,
+        object_fit,
+        preview,
+        controls,
+        autoPlay,
+        label,
+        label_icon,
+        rates = DEFAULT_RATES,
+        interactive = true,
+        className,
+        style,
+        w,
+        min_w,
+        max_w,
+        h,
+        min_h,
+        max_h,
+        ratio,
+        grow,
+        r,
+        tlr,
+        trr,
+        brr,
+        blr
+    }: WithRef<Props, HTMLDivElement>) {
     const internal = useVideoPlayer(autoPlay ? { autoPlay } : undefined);
     const player = controller ?? internal;
     const state = useSyncExternalStore(player.subscribe, player.getSnapshot, player.getSnapshot);
@@ -51,21 +75,19 @@ export function useVideoPlayerView({
     }, [apiRef, player]);
 
     return {
-        state, label, labelIcon, interactive,
+        state, label, label_icon, interactive,
         root: {
             ref: rootRef,
             ...VIDEO_PLAYER_LAYOUT,
-            ...resolveRadiusInput({
-                r: r ?? VIDEO_PLAYER_LAYOUT.r, tlr, trr, brr, blr, borderTLR, borderTRR, borderBRR, borderBLR,
-            }),
-            w, minW, maxW, h, minH, maxH, aspectRatio, grow,
+            r: r ?? VIDEO_PLAYER_LAYOUT.r, tlr, trr, brr, blr,
+            w, min_w, max_w, h, min_h, max_h, ratio, grow,
             className: cx(styles.VideoPlayer, interactive && !interaction.visible && styles.hidden, className),
-            style, animate, perspective3d, parallax,
+            style, frontend,
             onPointerMove: interactive ? interaction.reveal : undefined,
             onPointerEnter: interactive ? interaction.reveal : undefined,
             onPointerLeave: interactive ? interaction.leave : undefined,
         },
-        media: { ref: setMedia, src, poster, objectFit, className: styles.media },
+        media: { ref: setMedia, src, poster, object_fit, className: styles.media },
         clickLayer: { onClick: interaction.click, onDoubleClick: interaction.doubleClick },
         controls: {
             ...interaction.controls,

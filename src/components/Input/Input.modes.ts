@@ -24,7 +24,7 @@ import {
   normalizeNumberOptions,
 } from './formats/number';
 import * as timeFormat from './formats/time';
-import type { PhoneFormat } from '../../core/fields/phone';
+import type { Format as PhoneFormat } from '../../core/fields/phone';
 
 export interface InputModeOptions {
   type?: React.HTMLInputTypeAttribute;
@@ -55,7 +55,7 @@ interface ModeDefinition {
   policy(options: InputModeOptions): FieldPolicy;
   locksAutofill: boolean;
   calendar?: boolean;
-  errorPlacement?: 'below';
+  error_placement?: 'below';
   nativeAttributes(
     value: string,
     active: boolean,
@@ -302,7 +302,7 @@ const nativeModeDefinitions = {
     nativeType: 'text',
     policy: createPhonePolicy,
     locksAutofill: true,
-    errorPlacement: 'below',
+    error_placement: 'below',
     nativeAttributes: (_value, _active, options, phoneFormat) => ({
       ...basicNativeAttributes('text', options),
       inputMode: 'tel',
@@ -394,7 +394,7 @@ export interface ResolvedInputMode {
   ): React.InputHTMLAttributes<HTMLInputElement>;
   decoration(value: string, active: boolean): InputModeDecoration;
   calendar: boolean;
-  errorPlacement?: 'below';
+  error_placement?: 'below';
   constraints: { min?: string; max?: string; minNumber?: number; maxNumber?: number };
 }
 
@@ -421,7 +421,7 @@ function resolve(input: InputModeOptions = {}): ResolvedInputMode {
       definition.nativeAttributes(value, active, options, phoneFormat),
     decoration: (value, active) => definition.decoration(value, active, phoneFormat),
     calendar: 'calendar' in definition ? definition.calendar : false,
-    errorPlacement: 'errorPlacement' in definition ? definition.errorPlacement : undefined,
+    error_placement: 'error_placement' in definition ? definition.error_placement : undefined,
     constraints: { min, max, minNumber, maxNumber },
   };
 }

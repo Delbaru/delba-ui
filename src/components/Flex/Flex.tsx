@@ -4,10 +4,10 @@ import type { WithRef } from '#core';
 import { ElementFrame, ElementScope } from '#core/Element';
 import { MotionLayers } from '#core/Motion';
 import { useFlex } from './Flex.model';
-import type { FlexProps } from './Flex.types';
-export type { FlexProps } from './Flex.types';
+import type { Props } from './Flex.types';
+export type { Props } from './Flex.types';
 
-export function Flex(props: WithRef<FlexProps, HTMLElement>) {
+export function Flex(props: WithRef<Props, HTMLElement>) {
     const flex = useFlex(props);
     const Host = flex.host;
 

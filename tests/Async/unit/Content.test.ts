@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { renderAsyncContent, useAsyncContent } from '../../../src/core/Async/Async';
 import { asyncSourceState } from '../../../src/core/Async/State';
-import type { AsyncPhase } from '../../../src/core/Async/Phase';
+import type { Phase as AsyncPhase } from '../../../src/core/Async/Phase';
 
 for (const error of [false, 0, '']) {
     for (const phase of ['waiting', 'visible', 'leaving'] satisfies AsyncPhase[]) {

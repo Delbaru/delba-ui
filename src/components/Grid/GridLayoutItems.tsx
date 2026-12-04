@@ -1,11 +1,11 @@
 'use client';
 
 import { Component, cloneElement, type ReactNode, type RefObject } from 'react';
-import { MEDIA_QUERY, MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';
+import { query as MEDIA_QUERY, MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';
 import { readMotionTimeMs } from '../../core/base/timing';
 import { motionDistanceCss } from '../../core/base/distance';
 import { motionDefaults, readMotionDefaultMs } from '../../core/base/motion-config';
-import type { GridLayoutAnimate } from './Grid.types';
+import type { LayoutAnimate } from './Grid.types';
 import {
   layoutEntries,
   retainLayoutExits,
@@ -17,7 +17,7 @@ import {
 type Props = {
   children: ReactNode;
   host: RefObject<HTMLDivElement | null>;
-  options: GridLayoutAnimate;
+  options: LayoutAnimate;
   layoutKey: string;
 };
 type State = { source: ReactNode; entries: LayoutEntry[] };

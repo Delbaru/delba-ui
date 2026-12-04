@@ -110,7 +110,7 @@ test('a typography transport shared with padding retains all original program an
 
 test('compiler partitions only after complete-tier compression, retaining original mixed bands in both leaves', () => {
     const compiler = createPresetCompiler();
-    compiler.collect({ tiers: ['base'], complete: true, props: { w: 32, fontSize: [13, 17, 19], fontWeight: 600 } });
+    compiler.collect({ tiers: ['base'], complete: true, props: { w: 32, font_size: [13, 17, 19], font_weight: 600 } });
     const output = compiler.render(starterFrontend.responsive);
     const entry = output.entries.find(entry => entry.whole && programSlots(entry.anchor, entry)
         .some(slot => slot.property === 'width') && programSlots(entry.anchor, entry).some(slot => slot.property === 'font-size'))!;

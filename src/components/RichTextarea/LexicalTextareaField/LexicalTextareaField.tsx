@@ -29,7 +29,7 @@ export function LexicalTextareaField({
     label,
     required,
     placeholder,
-    placeholderColor,
+    placeholder_color,
     variant,
     hasVariables,
     allowLink,
@@ -41,7 +41,7 @@ export function LexicalTextareaField({
             dir={['column', 'column', 'column']}
             position={['relative', 'relative', 'relative']}
             grow={[1, 1, 1]}
-            minH={layout.minH ?? [220, 220, 220]}
+            min_h={layout.min_h ?? [220, 220, 220]}
             className={styles.LexicalTextareaField}
             data-state={state}
             state={state}
@@ -57,7 +57,7 @@ export function LexicalTextareaField({
                     label={label}
                     required={required}
                     placeholder={placeholder}
-                    placeholderColor={placeholderColor}
+                    placeholder_color={placeholder_color}
                     variant={variant}
                 />
 
@@ -69,16 +69,19 @@ export function LexicalTextareaField({
                     gap={[16, 8, 16]}
                     mt={[16, 16, 16]}
                     pt={[16, 16, 16]}
-                    borderT={[toolbarBorder, toolbarBorder, toolbarBorder]}
+                    border_top={[toolbarBorder, toolbarBorder, toolbarBorder]}
                 >
-                    <LexicalTextareaToolbar hasVariables={hasVariables} allowLink={allowLink} />
+                    <LexicalTextareaToolbar
+                        hasVariables={hasVariables}
+                        allowLink={allowLink}
+                    />
 
                     {counter.visible && (
                         <Text
-                            variant={['caption', 'caption', 'caption']}
+                            font={['caption', 'caption', 'caption']}
                             color="var(--text-muted)"
-                            whiteSpace={['nowrap', 'nowrap', 'nowrap']}
-                            lineHeight={[1, 1, 1]}
+                            white_space={['nowrap', 'nowrap', 'nowrap']}
+                            line_height={[1, 1, 1]}
                         >
                             {counter.maxLength != null
                                 ? `${counter.characters} / ${counter.maxLength}`

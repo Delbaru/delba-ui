@@ -1,14 +1,14 @@
 'use client';
 
 import { createContext, useContext, type ReactNode } from 'react';
-import type { FormScope } from './Form.types';
+import type { Scope } from './Form.types';
 
-const Context = createContext<FormScope | null>(null);
+const Context = createContext<Scope | null>(null);
 
 /** Native constraints keep their browser focus; custom errors use the first
  * actual named control in this scope, never a nested form's matching name.
  */
-export function focusFormError(root: HTMLElement, form: FormScope) {
+export function focusFormError(root: HTMLElement, form: Scope) {
   const focusable = 'input, textarea, select, button, [tabindex]:not([tabindex="-1"])';
   for (const field of root.querySelectorAll<HTMLElement>('[name], [data-ui-form-field]')) {
     const name = field.getAttribute('data-ui-form-field') ?? field.getAttribute('name');
@@ -25,7 +25,7 @@ export function focusFormError(root: HTMLElement, form: FormScope) {
 }
 
 /** React context only: does not add a DOM wrapper. */
-export function FormContext({ form, children }: { form: FormScope; children: ReactNode }) {
+export function FormContext({ form, children }: { form: Scope; children: ReactNode }) {
   return <Context.Provider value={form}>{children}</Context.Provider>;
 }
 

@@ -1,17 +1,13 @@
 'use client';
 import { useLayoutEffect, useState, type RefObject } from 'react';
-import {
-    MOTION_DEFAULTS,
-    type MotionDefaultGroup,
-    type MotionDefaults,
-} from '../core/base/motion-defaults';
+import { MOTION_DEFAULTS, type MotionDefaultGroup, type Defaults } from '../core/base/motion-defaults';
 import { motionDefaults, readMotionDefaultMs } from '../core/base/motion-config';
 import { motionTimeFallbackMs, readMotionTimeMs, type MotionTime } from '../core/base/timing';
 
 /** Semantic CSS timing and its JS completion clock share one resolved value. */
 export function useMotionTime<G extends MotionDefaultGroup>(
     group: G,
-    key: keyof MotionDefaults[G] & string,
+    key: keyof Defaults[G] & string,
     scope: RefObject<Element | null>,
     override?: MotionTime,
 ): number {

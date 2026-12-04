@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import {
     boxLayout,
     createLayoutClasses,
-    cx,
+    classes as cx,
     stateProps,
     splitBoxLayout,
     splitRootDomProps,
@@ -15,15 +15,16 @@ import { useInteractiveElement } from '#core/Element';
 import { useFancybox } from '../../hooks/useFancybox';
 import { IMG_DEFAULTS } from './Img.config';
 import { prepareImage } from './Img.resource';
-import type { ImgProps } from './Img.types';
+import type { Props } from './Img.types';
 import styles from './Img.module.scss';
 
 const classes = createLayoutClasses();
 
-export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
+export function useImg(input: WithRef<Props, HTMLSpanElement>) {
     const props = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const {
+        frontend,
         ref,
         id,
         state,
@@ -32,14 +33,13 @@ export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
         'data-point-events': pointEvents,
         src,
         alt,
-        animate,
-        objectFit,
-        objectPosition,
-        rootW,
-        rootH,
+        object_fit,
+        object_position,
+        root_w,
+        root_h,
         sizes,
-        sizesWidth,
-        sizesHeight,
+        sizes_width,
+        sizes_height,
         blur,
         quality,
         priority,
@@ -47,19 +47,18 @@ export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
         fetchPriority,
         onLoad,
         onError,
-        linkState,
-        perspective3d,
-        parallax,
+        link_state,
         fancybox,
         href,
         target,
         rel,
         download,
-        newTab,
+        new_tab,
         nofollow,
         noreferrer,
         ...native
     } = rest;
+    const { animate, perspective_3d, parallax } = frontend?.motion ?? {};
     const { rootProps, elementProps } = splitRootDomProps(native);
     const resource = prepareImage(props, box, elementProps);
     const element = useInteractiveElement({
@@ -74,22 +73,22 @@ export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
             target,
             rel,
             download,
-            newTab,
+            newTab: new_tab,
             nofollow,
             noreferrer,
         },
         className: cx(
             styles.Img,
             ...boxLayout(classes, {
-                w: rootW,
-                h: rootH,
+                w: root_w,
+                h: root_h,
                 hide: box.hide,
             }),
             className,
         ),
-        linkState,
+        linkState: link_state,
         motion: {
-            perspective3d,
+            perspective_3d,
             parallax,
             animate: {
                 appearance: animate?.appearance && { ...animate.appearance, stagger: 0 },
@@ -110,8 +109,8 @@ export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
     currentIdentity.current = resource.identity;
     const [loadedIdentity, setLoadedIdentity] = useState<string | null>(null);
     const imageClassName = cx(
-        ...classes.value('objectFit', objectFit ?? IMG_DEFAULTS.objectFit),
-        ...classes.value('objectPosition', objectPosition ?? IMG_DEFAULTS.objectPosition),
+        ...classes.value('object_fit', object_fit ?? IMG_DEFAULTS.object_fit),
+        ...classes.value('object_position', object_position ?? IMG_DEFAULTS.object_position),
     );
 
     return {
@@ -126,13 +125,13 @@ export function useImg(input: WithRef<ImgProps, HTMLSpanElement>) {
         content: (settled: () => void) => ({
             resource,
             className: imageClassName,
-            onLoad(event: Parameters<NonNullable<ImgProps['onLoad']>>[0]) {
+            onLoad(event: Parameters<NonNullable<Props['onLoad']>>[0]) {
                 if (currentIdentity.current === resource.identity)
                     setLoadedIdentity(resource.identity);
                 settled();
                 onLoad?.(event);
             },
-            onError(event: Parameters<NonNullable<ImgProps['onError']>>[0]) {
+            onError(event: Parameters<NonNullable<Props['onError']>>[0]) {
                 settled();
                 onError?.(event);
             },

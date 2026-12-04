@@ -6,17 +6,17 @@
  * - `up` — сдвиг снизу + fade;
  * - `left` / `right` — приход слева / справа + fade;
  * - `scale` — лёгкий зум из 0.96 + fade;
- * - `expandX` — горизонтальное раскрытие слева направо;
+ * - `expand_x` — горизонтальное раскрытие слева направо;
  * - `blur` — размытие + fade.
  *
  * `fade: false` снимает прозрачность, `start: 'load'` запускает ход чистым CSS с первой отрисовки.
  */
 import { isMotionTimingName, motionTimingVariable, type MotionTime, type MotionTimingName } from '../base/timing';
 import { motionDistanceCss, normalizeMotionDistance, type MotionDistance } from '../base/distance';
-import { normalizeObserverMargin, type ObserverMargin } from '../base/observer-margin';
+import { normalizeObserverMargin, type Margin } from '../base/observer-margin';
 import { motionInView } from '../base/motion-config';
 
-export type RevealKey = 'fade' | 'up' | 'down' | 'left' | 'right' | 'scale' | 'expandX' | 'blur';
+export type RevealKey = 'fade' | 'up' | 'down' | 'left' | 'right' | 'scale' | 'expand_x' | 'blur';
 
 export interface RevealOptions {
   /** Интервал стартов прямых детей: имя motion.timing либо секунды. Нет или `0` — появляется корень целиком. */
@@ -32,7 +32,7 @@ export interface RevealOptions {
   /** Доля площади в экране, с которой стартует ход. По умолчанию motion.inView.threshold (база 0). */
   threshold?: number;
   /** Четыре поля области IntersectionObserver; legacy string допустим. По умолчанию motion.inView.rootMargin. */
-  rootMargin?: ObserverMargin;
+  root_margin?: Margin;
   /**
    * Проявление прозрачностью. `false` — элемент виден с первого кадра и только доезжает сдвигом, зумом
    * или размытием: для первого экрана, где прозрачный узел не засчитывается в LCP. По умолчанию `true`.
@@ -49,19 +49,19 @@ export interface RevealOptions {
 export type RevealConfig<O extends RevealOptions = RevealOptions> = { effect: RevealKey } & O;
 
 /** Shared appearance animation: scroll or first paint. */
-export type AppearanceAnimate = { when: 'inView' | 'load' } & Omit<RevealConfig, 'start'>;
+export type AppearanceAnimate = { when: 'in_view' | 'load' } & Omit<RevealConfig, 'start'>;
 
 /** An owner's open state drives both enter and exit; opt in only on components with that state. */
-export type OpenAnimate = { when: 'open' } & Omit<RevealConfig, 'start' | 'stagger' | 'once' | 'threshold' | 'rootMargin'>;
+export type OpenAnimate = { when: 'open' } & Omit<RevealConfig, 'start' | 'stagger' | 'once' | 'threshold' | 'root_margin'>;
 
 /** Narrow type for the observer-started appearance variant. */
-export type InViewAnimate = { when: 'inView' } & Omit<RevealConfig, 'start'>;
+export type InViewAnimate = { when: 'in_view' } & Omit<RevealConfig, 'start'>;
 
 /** Select appearance independently from a component's content-change or hover intent. */
 export function isAppearanceAnimate(value: unknown): value is AppearanceAnimate {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const candidate = value as { when?: unknown; effect?: unknown };
-  return (candidate.when === 'inView' || candidate.when === 'load') && isRevealKey(candidate.effect as string | null | undefined);
+  return (candidate.when === 'in_view' || candidate.when === 'load') && isRevealKey(candidate.effect as string | null | undefined);
 }
 
 export function isOpenAnimate(value: unknown): value is OpenAnimate {
@@ -72,7 +72,7 @@ export function isOpenAnimate(value: unknown): value is OpenAnimate {
 
 /** Narrow guard for consumers that specifically require an observer-started reveal. */
 export function isInViewAnimate(value: unknown): value is InViewAnimate {
-  return isAppearanceAnimate(value) && value.when === 'inView';
+  return isAppearanceAnimate(value) && value.when === 'in_view';
 }
 
 /** Convert the public appearance intent to the observer/CSS engine's configuration. */
@@ -101,7 +101,7 @@ export interface ResolvedReveal {
   start: 'view' | 'load';
 }
 
-const KEYS: readonly RevealKey[] = ['fade', 'up', 'down', 'left', 'right', 'scale', 'expandX', 'blur'];
+const KEYS: readonly RevealKey[] = ['fade', 'up', 'down', 'left', 'right', 'scale', 'expand_x', 'blur'];
 
 /** Пометка кита, а не проекта: `data-reveal` — имя заманчивое, на нём держат и свои каскады. */
 export const isRevealKey = (value: string | null | undefined): value is RevealKey =>
@@ -138,7 +138,7 @@ export function resolveReveal(input: RevealConfig | undefined | null): ResolvedR
     distance: normalizeMotionDistance(options.distance),
     once: options.once ?? true,
     threshold: Math.min(1, Math.max(0, options.threshold ?? motionInView.threshold)),
-    rootMargin: normalizeObserverMargin(options.rootMargin ?? motionInView.rootMargin) ?? '0px',
+    rootMargin: normalizeObserverMargin(options.root_margin ?? motionInView.rootMargin) ?? '0px',
     fade: options.fade ?? true,
     start: options.start === 'load' ? 'load' : 'view',
   };

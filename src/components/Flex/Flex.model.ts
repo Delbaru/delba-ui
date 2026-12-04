@@ -7,7 +7,7 @@ import {
     visibilityClasses,
     containerClass,
     createLayoutClasses,
-    cx,
+    classes as cx,
     resolveResponsive,
     splitBoxLayout,
     stateProps,
@@ -21,79 +21,66 @@ import { scrollFadeClass } from '../../core/Scroll/ScrollFade';
 import { resolvePopupOptions } from '../../core/Popup/Popup';
 import { resolveContentAnimate } from '../../hooks/contentMotion';
 import { useContentMotion } from '../../hooks/useContentMotion';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
-import type { FlexProps } from './Flex.types';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
+import type { Props } from './Flex.types';
 import styles from './Flex.module.scss';
 
 const c = createLayoutClasses();
 
-export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
+export function useFlex(input: WithRef<Props, HTMLElement>) {
     const {
         ref,
         as = 'div',
         children,
-        ui,
+        frontend,
         className,
         style,
         display,
         gap: _gap,
-        rowGap: _rowGap,
-        columnGap: _columnGap,
+        row_gap: _rowGap,
+        column_gap: _columnGap,
         dir: _dir,
         justify: _justify,
         align: _align,
         wrap: _wrap,
         container,
         state,
-        trackInteraction,
+        track_interaction,
         onInteractionChange,
-        motionScope,
-        scrollFade,
-        perspective3d,
-        parallax,
-        animate,
-        linkState,
-        collapse,
-        collapseGap,
-        onCollapseEnd,
-        collapseFade,
-        collapseOverflowVisible,
-        collapseAxis,
-        collapseAppear,
-        collapseKeepMounted,
-        onCollapseFound,
-        collapseRef,
-        onTransition,
+        motion_scope,
+        scroll_fade,
+        link_state,
+        new_tab,
         ...props
     } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
-    const scroll = useScrollSurface(ui?.scroll);
+    const motion = frontend?.motion;
+    const animate = motion?.animate;
+    const scroll = useScrollSurface(frontend?.scroll);
     // Computed scroll defaults keep their ordinary utility priority. Authored
     // properties, including null bands, replace the entire corresponding default.
     const scrollLayout = scroll?.layout && Object.fromEntries(
         Object.entries(scroll.layout).filter(([key]) => !Object.hasOwn(box, key)),
     );
-    const collapseInput = ui?.collapse?.settings ?? collapse;
-    const collapseOptions: CollapseOptions | undefined =
-        typeof collapseInput === 'boolean' ? { open: collapseInput } : collapseInput;
-    const popup = resolvePopupOptions(collapseOptions?.open === false ? undefined : ui?.popup);
-    const asyncContent = useAsyncContent(ui?.async, children);
+    const collapseOptions = resolveCollapseOptions(frontend?.collapse);
+    const popup = resolvePopupOptions(collapseOptions?.open === false ? undefined : frontend?.popup);
+    const asyncContent = useAsyncContent(frontend?.async, children);
     const contentMotion = useContentMotion({
         ...resolveContentAnimate(animate?.change),
         children: asyncContent.children,
         onAnimationEnd: rest.onAnimationEnd,
     });
     const interactionRef = useRef<HTMLElement>(null);
-    const form = formSurfaceEvents(ui?.form, as === 'form' && !rest.href, rest.onSubmit);
-    const selectable = ui?.selectable;
-    const fade = scroll?.fade ?? scrollFade;
+    const form = formSurfaceEvents(frontend?.form, as === 'form' && !rest.href, rest.onSubmit);
+    const selectable = frontend?.selectable;
+    const fade = scroll?.fade ?? scroll_fade;
     const element = useInteractiveElement({
         as,
         ref,
         refs: [contentMotion.ref, interactionRef, scroll?.ref],
-        motion: { perspective3d, parallax, animate, open: ui?.motion?.open },
+        motion,
         popup,
-        linkState,
+        linkState: link_state,
         style: scroll?.style,
         tailStyle: contentMotion.style,
         className: cx(
@@ -108,6 +95,7 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
         ),
         root: {
             ...rest,
+            newTab: new_tab,
             style,
             onSubmit: form.onSubmit,
             onAnimationEnd: contentMotion.onAnimationEnd,
@@ -140,55 +128,43 @@ export function useFlex(input: WithRef<FlexProps, HTMLElement>) {
     });
     const collapseLayout =
         !display ||
-        resolveResponsive(display).some((value) => value === null || value === 'flex' || value === 'inline-flex');
+        resolveResponsive(display).some((value) => value === null || value === 'flex' || value === 'inline_flex');
     return {
         host: element.host,
         html: rest.dangerouslySetInnerHTML != null,
         effects: element.effects,
         children: contentMotion.children,
-        scope: { ...ui, smooth: scroll?.scope },
+        scope: { ...frontend, smooth: scroll?.scope },
         root: (active: boolean) => ({
             ...element.root,
-            ...stateProps(state, trackInteraction && active && 'interacting'),
+            ...stateProps(state, track_interaction && active && 'interacting'),
             'data-ui-collapse-layout': collapseLayout ? '' : undefined,
-            'data-motion-scope': motionScope ? '' : undefined,
+            'data-motion-scope': motion_scope ? '' : undefined,
             'data-scroll-axis':
                 scroll?.axis ?? (rest as { 'data-scroll-axis'?: string })['data-scroll-axis'],
             'data-scroll-preset':
                 scroll?.preset ?? (rest as { 'data-scroll-preset'?: string })['data-scroll-preset'],
-            'data-ui-collection': ui?.collection?.domId,
+            'data-ui-collection': frontend?.collection?.domId,
             'data-ui-collection-item': selectable?.collectionId,
             'data-ui-collection-key': selectable?.key,
             'data-ui-selectable': selectable ? '' : undefined,
-            'data-ui-form-scope': ui?.form ? '' : undefined,
+            'data-ui-form-scope': frontend?.form ? '' : undefined,
         }),
         frame: {
             popup: element.popup,
             interaction:
-                trackInteraction || onInteractionChange
+                track_interaction || onInteractionChange
                     ? {
                           target: interactionRef,
                           onChange: onInteractionChange,
                       }
                     : undefined,
-            collapse: collapseOptions
-                ? {
-                      ...collapseOptions,
-                      ref: undefined,
-                      clip: box.minH != null,
-                      axis: collapseOptions.axis ?? collapseAxis,
-                      gap: collapseOptions.gap ?? collapseGap,
-                      fade: collapseOptions.fade ?? collapseFade,
-                      overflowVisibleWhenOpen:
-                          collapseOptions.overflowVisibleWhenOpen ?? collapseOverflowVisible,
-                      appear: collapseOptions.appear ?? collapseAppear,
-                      keepMounted: collapseOptions.keepMounted ?? collapseKeepMounted,
-                      onFound: collapseOptions.onFound ?? onCollapseFound,
-                      onEnd: collapseOptions.onEnd ?? onCollapseEnd,
-                      onTransition: collapseOptions.onTransition ?? onTransition,
-                      handleRef: collapseOptions.ref ?? collapseRef,
-                  }
-                : undefined,
+            collapse: collapseOptions && {
+                ...collapseOptions,
+                ref: undefined,
+                clip: box.min_h != null,
+                handleRef: collapseOptions.ref,
+            },
         },
     };
 }

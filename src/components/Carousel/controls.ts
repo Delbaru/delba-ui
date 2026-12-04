@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type RefCallback } from 'react';
 
-import type { CarouselApi, CarouselNavigationState } from './Carousel.types';
+import type { Api as CarouselApi, NavigationState as CarouselNavigationState } from './Carousel.types';
 
 const CAROUSEL_CONTROLS_EVENT = 'carousel-controls-change';
 
@@ -22,8 +22,8 @@ export type CarouselControlsSnapshot = {
   pageCount: number;
   showNavigation: boolean;
   showDots: boolean;
-  paginationClassName?: string;
-  navigationClassName?: string;
+  pagination_class_name?: string;
+  navigation_class_name?: string;
 };
 
 export const DEFAULT_CAROUSEL_CONTROLS_SNAPSHOT: CarouselControlsSnapshot = {

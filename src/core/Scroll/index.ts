@@ -1,13 +1,11 @@
 export { useFeedScroll } from './Feed';
-export type { FeedScrollOptions, FeedTarget } from './Feed';
-export type { FeedBoundary, FeedEdge, FeedEdges } from './Edges';
+export type { Options as FeedOptions, Target as FeedTarget } from './Feed';
+export type { Boundary, Edge, Edges } from './Edges';
 export { useScrollSurface } from './Surface';
-export type { ScrollOptions } from './Surface';
+export type { Options } from './Surface';
 export { SmoothScope, useScopedSmoothScroll, SMOOTH_SCROLL_IGNORE } from './Smooth';
-export type {
-  SmoothOptions, SmoothScrollApi, SmoothScrollEasing, SmoothScrollOffset, SmoothScrollTarget, SmoothScrollToOptions,
-} from './Smooth';
+export type { Options as SmoothOptions, Controller as SmoothApi, Easing as SmoothEasing, Offset as SmoothOffset, Target as SmoothTarget, ToOptions as SmoothToOptions } from './Smooth';
 export { centeredScrollTop, historyScrollTop } from './History';
 export { holdVisibleScrollPosition } from './Position';
 export { useFeedBinding } from './FeedBinding';
-export type { FeedResource, FeedBindingOptions } from './FeedBinding';
+export type { Resource as FeedResource, Options as FeedBindingOptions } from './FeedBinding';

@@ -1,6 +1,6 @@
 import type { InputHTMLAttributes, RefCallback } from 'react';
 
-export interface DurationOptions {
+export interface Options {
     /** Controlled total in minutes. */
     value: number;
     onChange(minutes: number): void;
@@ -10,16 +10,16 @@ export interface DurationOptions {
     scope?: unknown;
 }
 
-export type DurationUnit = 'hours' | 'minutes';
+export type Unit = 'hours' | 'minutes';
 
-export interface DurationInputProps extends InputHTMLAttributes<HTMLInputElement> {
+export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
     value: string;
     'data-duration-unit': '60' | '1';
 }
 
-export interface DurationController {
-    hoursProps: DurationInputProps;
-    minutesProps: DurationInputProps;
+export interface Controller {
+    hoursProps: InputProps;
+    minutesProps: InputProps;
     /** Attach to the editor's containing element for nonpassive wheel handling. */
     rootRef: RefCallback<HTMLElement>;
     commit(): void;

@@ -1,10 +1,13 @@
 import type { ComponentProps } from 'react';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
 import type { Flex } from '../Flex';
 
-export interface DurationPickerProps extends Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
+export interface Props {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: MotionChannels };
+    };
   /** Motion channels on the surface around both wheels. */
-  animate?: MotionChannels;
+
   /** Controlled duration in whole minutes. */
   value: number;
   /** Called after a wheel, pointer, click or keyboard change. */

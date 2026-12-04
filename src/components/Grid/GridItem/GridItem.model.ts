@@ -1,37 +1,41 @@
 'use client';
 
 import { usePresetProps } from '../../../core/Preset/usePresetProps';
-import { visibilityClasses, createLayoutClasses, cx, splitBoxLayout, type WithRef } from '#core';
+import { visibilityClasses, createLayoutClasses, classes as cx, splitBoxLayout, type WithRef } from '#core';
 import { useElement } from '#core/Element';
-import type { GridItemProps } from './GridItem.types';
+import type { Props } from './GridItem.types';
 import styles from './GridItem.module.scss';
 
 const c = createLayoutClasses();
 
-export function useGridItem(input: WithRef<GridItemProps, HTMLDivElement>) {
+export function useGridItem(input: WithRef<Props, HTMLDivElement>) {
     const {
         ref,
         children,
+        frontend,
         className = '',
         style,
         area,
-        colSpan: _colSpan,
-        rowSpan: _rowSpan,
-        colStart: _colStart,
-        colEnd: _colEnd,
-        rowStart: _rowStart,
-        rowEnd: _rowEnd,
-        perspective3d,
-        parallax,
-        animate,
-        justifyContent,
-        alignItems,
+        dir: _dir,
+        gap: _gap,
+        row_gap: _rowGap,
+        column_gap: _columnGap,
+        wrap: _wrap,
+        display: _display,
+        col_span: _colSpan,
+        row_span: _rowSpan,
+        col_start: _colStart,
+        col_end: _colEnd,
+        row_start: _rowStart,
+        row_end: _rowEnd,
+        justify,
+        align,
         ...props
     } = usePresetProps(input);
     const { box, rest } = splitBoxLayout(props);
     const element = useElement({
         ref,
-        motion: { perspective3d, parallax, animate },
+        motion: frontend?.motion,
         style: { gridArea: area, ...style },
         events: [{ handlers: rest }],
     });
@@ -40,7 +44,8 @@ export function useGridItem(input: WithRef<GridItemProps, HTMLDivElement>) {
         root: {
             ref: element.ref,
             className: cx(
-                (justifyContent !== undefined || alignItems !== undefined) && styles.GridItem,
+                (justify !== undefined || align !== undefined || _dir !== undefined || _gap !== undefined ||
+                    _rowGap !== undefined || _columnGap !== undefined || _wrap !== undefined) && styles.GridItem,
                 element.className,
                 ...visibilityClasses(c, box.hide),
                 className,

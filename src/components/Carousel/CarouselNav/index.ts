@@ -1,2 +1,3 @@
 export { CarouselNav } from './CarouselNav';
-export type { CarouselNavProps } from './CarouselNav.types';
+
+export type { Props } from './CarouselNav.types';

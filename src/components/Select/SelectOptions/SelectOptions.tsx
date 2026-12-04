@@ -2,7 +2,7 @@
 import { assetUrl, stateProps } from '#core';
 import { Flex } from '../../Flex';
 import { Text } from '../../Text';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import type { SelectController } from '../useSelect';
 import { selectContent } from '../Select.content';
 import checkIcon from '#icons/controls/check.svg';
@@ -19,23 +19,33 @@ export function SelectOptions<T extends string>({
 }) {
   return (
     <Flex
-      ref={select.popup.ref}
-      dir={['column', 'column', 'column']}
-      id={select.popup.id}
-      role="listbox"
-      ui={{ scroll: { preset: 'default', axis: 'y', fade: false, scrollbar: { gutter: 'auto', ...scrollbar } } }}
-      className={styles.SelectOptions}
-      data-scrolls={select.popup.scrolls || undefined}
-      aria-hidden={!select.popup.open}
-      aria-multiselectable={multiple || undefined}
-      aria-activedescendant={
+        ref={select.popup.ref}
+        dir={['column', 'column', 'column']}
+        id={select.popup.id}
+        role="listbox"
+        frontend={{
+            scroll: {
+                preset: 'default',
+                axis: 'y',
+                fade: false,
+                scrollbar: {
+                    gutter: 'auto',
+                    ...scrollbar,
+                },
+            },
+        }}
+        className={styles.SelectOptions}
+        data-scrolls={select.popup.scrolls || undefined}
+        aria-hidden={!select.popup.open}
+        aria-multiselectable={multiple || undefined}
+        aria-activedescendant={
         select.popup.open && select.focus.index >= 0 && select.popup.options[select.focus.index]
           ? `${select.id}-option-${select.focus.index}`
           : undefined
       }
-      data-smooth-scroll-ignore
-      onWheelCapture={select.popup.events.onWheelCapture}
-      onTouchMoveCapture={select.popup.events.onTouchMoveCapture}
+        data-smooth-scroll-ignore
+        onWheelCapture={select.popup.events.onWheelCapture}
+        onTouchMoveCapture={select.popup.events.onTouchMoveCapture}
     >
       {select.popup.items.map((item) => {
         if (item.type === 'group') {
@@ -43,7 +53,7 @@ export function SelectOptions<T extends string>({
             <Text
                 key={item.key}
                 as="div"
-                variant={['caption', 'caption', 'caption']}
+                font={['caption', 'caption', 'caption']}
                 className={styles.GroupLabel}
                 color="var(--text-muted)"
             >
@@ -98,7 +108,10 @@ export function SelectOptions<T extends string>({
               </Flex>
             )}
 
-            <Flex display={['flex', 'flex', 'flex']} className={styles.OptionContent}>
+            <Flex
+                display={['flex', 'flex', 'flex']}
+                className={styles.OptionContent}
+            >
               {selectContent.render(optionContent, styles.OptionLabel)}
             </Flex>
           </Flex>

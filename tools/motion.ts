@@ -25,7 +25,7 @@ import {
     easingPresetName,
     resolveEasingPreset,
     type SerializedEasing,
-    type MotionEasingRole,
+    type Role as MotionEasingRole,
 } from '../src/core/base/easing';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

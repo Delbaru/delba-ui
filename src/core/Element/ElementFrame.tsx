@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 import { CollapseWrap, type CollapseWrapProps } from '../../components/Collapse/CollapseWrap';
 import { InteractionScope, type InteractionScopeProps } from '../InteractionScope';
 
-export interface ElementFrameProps {
+export interface Props {
     collapse?: Omit<CollapseWrapProps, 'children'>;
     popup?: ReactNode;
     interaction?: Omit<InteractionScopeProps, 'children'>;
     children: ReactNode | ((active: boolean) => ReactNode);
 }
 
-export function ElementFrame({ collapse, popup, interaction, children }: ElementFrameProps) {
+export function ElementFrame({ collapse, popup, interaction, children }: Props) {
     const host = interaction
         ? <InteractionScope {...interaction}>{children}</InteractionScope>
         : typeof children === 'function' ? children(false) : children;

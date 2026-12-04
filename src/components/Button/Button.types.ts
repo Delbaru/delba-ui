@@ -1,86 +1,39 @@
-import type { TextRole, TextVariantName } from '../../core/base/typography';
-import type { Preset, PresetMap, PresetStates } from '../../core/Preset';
+import type { box as BoxContract } from '../../core/layout/box';
 import type React from 'react';
-import type { CSSProperties } from 'react';
-import type { BoxLayoutProps, ComponentStateValue, ResponsiveValue, StateLinkInput } from '#core';
+
+import type { flow } from '../../core/layout/flow';
+import type { TextRole, TextVariantName } from '../../core/base/typography';
+import type { Style, States } from '../../core/Preset';
+import type { ComponentStateValue, StateLinkInput } from '#core';
 import type { LinkPrefetchProps } from '../../hooks/useLinkPrefetch';
-import type { SurfaceAnimate, SurfaceMotionOptions } from '#core/Motion';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
-import type { PopupOptions } from '../../core/Popup/Popup';
-import type { ActionOptions } from '#core/Form';
-import type { ActionInvocationResult } from '../../hooks/useActionInvocation';
+import type { Animate as MotionAnimate, Options as MotionOptions } from '#core/Motion';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+import type { Options as PopupOptions } from '../../core/Popup/Popup';
+import type { Binding as ActionBinding } from '../../hooks/useActionInvocation';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'secondaryFill' | 'tertiary';
-export type ButtonSize = 'small' | 'medium' | 'large';
+export type Animate = Omit<MotionAnimate, 'change'>;
 
-type AlignItemsKey =
-    | 'stretch'
-    | 'center'
-    | 'flex_start'
-    | 'flex_end'
-    | 'start'
-    | 'end'
-    | 'baseline';
-type JustifyContentKey =
-    | 'start'
-    | 'end'
-    | 'center'
-    | 'space_between'
-    | 'space_around'
-    | 'space_evenly';
-
-/** Независимые эффекты появления, наведения и покоя. */
-export type ButtonAnimate = Omit<SurfaceAnimate, 'change'>;
-
-export interface ButtonProps
-    extends Omit<
-            React.ButtonHTMLAttributes<HTMLButtonElement>,
-            'color' | 'href' | 'target' | 'rel' | 'dir'
-        >,
+export interface Props
+    extends BoxContract.Props,
+        Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'color' | 'dir'>,
         Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel' | 'download'>,
-        BoxLayoutProps,
-        Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'>,
+        Pick<flow.Props, 'dir' | 'gap' | 'justify' | 'align'>,
         LinkPrefetchProps {
-    /** Native visual defaults; explicit props override each preset field. */
-    preset?: Preset<ButtonProps>;
-    states?: PresetStates<ButtonProps>;
-    /** Появление, hover/idle или их совместная настройка. */
-    animate?: ButtonAnimate;
-    children?: React.ReactNode;
-    /** Жизненный цикл действия или внешний контроллер, подсказка либо меню. */
-    ui?: { action?: ActionOptions; popup?: PopupOptions };
-    style?: CSSProperties;
-    /** Сворачивает кнопку целиком; для ширины укажите `axis: 'column'`. */
-    collapse?: CollapseOptions;
-
-    newTab?: boolean;
+    preset?: Style<Props>;
+    states?: States<Props>;
+    frontend?: {
+        action?: ActionBinding;
+        popup?: PopupOptions;
+        motion?: Omit<MotionOptions, 'animate'> & { animate?: Animate };
+        collapse?: CollapseInput;
+    };
+    new_tab?: boolean;
     nofollow?: boolean;
     noreferrer?: boolean;
-
-    variant?: ResponsiveValue<ButtonVariant>;
-    size?: ResponsiveValue<ButtonSize>;
-
-    dir?: ResponsiveValue<
-        'row' | 'row-reverse' | 'column' | 'column-reverse' | 'row_reverse' | 'column_reverse'
-    >;
-    justifyContent?: ResponsiveValue<JustifyContentKey>;
-    alignItems?: ResponsiveValue<AlignItemsKey>;
-
-    gap?: ResponsiveValue<number>;
-    /** Named theme typography, shared with native Input and Textarea. */
     font?: TextRole | TextVariantName;
     color?: string;
-    /** Persistent selection; pressed remains the transient pointer state. */
+    /** Persistent selection, distinct from transient pointer press. */
     active?: boolean;
     state?: ComponentStateValue;
-
-    linkState?: StateLinkInput;
-
-    /** Called exactly once when a click handler settles (not for disabled/reentrant clicks). */
-    onActionSettled?: (result: ActionInvocationResult) => void;
-    /** Optional diagnostic name surfaced to the app's single failure handler. */
-    actionName?: string;
+    link_state?: StateLinkInput;
 }
-
-/** Named native visual defaults authored by the consumer. */
-export type ButtonPresets = PresetMap<ButtonProps>;

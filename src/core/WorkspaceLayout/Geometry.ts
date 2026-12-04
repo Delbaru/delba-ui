@@ -1,6 +1,6 @@
-import type { LayoutArea, LayoutLength, LayoutOptions } from './Types';
+import type { Area, Length, Options } from './Types';
 
-export interface LayoutAreaGeometry {
+export interface AreaGeometry {
     width: number;
     minWidth: number;
     maxWidth: number;
@@ -9,22 +9,22 @@ export interface LayoutAreaGeometry {
     grow: number;
 }
 
-export interface LayoutGeometry {
+export interface Geometry {
     width: number;
     narrow: boolean;
     constrained: boolean;
     fits: boolean;
-    areas: Record<string, LayoutAreaGeometry>;
+    areas: Record<string, AreaGeometry>;
 }
 
-export function layoutLength(value: LayoutLength | undefined, fallback: number, narrow: boolean, constrained: boolean): number {
+export function layoutLength(value: Length | undefined, fallback: number, narrow: boolean, constrained: boolean): number {
     if (value === undefined) return fallback;
     if (typeof value === 'number') return value;
     if (narrow) return value.narrow ?? value.constrained ?? value.wide;
     return constrained ? value.constrained ?? value.wide : value.wide;
 }
 
-function layoutActive(area: LayoutArea, narrow: boolean, constrained: boolean): boolean {
+function layoutActive(area: Area, narrow: boolean, constrained: boolean): boolean {
     const value = area.active;
     if (value === undefined) return true;
     if (typeof value === 'boolean') return value;
@@ -35,7 +35,7 @@ function layoutActive(area: LayoutArea, narrow: boolean, constrained: boolean): 
 const finite = (value: number) => Number.isFinite(value) && value >= 0;
 
 /** Reject malformed author data once, before it can enter geometry or persistence. */
-export function assertLayoutOptions(options: LayoutOptions): void {
+export function assertLayoutOptions(options: Options): void {
     const reserved = new Set(['id', 'scope', 'width', 'narrow', 'constrained', 'fits', 'container', 'onKeyDown', 'area', 'close']);
     for (const [name, area] of Object.entries(options.areas)) {
         if (!name || reserved.has(name) || name === '__proto__' || name === 'constructor' || name === 'prototype') {
@@ -69,12 +69,12 @@ export function assertLayoutOptions(options: LayoutOptions): void {
 }
 
 /** One horizontal layout pass. Overlay widths never reduce the space available to siblings. */
-export function measureLayout(options: LayoutOptions, containerWidth: number, preferred: Readonly<Record<string, number>> = {}): LayoutGeometry {
+export function measureLayout(options: Options, containerWidth: number, preferred: Readonly<Record<string, number>> = {}): Geometry {
     const width = finite(containerWidth) ? containerWidth : options.initialWidth ?? 1200;
     const narrow = width < (options.breakpoints?.narrow ?? 800);
     const constrained = width < (options.breakpoints?.constrained ?? 1220);
-    const areas: Record<string, LayoutAreaGeometry> = Object.create(null);
-    const getArea = (name: string): LayoutAreaGeometry => {
+    const areas: Record<string, AreaGeometry> = Object.create(null);
+    const getArea = (name: string): AreaGeometry => {
         const area = areas[name];
         if (!area) throw new Error(`[Layout] Unknown computed area: ${name}`);
         return area;
@@ -86,7 +86,7 @@ export function measureLayout(options: LayoutOptions, containerWidth: number, pr
         const minWidth = layoutLength(area.minWidth, 0, narrow, constrained);
         const maxWidth = layoutLength(area.maxWidth, Number.MAX_SAFE_INTEGER, narrow, constrained);
         const desired = preferred[name] ?? layoutLength(area.width, minWidth, narrow, constrained);
-        const geometry: LayoutAreaGeometry = {
+        const geometry: AreaGeometry = {
             width: active ? Math.max(minWidth, Math.min(maxWidth, desired)) : 0,
             minWidth,
             maxWidth,
@@ -133,7 +133,7 @@ export function measureLayout(options: LayoutOptions, containerWidth: number, pr
 }
 
 /** Arrow directions follow the physical edge. Shift moves 40 units; Home/End use live bounds. */
-export function layoutKeyboardWidth(value: number, key: string, min: number, max: number, edge: NonNullable<LayoutArea['resize']>, shift = false): number | null {
+export function layoutKeyboardWidth(value: number, key: string, min: number, max: number, edge: NonNullable<Area['resize']>, shift = false): number | null {
     if (key === 'Home') return min;
     if (key === 'End') return max;
     if (key !== 'ArrowLeft' && key !== 'ArrowRight') return null;
@@ -142,7 +142,7 @@ export function layoutKeyboardWidth(value: number, key: string, min: number, max
 }
 
 /** Storage is an optional width hint, never an author configuration or an open-state store. */
-export function readLayoutPreferences(text: string | null, options: LayoutOptions): Record<string, number> {
+export function readLayoutPreferences(text: string | null, options: Options): Record<string, number> {
     const widths: Record<string, number> = Object.create(null);
     if (!text || text.length > 16384) return widths;
     let input: unknown;

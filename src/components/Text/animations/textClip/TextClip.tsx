@@ -19,11 +19,11 @@ import { prefersReducedMotion } from '../../../../core/base/motion';
 export function TextClip({ options }: TextAnimationContext<TextClipOptions>) {
   const itemRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const [heights, setHeights] = useState<number[]>([]);
-  const [displayedStep, setDisplayedStep] = useState(options?.currentStep ?? 0);
+  const [displayedStep, setDisplayedStep] = useState(options?.current_step ?? 0);
   const [clipPath, setClipPath] = useState('inset(0 0 0 0)');
   const stageRef = useRef<HTMLElement | null>(null);
   const durationMs = useMotionTime('textClip', 'duration', stageRef, options?.duration);
-  const requestedStep = options?.currentStep;
+  const requestedStep = options?.current_step;
   const displayedRef = useRef(displayedStep);
   displayedRef.current = displayedStep;
 
@@ -72,22 +72,27 @@ export function TextClip({ options }: TextAnimationContext<TextClipOptions>) {
   const maxHeight = heights.length > 0 ? Math.max(...heights) : 0;
   // Измеренная высота — значение рантайма: класса утилиты под него нет, поэтому стилем.
   const stageStyle = {
-    height: maxHeight ? `${maxHeight}px` : (options.clipHeight ?? 'auto'),
+    height: maxHeight ? `${maxHeight}px` : (options.clip_height ?? 'auto'),
     clipPath,
     '--clip-dur': `${durationMs}ms`,
   } as CSSProperties;
 
   return (
-    <Flex as='span' ref={stageRef} className={styles.TextClip} style={stageStyle}>
+    <Flex
+        as='span'
+        ref={stageRef}
+        className={styles.TextClip}
+        style={stageStyle}
+    >
       {options.steps.map((step, index) => (
         <span
-          key={index}
+            key={index}
             aria-hidden={index !== displayedStep || undefined}
-          ref={(el) => {
+            ref={(el) => {
             itemRefs.current[index] = el;
           }}
-          className={styles.Item}
-          style={{ opacity: index === displayedStep ? 1 : 0 }}
+            className={styles.Item}
+            style={{ opacity: index === displayedStep ? 1 : 0 }}
         >
           {step}
         </span>

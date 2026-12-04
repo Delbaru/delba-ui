@@ -1,4 +1,4 @@
-import type { SmoothScrollEasing, SmoothScrollOffset } from './smooth-scroll';
+import type { Easing, Offset } from './smooth-scroll';
 
 interface SmoothTuning {
   /** Fraction of remaining wheel travel per 60 Hz frame. */
@@ -6,9 +6,9 @@ interface SmoothTuning {
   wheelMultiplier?: number;
   /** Programmatic scroll duration in seconds. Defaults to a distance-based duration. */
   duration?: number;
-  easing?: SmoothScrollEasing;
+  easing?: Easing;
   /** Pixels, CSS length, CSS custom property or resolver. A target's scroll margin takes precedence. */
-  offset?: SmoothScrollOffset;
+  offset?: Offset;
   /** Enable the engine on touch and below desktop. Native touch gestures are always preserved. */
   mobile?: boolean;
   /** Intercept same-page anchors whose links and targets belong to the viewport. */
@@ -16,27 +16,27 @@ interface SmoothTuning {
   updateHash?: boolean;
 }
 
-export type SmoothOptions = SmoothTuning & (
+export type Options = SmoothTuning & (
   | { target: 'window'; pathname?: string }
   | { target: 'self'; pathname?: never }
 );
 
-export type SmoothScrollConfig = Required<Omit<SmoothTuning, 'duration'>> & { duration: number | undefined };
+export type Config = Required<Omit<SmoothTuning, 'duration'>> & { duration: number | undefined };
 
 /** A position in pixels relative to the viewport, an element, a hash or a selector. */
-export type SmoothScrollTarget = number | Element | string;
+export type Target = number | Element | string;
 
-export interface SmoothScrollToOptions {
+export interface ToOptions {
   block?: ScrollLogicalPosition;
-  offset?: SmoothScrollOffset;
+  offset?: Offset;
   /** Seconds. */
   duration?: number;
-  easing?: SmoothScrollEasing;
+  easing?: Easing;
   immediate?: boolean;
 }
 
-export interface SmoothScrollApi {
-  scrollTo: (target: SmoothScrollTarget, options?: SmoothScrollToOptions) => void;
+export interface Controller {
+  scrollTo: (target: Target, options?: ToOptions) => void;
   stop: () => void;
   /** Live position of the scoped viewport. Reading it does not subscribe React. */
   readonly scrollY: number;

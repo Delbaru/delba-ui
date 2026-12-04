@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { ToastOptions } from '../Toast.types';
+import type { Options as ToastOptions } from '../Toast.types';
 
-export interface ToastProviderProps {
+export interface Props {
   /** Application content sharing this notification queue. */
   children: ReactNode;
   /** Project viewport marker/placement. The provider retains queue and portal ownership. */

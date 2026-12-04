@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { hasResponsiveValue, hasResponsiveValueTs } from '../../../../tools/check/eslint/rpx-jsx.mjs';
+import { hasResponsiveValue, hasResponsiveValueTs, responsiveValueRule } from '../../../../tools/check/eslint/rpx-jsx.mjs';
 
 function expression(source: string) {
     const file = ts.createSourceFile('value.ts', `const value = ${source};`, ts.ScriptTarget.Latest, true);
@@ -35,4 +39,35 @@ test('responsive author rules reject short arrays, bare four-side shorthand and 
         elements: [{ type: 'Literal', value: 8 }, { type: 'Identifier', name: 'undefined' },
             { type: 'Literal', value: 16 }],
     }), false);
+});
+
+test('typed JSX checks resolve canonical Responsive through an import alias and preserve native arrays', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-responsive-metadata-'));
+    try {
+        const owner = fileURLToPath(new URL('../../../../src/core/base/responsive.ts', import.meta.url)).replaceAll('\\', '/');
+        const file = path.join(root, 'Example.tsx');
+        fs.writeFileSync(file, `import type { Responsive as Bands } from '${owner}';
+interface Props { max_w?: Bands<number>; values?: readonly number[]; }
+declare function Panel(props: Props): unknown;
+const invalid = <Panel max_w={[4, 8]} />;
+const valid = <Panel max_w={[4, null, 8]} values={[4, 8]} />;
+type Responsive<T> = readonly T[];
+declare function Native(props: { values: Responsive<number> }): unknown;
+const native = <Native values={[4, 8]} />;`);
+        const program = ts.createProgram([file], {
+            module: ts.ModuleKind.ESNext,
+            moduleResolution: ts.ModuleResolutionKind.Bundler,
+            jsx: ts.JsxEmit.Preserve,
+            allowImportingTsExtensions: true,
+            strict: true,
+            skipLibCheck: true,
+        });
+        const source = program.getSourceFile(file)!;
+        const found = responsiveValueRule.check(source, { checker: program.getTypeChecker() });
+        assert.equal(found.length, 1);
+        assert.equal(found[0]!.line, 4);
+        assert.match(found[0]!.message, /max_w/);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
 });

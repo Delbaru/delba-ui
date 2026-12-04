@@ -3,13 +3,13 @@
 import { UI_MESSAGES, formatUiMessage } from '../../core/base/messages';
 
 import { Children, isValidElement, useId, useLayoutEffect, useMemo, useRef } from 'react';
-import { composeEventHandlers, createLayoutClasses, cx, useMergedRefs, type WithRef } from '#core';
+import { compose as composeEventHandlers, createLayoutClasses, classes as cx, useMergedRefs, type WithRef } from '#core';
 import { useMotionTime } from '../../hooks/useMotionTime';
 import { createNativeCarousel, type NativeCarouselOptions } from './engine';
 import { useCarouselController, useCarouselSnapshot } from './useCarouselController';
 import styles from './NativeCarousel.module.scss';
 import { NATIVE_CAROUSEL_DEFAULTS } from './NativeCarousel.config';
-import type { NativeCarouselProps } from './NativeCarousel.types';
+import type { Props } from './NativeCarousel.types';
 
 const c = createLayoutClasses(styles);
 
@@ -34,12 +34,12 @@ export function useNativeCarousel({
     onIndexChange,
     inertia = NATIVE_CAROUSEL_DEFAULTS.inertia,
     pauseInactiveMedia = NATIVE_CAROUSEL_DEFAULTS.pauseInactiveMedia,
-    slideClassName,
+    slide_class_name,
     className,
     onKeyDown,
     onPointerDown,
     ...props
-}: WithRef<NativeCarouselProps, HTMLDivElement>) {
+}: WithRef<Props, HTMLDivElement>) {
     const internalController = useCarouselController();
     const controller = externalController ?? internalController;
     const snapshot = useCarouselSnapshot(controller);
@@ -103,7 +103,7 @@ export function useNativeCarousel({
             label: formatUiMessage(UI_MESSAGES.carousel.slide, { index: index + 1, count: slides.length }),
             content: slide,
         })),
-        slideClass: cx(styles.Slide, slideClassName),
+        slideClass: cx(styles.Slide, slide_class_name),
         announcement: {
             'aria-live': snapshot.playing ? 'off' as const : 'polite' as const,
             content: snapshot.pageCount > 0

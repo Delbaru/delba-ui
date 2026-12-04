@@ -2,13 +2,13 @@
 
 import { useAnimationVisibility } from '../../hooks/useAnimationVisibility';
 import { useBaseMotion } from '../../hooks/useBaseMotion';
-import { cx } from '../base/cn';
+import { classes as cx } from '../base/cn';
 import { useMergedRefs } from '../useMergedRefs';
 import { resolveSurfaceMotion } from './SurfaceMotion';
-import type { SurfaceMotionOptions } from './SurfaceMotion.types';
+import type { Options } from './SurfaceMotion.types';
 import styles from './SurfaceMotion.module.scss';
 
-export function useSurfaceMotion({ animate, perspective3d, parallax, open, disabled }: SurfaceMotionOptions) {
+export function useSurfaceMotion({ animate, perspective_3d, parallax, open, disabled }: Options) {
   const surface = resolveSurfaceMotion(animate, disabled);
   const {
     motionHandlers,
@@ -19,7 +19,7 @@ export function useSurfaceMotion({ animate, perspective3d, parallax, open, disab
   } = useBaseMotion({
     appearance: surface.appearance,
     hover: surface.hover,
-    perspective3d,
+    perspective3d: perspective_3d,
     parallax,
     open,
   });

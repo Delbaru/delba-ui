@@ -1,24 +1,24 @@
 'use client';
 
-import { cx, type WithRef } from '#core';
+import { classes as cx, type WithRef } from '#core';
 import { Flex } from '../Flex';
 import { Dropdown } from '../Dropdown';
 import { useMediaDropDown } from './MediaDropDown.model';
 import { MediaTrigger } from './MediaTrigger/MediaTrigger';
 import { MediaDropzone } from './MediaDropzone/MediaDropzone';
 import { MediaTabs } from './MediaTabs/MediaTabs';
-import type { MediaDropDownProps } from './MediaDropDown.types';
+import type { Props } from './MediaDropDown.types';
 import styles from './MediaDropDown.module.scss';
 
 export type { MediaType } from './lib/media-type';
 export type {
-  MediaDropDownProps,
-  MediaDropDownSelection,
-  MediaDropDownSelectionSource,
-  MediaDropDownVariant,
+  Props,
+  Selection,
+  SelectionSource,
+  Variant,
 } from './MediaDropDown.types';
 
-export function MediaDropDown(props: WithRef<MediaDropDownProps, HTMLDivElement>) {
+export function MediaDropDown(props: WithRef<Props, HTMLDivElement>) {
   const media = useMediaDropDown(props);
 
   return (
@@ -31,14 +31,14 @@ export function MediaDropDown(props: WithRef<MediaDropDownProps, HTMLDivElement>
     >
       <MediaTrigger media={media} />
       <Dropdown
-        id={media.popup.id}
-        anchorRef={media.popup.anchor}
-        open={media.popup.open}
-        onOpenChange={media.popup.change}
-        keyboard="content"
-        closeOn={{ blur: false, escape: false }}
-        returnFocus={false}
-        panel={{
+          id={media.popup.id}
+          anchorRef={media.popup.anchor}
+          open={media.popup.open}
+          onOpenChange={media.popup.change}
+          keyboard="content"
+          closeOn={{ blur: false, escape: false }}
+          returnFocus={false}
+          panel={{
           portal: false,
           offset: -1,
           matchTriggerWidth: true,
@@ -49,7 +49,17 @@ export function MediaDropDown(props: WithRef<MediaDropDownProps, HTMLDivElement>
           trr: [0, 0, 0],
           p: media.type.dropzone ? [12, 12, 12] : [8, 8, 8],
           pb: media.type.dropzone ? [16, 16, 16] : [24, 24, 24],
-          animate: { appearance: { when: 'open', effect: 'fade', duration: 'fast' } },
+          frontend: {
+              motion: {
+                  animate: {
+                      appearance: {
+                          when: 'open',
+                          effect: 'fade',
+                          duration: 'fast',
+                      },
+                  },
+              },
+          },
         }}
       >
         {media.type.dropzone ? <MediaDropzone media={media} /> : <MediaTabs media={media} />}

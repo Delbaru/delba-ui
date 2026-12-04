@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { resolvePresetProps } from '../../../src/core/Preset/Preset';
+import { resolve } from '../../../src/core/Preset/Preset';
 import { resolveCanonicalPresetProps, resolveComponentPresetProps } from '../../../src/core/Preset/PresetResolver';
 import { compiledPresetEntries, compiledPresetSurfaces, compiledPresetVersion } from '../../../src/core/Preset/Preset.generated';
 import { compiledPresetClass, presetVariableSlot, programSlots, ownsPresetRootClass, presetRootClass, presetStylesRootClass } from '../../../src/core/Preset/PresetPrograms';
@@ -24,7 +24,7 @@ test('fully admitted component surfaces retain their existing static delivery', 
     const options = { target: surface.target, nativeOnly: surface.nativeOnly };
     const actual = resolveComponentPresetProps(input, options, styles);
     assert.equal(actual.resource, undefined);
-    assert.deepEqual(withoutRoot(actual.props), withoutRoot(resolvePresetProps(input, options)));
+    assert.deepEqual(withoutRoot(actual.props), withoutRoot(resolve(input, options)));
     assert.ok(actual.props.className.includes(compiledPresetClass(surface.id, surface.target)));
 });
 
@@ -43,7 +43,7 @@ test('unknown values stay inline while equal shapes share a value-independent re
 });
 
 test('a mixed resource retains selected whole and property program semantics', () => {
-    const result = component({ preset: { variant: 'body' }, fontWeight: 600, cursor: 'var(--component-mixed-unknown)' });
+    const result = component({ preset: { font: 'body' }, font_weight: 600, cursor: 'var(--component-mixed-unknown)' });
     const surface = result.resource!.surfaces[0]!;
     assert.ok(surface.programs.length > 0);
     for (const program of surface.programs) assert.deepEqual(program, compiledPresetEntries[program.id]);
@@ -55,25 +55,25 @@ test('a mixed resource retains selected whole and property program semantics', (
 });
 
 test('shape recomposition recovers state and style-only slots without a resource registry', () => {
-    const input = { preset: { variant: 'body' }, gap: 8, cursor: 'var(--component-cursor)',
+    const input = { preset: { font: 'body' }, gap: 8, cursor: 'var(--component-cursor)',
         states: { hover: { bg: 'var(--component-hover)' } } };
     const first = component(input);
     const fresh = { ...first.props, gap: [12, null, 16] };
     const repeated = component(fresh);
-    const canonical = resolvePresetProps(fresh);
-    const expected = resolvePresetProps({ ...resolvePresetProps(input), gap: [12, null, 16] });
+    const canonical = resolve(fresh);
+    const expected = resolve({ ...resolve(input), gap: [12, null, 16] });
     assert.deepEqual(canonical, expected);
-    assert.deepEqual(resolvePresetProps(repeated.props), expected);
+    assert.deepEqual(resolve(repeated.props), expected);
     assert.ok(!repeated.props.className.includes(first.resource!.surfaces[0]!.className), 'The replaced shape is removed');
 });
 
 test('opposite destinations retain resources and pure delivery expands them to canonical classes', () => {
-    const field = component({ fontWeight: 600, cursor: 'var(--component-field-cursor)' }, 'field');
+    const field = component({ font_weight: 600, cursor: 'var(--component-field-cursor)' }, 'field');
     const root = component({ ...field.props, opacity: 'var(--component-root-opacity)' });
     assert.equal(root.resource!.surfaces.length, 2);
     for (const surface of root.resource!.surfaces) assert.ok(root.props.className.includes(surface.className));
     assert.deepEqual(root.resource!.surfaces.find(surface => surface.target === 'field'), field.resource!.surfaces[0]);
-    const pure = resolvePresetProps(root.props);
+    const pure = resolve(root.props);
     assert.ok(!pure.className.split(' ').some(name => ownsPresetSurfaceClass(name, 'root') || ownsPresetSurfaceClass(name, 'field')));
     assert.ok(Object.entries(pure.style).some(([name, value]) => typeof value === 'string' &&
         presetVariableSlot(name, value, 'field')?.property === 'cursor'));
@@ -89,17 +89,17 @@ test('CSS-wide values retain the canonical non-broadcast policy', () => {
 });
 
 test('field-only dynamic typography uses its original static fallback and creates no resource', () => {
-    const input = { fontSize: 'var(--component-field-font-size)', states: {
-        hover: { fontWeight: 'var(--component-field-hover-weight)' },
+    const input = { font_size: 'var(--component-field-font-size)', states: {
+        hover: { font_weight: 'var(--component-field-hover-weight)' },
     } };
     const result = component(input, 'field');
     assert.equal(result.resource, undefined);
-    assert.deepEqual(withoutRoot(result.props), withoutRoot(resolvePresetProps(input, { target: 'field' })));
+    assert.deepEqual(withoutRoot(result.props), withoutRoot(resolve(input, { target: 'field' })));
     assert.ok(result.props.className.split(' ').some(name => presetVariableSlot('--' + name, '', 'field')?.property === 'font-size'));
 });
 
 test('mixed fields retain canonical program and typography markers while resources own the complete independent remainder', () => {
-    const input = { preset: { variant: 'body' }, fontSize: 'var(--component-field-size)', fontWeight: 600,
+    const input = { preset: { font: 'body' }, font_size: 'var(--component-field-size)', font_weight: 600,
         cursor: 'var(--component-field-cursor)' };
     const result = component(input, 'field');
     const plan = result.resource!.surfaces[0]!;
@@ -113,8 +113,8 @@ test('mixed fields retain canonical program and typography markers while resourc
     });
     assert.ok(markers.some(slot => slot.property === 'font-size'));
     assert.ok(!markers.some(slot => slot.property === 'cursor'));
-    const canonical = resolvePresetProps(input, { target: 'field' });
-    assert.deepEqual(resolvePresetProps(result.props, { target: 'field' }), resolvePresetProps(canonical, { target: 'field' }));
+    const canonical = resolve(input, { target: 'field' });
+    assert.deepEqual(resolve(result.props, { target: 'field' }), resolve(canonical, { target: 'field' }));
     const root = component({ ...result.props, opacity: 'var(--component-field-root)' });
     assert.deepEqual(root.resource!.surfaces.find(surface => surface.target === 'field'), plan);
     for (const program of plan.programs) assert.ok(root.props.className.includes(compiledPresetClass(program.id, 'field')));
@@ -136,7 +136,7 @@ test('opaque pure wrappers and component surfaces switch disjoint roots despite 
     const canonicalStyles = { ...styles, ui_Preset: 'duRootA' };
     const surfaceStyles = { ...styles, ui_Preset: 'dpcRootB' };
     const legacyWrapper = (input: object) => resolveCanonicalPresetProps(input, { target: 'field' }, canonicalStyles);
-    const first = legacyWrapper({ w: 'var(--opaque-field-width)', fontWeight: 600, className: 'native-user' });
+    const first = legacyWrapper({ w: 'var(--opaque-field-width)', font_weight: 600, className: 'native-user' });
     assert.ok(first.className.includes(presetRootClass(compiledPresetVersion, 'canonical')));
     const next = resolveComponentPresetProps({ ...first, opacity: 'var(--opaque-root-opacity)' }, {}, surfaceStyles);
     const roots = next.props.className.split(' ').filter(ownsPresetRootClass);

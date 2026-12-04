@@ -1,8 +1,8 @@
 import ts from 'typescript';
 
 // Resolve the actual component prop type, not the JSX spelling. This preserves
-// aliases, inherited props and mapped types such as Omit<FlexProps, ...>.
-const responsiveNames = new Set(['ResponsiveValue', 'ResponsiveSpaceValue']);
+// aliases, inherited props and mapped types such as Omit<Flex.Props, ...>.
+const responsiveNames = new Set(['Responsive', 'ResponsiveSpaceValue']);
 const responsiveSource = /[/\\]src[/\\]core[/\\](?:base[/\\]responsive|layout[/\\]space)\.(?:d\.)?ts$/;
 
 function responsiveSymbol(checker, symbol) {

@@ -1,38 +1,40 @@
-import type { AspectRatioValue, GrowProps, ResponsiveValue, SizeValue, StateLinkInput } from '#core';
+import type { AspectRatioValue, GrowProps, Responsive, SizeValue, StateLinkInput } from '#core';
 import type { CSSProperties, ReactNode } from 'react';
-import type { MotionChannels, SurfaceMotionOptions } from '#core/Motion';
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
 import type { MotionTime } from '../../core/base/timing';
 
 export type OrientationKey = 'horizontal' | 'vertical';
-export type CarouselOrientation = OrientationKey;
+export type Orientation = OrientationKey;
 export type EffectKey = 'slide' | 'fade' | 'cube' | 'coverflow' | 'flip';
-export type CarouselScrollEffect = EffectKey;
+export type ScrollEffect = EffectKey;
 export type NavigationKey = 'dots' | 'arrows' | 'both' | 'none';
-export type CarouselNavigation = NavigationKey;
+export type Navigation = NavigationKey;
 export type SlidesPerViewValue = number | 'auto';
-export type CarouselAutoplay = boolean | { delay?: MotionTime; disableOnInteraction?: boolean };
+export type Autoplay = boolean | { delay?: MotionTime; disableOnInteraction?: boolean };
 export type AlignItemsKey = 'stretch' | 'center' | 'flex_start' | 'flex_end' | 'start' | 'end' | 'baseline';
 export type JustifyContentKey = 'flex_start' | 'flex_end' | 'start' | 'end' | 'center' | 'space_between' | 'space_around' | 'space_evenly';
-export type CarouselPeekValue = number;
+export type PeekValue = number;
 
-export interface CarouselNavigationState {
+export interface NavigationState {
   isBeginning: boolean;
   isEnd: boolean;
   prevDisabled: boolean;
   nextDisabled: boolean;
 }
 
-export interface CarouselApi {
+export interface Api {
   prev: () => void;
   next: () => void;
   goTo: (index: number) => void;
-  getNavigationState: () => CarouselNavigationState;
+  getNavigationState: () => NavigationState;
 }
 
-export type CarouselApiRef = { current: CarouselApi | null } | ((api: CarouselApi | null) => void);
+export type ApiRef = { current: Api | null } | ((api: Api | null) => void);
 
-export interface CarouselProps extends GrowProps, Pick<SurfaceMotionOptions, 'perspective3d' | 'parallax'> {
-  animate?: MotionChannels;
+export interface Props extends GrowProps {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: MotionChannels };
+    };
   /** Source slide content; each child becomes one SwiperSlide. */
   children: ReactNode | ReactNode[];
 
@@ -40,85 +42,85 @@ export interface CarouselProps extends GrowProps, Pick<SurfaceMotionOptions, 'pe
   carouselId?: string;
 
   /** Gap on desktop, mobile and tablet. */
-  gap?: ResponsiveValue<number>;
+  gap?: Responsive<number>;
 
   /** Visible slides on each responsive band; defaults to one. */
-  slidesPerView?: ResponsiveValue<SlidesPerViewValue>;
+  slidesPerView?: Responsive<SlidesPerViewValue>;
 
   /** Responsive width. */
-  w?: ResponsiveValue<SizeValue>;
+  w?: Responsive<SizeValue>;
   /** Responsive minimum width. */
-  minW?: ResponsiveValue<SizeValue>;
+  min_w?: Responsive<SizeValue>;
   /** Responsive maximum width. */
-  maxW?: ResponsiveValue<SizeValue>;
+  max_w?: Responsive<SizeValue>;
   /** Responsive height. */
-  h?: ResponsiveValue<SizeValue>;
+  h?: Responsive<SizeValue>;
   /** Responsive minimum height. */
-  minH?: ResponsiveValue<SizeValue>;
+  min_h?: Responsive<SizeValue>;
   /** Responsive maximum height. */
-  maxH?: ResponsiveValue<SizeValue>;
+  max_h?: Responsive<SizeValue>;
   /** Responsive root aspect ratio. */
-  aspectRatio?: ResponsiveValue<AspectRatioValue>;
+  ratio?: Responsive<AspectRatioValue>;
 
   /** Slide direction; defaults to horizontal. */
-  orientation?: ResponsiveValue<OrientationKey>;
+  orientation?: Responsive<OrientationKey>;
 
   /** Смена слайда: сдвиг (`slide`), растворение (`fade`) или объёмные `cube`, `coverflow`, `flip`. Тени объёмных эффектов выключены. */
-  effect?: ResponsiveValue<EffectKey>;
+  effect?: Responsive<EffectKey>;
 
   /** Enable arrows, dots, both or neither on each band. */
-  navigation?: ResponsiveValue<NavigationKey>;
+  navigation?: Responsive<NavigationKey>;
 
   /** Enable page dots on each band. */
-  pagination?: ResponsiveValue<boolean>;
+  pagination?: Responsive<boolean>;
 
   /** Autoplay delay is seconds or a timing name. */
-  autoplay?: CarouselAutoplay;
+  autoplay?: Autoplay;
 
   /** Allow wheel navigation; defaults to false. */
-  mousewheel?: ResponsiveValue<boolean>;
+  mousewheel?: Responsive<boolean>;
 
   /** Allow touch/pointer dragging; defaults to true. */
-  drag?: ResponsiveValue<boolean>;
+  drag?: Responsive<boolean>;
 
   /** Initial logical slide index; defaults to zero. */
-  initialSlide?: ResponsiveValue<number>;
+  initialSlide?: Responsive<number>;
 
   /** Enable wrapping; defaults to false. */
-  loop?: ResponsiveValue<boolean>;
+  loop?: Responsive<boolean>;
   /** Center the active slide; defaults to false. */
-  centeredSlides?: ResponsiveValue<boolean>;
+  centeredSlides?: Responsive<boolean>;
   /** Leading track offset in design units. */
-  offsetBefore?: ResponsiveValue<number>;
+  offsetBefore?: Responsive<number>;
   /** Trailing track offset in design units. */
-  offsetAfter?: ResponsiveValue<number>;
+  offsetAfter?: Responsive<number>;
   /** Fraction of the previous slide revealed at the leading edge. */
-  peekStart?: ResponsiveValue<CarouselPeekValue>;
+  peekStart?: Responsive<PeekValue>;
   /** Fraction of the next slide revealed at the trailing edge. */
-  peekEnd?: ResponsiveValue<CarouselPeekValue>;
+  peekEnd?: Responsive<PeekValue>;
 
   /** Slide transition duration in seconds or a timing name. */
-  speed?: ResponsiveValue<MotionTime>;
+  speed?: Responsive<MotionTime>;
   /** Инерция после броска: доля скорости, с которой лента докатывается, затем доводится к слайду. Не задано или 0 — листание по слайдам. */
   inertia?: number;
 
   /** Responsive root padding. */
-  padding?: ResponsiveValue<number>;
+  padding?: Responsive<number>;
   /** Slide content horizontal alignment. */
-  justify?: ResponsiveValue<JustifyContentKey>;
+  justify?: Responsive<JustifyContentKey>;
   /** Slide content vertical alignment. */
-  align?: ResponsiveValue<AlignItemsKey>;
+  align?: Responsive<AlignItemsKey>;
 
   /** Additional class applied to each slide. */
-  slideClassName?: string;
+  slide_class_name?: string;
   /** Additional class on the Swiper root. */
-  wrapperClassName?: string;
+  wrapper_class_name?: string;
   /** Класс корня `CarouselDots`, привязанных к этой карусели. */
   /** Additional class forwarded to linked dots. */
-  paginationClassName?: string;
+  pagination_class_name?: string;
   /** Класс корня `CarouselNav`, привязанной к этой карусели. */
   /** Additional class forwarded to linked navigation. */
-  navigationClassName?: string;
+  navigation_class_name?: string;
   /** Additional carousel root class. */
   className?: string;
 
@@ -133,11 +135,11 @@ export interface CarouselProps extends GrowProps, Pick<SurfaceMotionOptions, 'pe
   style?: CSSProperties;
 
   /** Shared interaction state of the carousel. */
-  linkState?: StateLinkInput;
+  link_state?: StateLinkInput;
   /** Receives the mounted command API and null during cleanup. */
-  apiRef?: CarouselApiRef;
+  apiRef?: ApiRef;
   /** Boundary notification after each navigation change. */
-  onNavigationStateChange?: (state: CarouselNavigationState) => void;
+  onNavigationStateChange?: (state: NavigationState) => void;
   /** Called for every changed logical slide index, independently of boundary/button state. */
   /** Logical slide index notification. */
   onActiveIndexChange?: (index: number) => void;

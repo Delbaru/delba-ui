@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import type { ImageResource } from '../Img.resource';
 import styles from './ImgBlur.module.scss';
 

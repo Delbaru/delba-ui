@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { MotionChannels } from '#core/Motion';
+import type { Channels as MotionChannels } from '#core/Motion';
 
 import type { CounterOptions } from './counter/types';
 import type { TextSlideOptions } from './textSlide/types';
@@ -13,22 +13,22 @@ import type { TextTimelineAnimate } from './timeline';
  */
 export interface AnimationOptionsMap {
   counter: CounterOptions;
-  textSlide: TextSlideOptions;
-  textClip: TextClipOptions;
-  textReveal: TextRevealOptions;
+  text_slide: TextSlideOptions;
+  text_clip: TextClipOptions;
+  text_reveal: TextRevealOptions;
 }
 
 export type AnimationKey = keyof AnimationOptionsMap;
 export type AnimationOptions = AnimationOptionsMap[AnimationKey];
 
 type CounterEffect = { effect: 'counter' } & Omit<CounterOptions, 'trigger'>;
-type TextAppearance = TextTimelineAnimate | (CounterEffect & { when: 'inView' | 'load' });
-type TextHover = { effect: 'textSlide'; when?: never } & Pick<TextSlideOptions, 'duration' | 'hoverColor'>;
+type TextAppearance = TextTimelineAnimate | (CounterEffect & { when: 'in_view' | 'load' });
+type TextHover = { effect: 'text_slide'; when?: never } & Pick<TextSlideOptions, 'duration' | 'hover_color'>;
 type TextChange = { when?: never } & (
   | CounterEffect
-  | ({ effect: 'textReveal' } & TextRevealOptions)
-  | ({ effect: 'textSlide' | 'textClip'; by?: never } & TextClipOptions)
-  | ({ effect: 'textSlide'; steps?: never; currentStep?: never; clipHeight?: never } & Pick<TextSlideOptions, 'by' | 'duration'>)
+  | ({ effect: 'text_reveal' } & TextRevealOptions)
+  | ({ effect: 'text_slide' | 'text_clip'; by?: never } & TextClipOptions)
+  | ({ effect: 'text_slide'; steps?: never; current_step?: never; clip_height?: never } & Pick<TextSlideOptions, 'by' | 'duration'>)
 );
 type TextMotion = MotionChannels<{
   appearance: TextAppearance;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assertLayoutOptions, layoutKeyboardWidth, measureLayout, readLayoutPreferences } from '../../../src/core/WorkspaceLayout/Geometry';
-import type { LayoutOptions } from '../../../src/core/WorkspaceLayout/Types';
+import type { Options as LayoutOptions } from '../../../src/core/WorkspaceLayout/Types';
 
 const chat: LayoutOptions = {
     areas: {

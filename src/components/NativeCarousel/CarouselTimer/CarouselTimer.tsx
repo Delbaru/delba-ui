@@ -2,10 +2,10 @@
 
 import { Text } from '../../Text';
 import { useCarouselTimer } from './CarouselTimer.model';
-import type { CarouselTimerProps } from './CarouselTimer.types';
+import type { Props } from './CarouselTimer.types';
 
 /** Imperative timing text. Updates preserve focus and do not use a live region. */
-export function CarouselTimer({ controller, format, ...props }: CarouselTimerProps) {
+export function CarouselTimer({ controller, format, ...props }: Props) {
     const timer = useCarouselTimer({ controller, format });
 
     return (

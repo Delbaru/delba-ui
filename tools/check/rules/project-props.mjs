@@ -6,15 +6,14 @@ const RESPONSIVE = new Set([
   'bg',
   'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
-  'w', 'minW', 'maxW', 'h', 'minH', 'maxH',
+  'w', 'min_w', 'max_w', 'h', 'min_h', 'max_h',
   'r', 'tlr', 'trr', 'brr', 'blr',
-  'borderTLR', 'borderTRR', 'borderBRR', 'borderBLR',
-  'border', 'borderC', 'borderS', 'borderW', 'borderT', 'borderR', 'borderB', 'borderL',
-  'aspectRatio', 'grow', 'shrink',
+  'border', 'border_color', 'border_style', 'border_width', 'border_top', 'border_right', 'border_bottom', 'border_left',
+  'ratio', 'grow', 'shrink',
   'position', 'top', 'bottom', 'left', 'right', 'hide',
   'dir', 'align', 'justify', 'wrap',
-  'gap', 'columnGap', 'rowGap', 'columns',
-  'variant', 'color', 'textAlign',
+  'gap', 'column_gap', 'row_gap', 'columns',
+  'font', 'color', 'text_align',
 ]);
 const parse = (text, file) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const opening = node => ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);

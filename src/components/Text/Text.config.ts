@@ -1,6 +1,6 @@
-import type { TextProps } from './Text.types';
+import type { Props } from './Text.types';
 
-export const DEFAULT_TEXT_VARIANT: TextProps['variant'] = ['body', 'body', 'body'];
+export const DEFAULT_TEXT_FONT: Props['font'] = ['body', 'body', 'body'];
 export const DEFAULT_TEXT_FORMAT = ['default', 'default', 'default'] as const;
 
 /** Text renderers and the shared glow use spans inside these hosts. */

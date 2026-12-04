@@ -1,15 +1,16 @@
 'use client';
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
-import { Dropdown, type DropdownProps } from '../../components/Dropdown';
+import { Dropdown } from '../../components/Dropdown';
+import type { Props as DropdownProps } from '../../components/Dropdown/Dropdown.types';
 
-export type ContextPoint = { x: number; y: number; opener: HTMLElement };
+export type Point = { x: number; y: number; opener: HTMLElement };
 type Panel = NonNullable<DropdownProps['panel']>;
 
 /** Reuse Dropdown's portal, geometry, keyboard and focus restoration. */
 export function ContextPopup({ id, point, onClose, children, label = 'Действия', boundary, panel, onOpen }: {
     id?: string;
-    point: ContextPoint | null;
+    point: Point | null;
     onClose: () => void;
     children: ReactNode;
     label?: string;

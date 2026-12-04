@@ -1,6 +1,6 @@
 export const VIDEO_DEFAULTS = {
-  objectFit: 'cover',
-  objectPosition: 'center',
+  object_fit: 'cover',
+  object_position: 'center',
   showPlayButton: false,
   controls: false,
   autoPlay: false,

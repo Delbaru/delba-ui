@@ -1,9 +1,10 @@
+import { TYPOGRAPHY_PROPERTIES, TEXT_TRANSFORM } from '../../src/core/layout/typography';
 import type { FrontendConfig } from '../config';
 import { responsiveMedia, responsiveScaleCss } from '../../src/core/base/responsive-definition';
 import { renderSkinAxes } from '../skin-axes';
 
 export const tokenName = (name: string): string =>
-    name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`).replaceAll('_', '-');
 const rpx = (value: number) => `calc(${value} * var(--rpx))`;
 const cssValue = (value: string | number) => (typeof value === 'number' ? rpx(value) : value);
 
@@ -117,19 +118,19 @@ export function renderFrontendTheme(config: FrontendConfig, spacingValues: reado
             const declarations = typographyVariables[band];
             const name = tokenName(role);
             const properties = {
-                fontFamily: (value: string | number) =>
+                font_family: (value: string | number) =>
                     `var(--font-family-${tokenName(String(value))})`,
-                fontSize: (value: string | number) => rpx(Number(value)),
-                fontWeight: String,
-                lineHeight: String,
-                letterSpacing: (value: string | number) => rpx(Number(value)),
-                textTransform: String,
+                font_size: (value: string | number) => rpx(Number(value)),
+                font_weight: String,
+                line_height: String,
+                letter_spacing: (value: string | number) => rpx(Number(value)),
+                text_transform: (value: string | number) => TEXT_TRANSFORM[value as keyof typeof TEXT_TRANSFORM],
             };
             for (const [field, format] of Object.entries(properties)) {
                 const entry = typography[field as keyof typeof typography][index];
                 if (entry !== null && entry !== undefined) {
-                    declarations.push(`  --type-${name}-${tokenName(field)}: ${format(entry)};`);
-                    definedTypography[role]?.[band].push(tokenName(field));
+                    declarations.push(`  --type-${name}-${TYPOGRAPHY_PROPERTIES[field as keyof typeof TYPOGRAPHY_PROPERTIES]}: ${format(entry)};`);
+                    definedTypography[role]?.[band].push(TYPOGRAPHY_PROPERTIES[field as keyof typeof TYPOGRAPHY_PROPERTIES]);
                 }
             }
         });

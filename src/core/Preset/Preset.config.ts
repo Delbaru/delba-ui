@@ -1,31 +1,23 @@
+import { PRESET_STATE_SELECTORS } from './PresetStates';
+
 /** Disabled follows other states within each preset or explicit override tier. */
-export const PRESET_STATES = [
-    'hover',
-    'focus',
-    'focusWithin',
-    'focusVisible',
-    'active',
-    'pressed',
-    'checked',
-    'open',
-    'selected',
-    'error',
-    'disabled',
-] as const;
+export const PRESET_STATES = Object.keys(PRESET_STATE_SELECTORS) as readonly (keyof typeof PRESET_STATE_SELECTORS)[];
 
 export const PRESET_BANDS = ['d', 'm', 't'] as const;
 export const PRESET_TIERS = ['base', ...PRESET_STATES, 'explicit', ...PRESET_STATES.map(name => 'explicit_' + name)] as const;
 
 /** These are ordinary style props without a native component-specific class builder. */
-export const PRESET_STYLE_ONLY = [
-    'opacity',
-    'cursor',
-    'overflow',
-    'overflowX',
-    'overflowY',
-    'zIndex',
-    'boxShadow',
-] as const;
+export const PRESET_STYLE_PROPERTIES = {
+    opacity: 'opacity',
+    cursor: 'cursor',
+    overflow: 'overflow',
+    overflow_x: 'overflow-x',
+    overflow_y: 'overflow-y',
+    z_index: 'z-index',
+    box_shadow: 'box-shadow',
+} as const;
+
+export const PRESET_STYLE_ONLY = Object.keys(PRESET_STYLE_PROPERTIES);
 
 /** Visual configuration consumed by existing native multi-surface models, rather than CSS vars. */
 export const PRESET_NATIVE_VISUAL = [
@@ -33,41 +25,38 @@ export const PRESET_NATIVE_VISUAL = [
     'style',
     'variant',
     'size',
-    'font',
     'fill',
     'stroke',
-    'strokeWidth',
+    'stroke_width',
     'rotate',
     'field',
     'layout',
     'scroll',
-    'rootStyle',
-    'overlayStyle',
-    'overflowVisible',
-    'alignItems',
-    'justifyContent',
-    'rootW',
-    'rootMinW',
-    'rootMaxW',
-    'rootH',
-    'rootMinH',
-    'rootMaxH',
-    'rootR',
-    'rootTLR',
-    'rootTRR',
-    'rootBRR',
-    'rootBLR',
-    'rootBg',
-    'rootP',
-    'rootPt',
-    'rootPr',
-    'rootPb',
-    'rootPl',
-    'rootM',
-    'rootMt',
-    'rootMr',
-    'rootMb',
-    'rootMl',
+    'root_style',
+    'overlay_style',
+    'overflow_visible',
+    'root_w',
+    'root_min_w',
+    'root_max_w',
+    'root_h',
+    'root_min_h',
+    'root_max_h',
+    'root_r',
+    'root_tlr',
+    'root_trr',
+    'root_brr',
+    'root_blr',
+    'root_bg',
+    'root_p',
+    'root_pt',
+    'root_pr',
+    'root_pb',
+    'root_pl',
+    'root_m',
+    'root_mt',
+    'root_mr',
+    'root_mb',
+    'root_ml',
 ] as const;
 
 /** Shared CSS declaration order and native field destinations. The existing

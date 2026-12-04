@@ -1,5 +1,5 @@
 import type { MotionTime } from './timing';
-import type { MotionEasingRole, SerializedEasing } from './easing';
+import type { Role, SerializedEasing } from './easing';
 
 /** Tunable behavior defaults. Public durations are seconds; frame counts and safety tolerances stay internal. */
 export const MOTION_DEFAULTS = {
@@ -115,7 +115,7 @@ export const MOTION_TIMING_DEFAULTS = {
     verySlow: 1,
 };
 export type MotionDefaultGroup = keyof typeof MOTION_DEFAULTS;
-export type MotionDefaults<Time = MotionTime> = {
+export type Defaults<Time = MotionTime> = {
     [G in MotionDefaultGroup]: {
         [K in keyof (typeof MOTION_DEFAULTS)[G]]: K extends
             | 'duration'
@@ -127,11 +127,11 @@ export type MotionDefaults<Time = MotionTime> = {
             : number;
     };
 };
-export type MotionDefaultOverrides<Time = MotionTime> = {
-    readonly [G in MotionDefaultGroup]?: Partial<MotionDefaults<Time>[G]>;
+export type Overrides<Time = MotionTime> = {
+    readonly [G in MotionDefaultGroup]?: Partial<Defaults<Time>[G]>;
 };
 /** Shared NativeCarousel behavior. Instance props override these defaults; layout remains explicit. */
-export interface CarouselBehaviorDefaults {
+export interface CarouselDefaults {
     drag: boolean;
     rewind: boolean;
     loop: boolean;
@@ -141,17 +141,17 @@ export interface CarouselBehaviorDefaults {
     inertia: boolean;
     pauseInactiveMedia: boolean;
 }
-export const CAROUSEL_BEHAVIOR_DEFAULTS: CarouselBehaviorDefaults = {
+export const CAROUSEL_BEHAVIOR_DEFAULTS: CarouselDefaults = {
     drag: true, rewind: false, loop: false, orientation: 'horizontal', mousewheel: false,
     autoplay: false, inertia: false, pauseInactiveMedia: true,
 };
-export const resolveCarouselBehavior = (overrides?: Partial<CarouselBehaviorDefaults>): CarouselBehaviorDefaults =>
+export const resolveCarouselBehavior = (overrides?: Partial<CarouselDefaults>): CarouselDefaults =>
     ({ ...CAROUSEL_BEHAVIOR_DEFAULTS, ...overrides });
 export interface RuntimeMotionConfig {
     timing: Record<string, number>;
-    defaults: MotionDefaults<string | number>;
-    carousel: CarouselBehaviorDefaults;
-    easing: Record<MotionEasingRole, SerializedEasing>;
+    defaults: Defaults<string | number>;
+    carousel: CarouselDefaults;
+    easing: Record<Role, SerializedEasing>;
     inView: { rootMargin: string; threshold: number };
     scroll: {
         duration?: number;
@@ -173,14 +173,14 @@ export function isDefaultTime(key: string): boolean {
     );
 }
 export function resolveMotionDefaults(overrides?: {
-    readonly [G in MotionDefaultGroup]?: Partial<MotionDefaults<string | number>[G]>;
-}): MotionDefaults {
+    readonly [G in MotionDefaultGroup]?: Partial<Defaults<string | number>[G]>;
+}): Defaults {
     return Object.fromEntries(
         Object.entries(MOTION_DEFAULTS).map(([group, values]) => [
             group,
             { ...values, ...overrides?.[group as MotionDefaultGroup] },
         ]),
-    ) as MotionDefaults;
+    ) as Defaults;
 }
 export const motionDefaultVariable = (group: string, key: string): string =>
     `--t-m-${group.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

@@ -1,6 +1,6 @@
 'use client';
 
-import { cx } from '#core';
+import { classes as cx } from '#core';
 import { Flex } from '../../../Flex';
 import { Skeleton } from '../../../Skeleton';
 import type { InputValueProps } from '../InputControl';
@@ -8,11 +8,10 @@ import styles from './InputValue.module.scss';
 
 /** Native value and its visual time suffix share the same field binding. */
 export function InputValue({ control, decoration }: InputValueProps) {
-  const rootClass = styles.InputValue;
-  if (control.loading) return <Skeleton className={rootClass} h={[16, 16, 16]} />;
+  if (control.loading) return <Skeleton h={[16, 16, 16]} />;
   const inputProps = {
     ...control.inputProps,
-    className: cx(styles.field, control.field?.className),
+    className: cx(styles.InputValue, control.field?.className),
     style: control.field?.style,
   };
   if (!decoration.time)
@@ -20,13 +19,16 @@ export function InputValue({ control, decoration }: InputValueProps) {
       <input
           {...inputProps}
           ref={control.inputRef}
-          className={cx(rootClass, inputProps.className)}
           placeholder={decoration.phone ? '' : inputProps.placeholder}
       />
     );
   const mask = !control.feedback.text && decoration.time.showMask;
   return (
-    <Flex className={cx(rootClass, styles.timeRoot)} position={['relative', 'relative', 'relative']} minW={[0, 0, 0]}>
+    <Flex
+        className={styles.timeRoot}
+        position={['relative', 'relative', 'relative']}
+        min_w={[0, 0, 0]}
+    >
       {mask && decoration.time.suffix && (
         <input
             className={cx(inputProps.className, styles.timeMask)}

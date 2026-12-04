@@ -1,4 +1,16 @@
-import { MEDIA_QUERY } from '../base/breakpoints';
+import { TEXT_TRANSFORM, TEXT_ALIGN, WHITE_SPACE } from '../layout/typography';
+import { query as MEDIA_QUERY } from '../base/breakpoints';
+import {
+    ALIGN_CONTENT,
+    ALIGN_ITEMS,
+    ALIGN_SELF,
+    AUTO_FLOW,
+    DIRECTION,
+    DISPLAY,
+    JUSTIFY_CONTENT,
+    JUSTIFY_ITEMS,
+    WRAP,
+} from '../layout/flow';
 import { FONT_NAMES, TEXT_VARIANTS, TEXT_ROLES, TYPOGRAPHY_FIELDS, textToken } from '../base/typography';
 import { entryKey, expandShorthand, type UtilityEntry, type UtilityScalar } from './keys';
 
@@ -6,7 +18,7 @@ import { entryKey, expandShorthand, type UtilityEntry, type UtilityScalar } from
  * Реестр утилит — единственный источник правды для классов раскладки: из него рантайм берёт
  * имя класса, а генератор (`tools/utilities`) — CSS под него. Порядок массива — порядок в
  * таблице стилей: шорткат раньше своих полных свойств (`p` раньше `pt`, `r` раньше `tlr`,
- * `text` раньше `fontSize`), поэтому полное свойство побеждает шорткат на любом брейкпоинте.
+ * `font` раньше `font_size`), поэтому полное свойство побеждает шорткат на любом брейкпоинте.
  */
 
 export type Breakpoint = 'd' | 'n' | 'm' | 't';
@@ -94,38 +106,19 @@ const spaceOf = (property: string, words: ReadonlySet<string> = PLAIN_WORDS) => 
 
 const enumOf = (property: string, map: Readonly<Record<string, string>>) => ({
   declare: (value: UtilityEntry) => (typeof value === 'string' &&
-      value in map ? `${property}: ${map[value]}` : null),
+      Object.prototype.hasOwnProperty.call(map, value) ? `${property}: ${map[value]}` : null),
   domain: Object.keys(map),
 });
-
-const ALIGN_ITEMS = {
-    stretch: 'stretch',
-    center: 'center',
-    flex_start: 'flex-start',
-    flex_end: 'flex-end',
-    start: 'start',
-    end: 'end',
-    baseline: 'baseline'
-};
-const JUSTIFY_CONTENT = {
-    flex_start: 'flex-start',
-    flex_end: 'flex-end',
-    start: 'start',
-    end: 'end',
-    center: 'center',
-    space_between: 'space-between',
-    space_around: 'space-around',
-    space_evenly: 'space-evenly'
-};
 
 /** Имя варианта: вариант проекта или служебная роль кита (`core/base/typography.ts`). */
 
 /** Токены варианта `--font-*`, `--tt-*`, `--ls-*`; у роли — с фолбэком на прежний вариант. */
-const textVariant = (value: UtilityEntry) => {
+const fontVariant = (value: UtilityEntry) => {
   if (value === 'inherit') return 'font: inherit; text-transform: inherit; letter-spacing: inherit';
   if (typeof value !== 'string') return null;
   const token = textToken(value);
   const configured = TYPOGRAPHY_FIELDS as Readonly<Record<string, Readonly<Record<'desktop' | 'mobile' | 'tablet', readonly string[]>>>>;
+  if (!Object.hasOwn(configured, value)) return null;
   const fields = configured[value];
   if (!fields) return null;
   return (['desktop', 'mobile', 'tablet'] as const).map(band => {
@@ -134,8 +127,8 @@ const textVariant = (value: UtilityEntry) => {
   }).filter(Boolean).join(' ');
 };
 
-/** Словарь `text`: варианты проекта (не заданы — прежний набор), роли кита и `inherit`. */
-export const textDomain = (variants: readonly string[] = TEXT_VARIANTS): string[] => [...variants, ...Object.keys(TEXT_ROLES), 'inherit'];
+/** Словарь `font`: варианты проекта (не заданы — прежний набор), роли кита и `inherit`. */
+export const fontDomain = (variants: readonly string[] = TEXT_VARIANTS): string[] => [...variants, ...Object.keys(TEXT_ROLES), 'inherit'];
 
 /** Высота строки: число — доля (`1.2` → класс `lineHeight_1.2`) или `normal`. */
 const lineHeight = (value: UtilityEntry) => {
@@ -146,21 +139,21 @@ const lineHeight = (value: UtilityEntry) => {
 
 const range = (from: number, to: number, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
-export const UTILITIES: readonly Utility[] = [
+const utilities = [
   {
       name: 'display',
-      ...enumOf('display', { flex: 'flex', block: 'block', contents: 'contents', 'inline-flex': 'inline-flex', 'inline-block': 'inline-block' })
+      ...enumOf('display', DISPLAY)
   },
   {
       name: 'w',
       declare: lengthOf('width', SIZE_WORDS)
   },
   {
-      name: 'minW',
+      name: 'min_w',
       declare: lengthOf('min-width', SIZE_WORDS)
   },
   {
-      name: 'maxW',
+      name: 'max_w',
       declare: lengthOf('max-width', MAX_WORDS)
   },
   {
@@ -168,11 +161,11 @@ export const UTILITIES: readonly Utility[] = [
       declare: lengthOf('height', SIZE_WORDS)
   },
   {
-      name: 'minH',
+      name: 'min_h',
       declare: lengthOf('min-height', SIZE_WORDS)
   },
   {
-      name: 'maxH',
+      name: 'max_h',
       declare: lengthOf('max-height', MAX_WORDS)
   },
 
@@ -274,7 +267,7 @@ export const UTILITIES: readonly Utility[] = [
       declare: literalOf('color')
   },
   {
-      name: 'placeholderColor',
+      name: 'placeholder_color',
       declare: literalOf('--field-placeholder-color')
   },
 
@@ -283,24 +276,24 @@ export const UTILITIES: readonly Utility[] = [
       declare: lengthOf('gap')
   },
   {
-      name: 'rowGap',
+      name: 'row_gap',
       declare: lengthOf('row-gap')
   },
   {
-      name: 'columnGap',
+      name: 'column_gap',
       declare: lengthOf('column-gap')
   },
 
   {
-      name: 'borderW',
+      name: 'border_width',
       declare: lengthOf('border-width')
   },
   {
-      name: 'borderS',
+      name: 'border_style',
       ...enumOf('border-style', { solid: 'solid', dashed: 'dashed', dotted: 'dotted', double: 'double', none: 'none' })
   },
   {
-      name: 'borderC',
+      name: 'border_color',
       declare: literalOf('border-color')
   },
   {
@@ -308,60 +301,53 @@ export const UTILITIES: readonly Utility[] = [
       declare: literalOf('border')
   },
   {
-      name: 'borderT',
+      name: 'border_top',
       declare: literalOf('border-top')
   },
   {
-      name: 'borderR',
+      name: 'border_right',
       declare: literalOf('border-right')
   },
   {
-      name: 'borderB',
+      name: 'border_bottom',
       declare: literalOf('border-bottom')
   },
   {
-      name: 'borderL',
+      name: 'border_left',
       declare: literalOf('border-left')
   },
 
   {
       name: 'dir',
-      ...enumOf('flex-direction', {
-          row: 'row',
-          'row-reverse': 'row-reverse',
-          row_reverse: 'row-reverse',
-          column: 'column',
-          'column-reverse': 'column-reverse',
-          column_reverse: 'column-reverse',
-      })
+      ...enumOf('flex-direction', DIRECTION)
   },
   {
       name: 'wrap',
-      ...enumOf('flex-wrap', { nowrap: 'nowrap', wrap: 'wrap', wrap_reverse: 'wrap-reverse' })
+      ...enumOf('flex-wrap', WRAP)
   },
   {
       name: 'align',
       ...enumOf('align-items', ALIGN_ITEMS)
   },
   {
-      name: 'alignSelf',
-      ...enumOf('align-self', { auto: 'auto', ...ALIGN_ITEMS })
+      name: 'align_self',
+      ...enumOf('align-self', ALIGN_SELF)
   },
   {
       name: 'justify',
       ...enumOf('justify-content', JUSTIFY_CONTENT)
   },
   {
-      name: 'justifyItems',
-      ...enumOf('justify-items', { start: 'start', end: 'end', center: 'center', stretch: 'stretch' })
+      name: 'justify_items',
+      ...enumOf('justify-items', JUSTIFY_ITEMS)
   },
   {
-      name: 'alignContent',
-      ...enumOf('align-content', { start: 'start', end: 'end', center: 'center', stretch: 'stretch', space_between: 'space-between', space_around: 'space-around', space_evenly: 'space-evenly' })
+      name: 'align_content',
+      ...enumOf('align-content', ALIGN_CONTENT)
   },
   {
-      name: 'autoFlow',
-      ...enumOf('grid-auto-flow', { row: 'row', column: 'column', dense: 'dense', row_dense: 'row dense', column_dense: 'column dense' })
+      name: 'auto_flow',
+      ...enumOf('grid-auto-flow', AUTO_FLOW)
   },
 
   {
@@ -373,75 +359,75 @@ export const UTILITIES: readonly Utility[] = [
       declare: numberOf('grid-template-rows', (n) => `repeat(${n}, minmax(0, 1fr))`)
   },
   {
-      name: 'colSpan',
+      name: 'col_span',
       declare: numberOf('grid-column-end', (n) => `span ${n}`)
   },
   {
-      name: 'rowSpan',
+      name: 'row_span',
       declare: numberOf('grid-row-end', (n) => `span ${n}`)
   },
   {
-      name: 'colStart',
+      name: 'col_start',
       declare: numberOf('grid-column-start')
   },
   {
-      name: 'colEnd',
+      name: 'col_end',
       declare: numberOf('grid-column-end')
   },
   {
-      name: 'rowStart',
+      name: 'row_start',
       declare: numberOf('grid-row-start')
   },
   {
-      name: 'rowEnd',
+      name: 'row_end',
       declare: numberOf('grid-row-end')
   },
 
   {
-      name: 'text',
-      declare: textVariant,
-      domain: textDomain()
+      name: 'font',
+      declare: fontVariant,
+      domain: fontDomain()
   },
   {
-      name: 'fontSize',
+      name: 'font_size',
       declare: lengthOf('font-size')
   },
   {
-      name: 'fontWeight',
+      name: 'font_weight',
       declare: numberOf('font-weight'),
       domain: range(100, 900, 100)
   },
   {
-      name: 'lineHeight',
+      name: 'line_height',
       declare: lineHeight
   },
   {
-      name: 'fontFamily',
+      name: 'font_family',
       ...enumOf('font-family', { ...Object.fromEntries(FONT_NAMES.map(name => [name, `var(--font-family-${textToken(name)})`])), inherit: 'inherit' })
   },
   {
-      name: 'textTransform',
-      ...enumOf('text-transform', { none: 'none', uppercase: 'uppercase', lowercase: 'lowercase', capitalize: 'capitalize' })
+      name: 'text_transform',
+      ...enumOf('text-transform', TEXT_TRANSFORM)
   },
   {
-      name: 'letterSpacing',
+      name: 'letter_spacing',
       declare: lengthOf('letter-spacing', new Set(['normal']))
   },
   {
-      name: 'textAlign',
-      ...enumOf('text-align', { left: 'left', right: 'right', center: 'center', justify: 'justify', start: 'start', end: 'end' })
+      name: 'text_align',
+      ...enumOf('text-align', TEXT_ALIGN)
   },
   {
-      name: 'whiteSpace',
-      ...enumOf('white-space', { normal: 'normal', nowrap: 'nowrap', pre: 'pre', 'pre-wrap': 'pre-wrap', 'pre-line': 'pre-line', 'break-spaces': 'break-spaces' })
+      name: 'white_space',
+      ...enumOf('white-space', WHITE_SPACE)
   },
 
   {
-      name: 'objectFit',
+      name: 'object_fit',
       ...enumOf('object-fit', { contain: 'contain', cover: 'cover', fill: 'fill', none: 'none', scale_down: 'scale-down' })
   },
   {
-      name: 'objectPosition',
+      name: 'object_position',
       ...enumOf('object-position', {
       center: 'center', top: 'top', bottom: 'bottom', left: 'left', right: 'right',
       top_left: 'top left', top_center: 'top center', top_right: 'top right', center_left: 'center left',
@@ -470,21 +456,16 @@ export const UTILITIES: readonly Utility[] = [
           /^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/.test(ratio) ? `aspect-ratio: ${ratio}` : null;
     },
   },
-];
+] as const satisfies readonly Utility[];
+
+export const UTILITIES: readonly Utility[] = utilities;
 
 const UTILITY_BY_NAME: ReadonlyMap<string, Utility> = new Map(UTILITIES.map((utility) => [utility.name, utility]));
 
-/** Синонимы, которые компоненты принимают пропом. */
-const PROP_ALIASES: Readonly<Record<string, string>> = {
-    aspectRatio: 'ratio',
-    borderTLR: 'tlr',
-    borderTRR: 'trr',
-    borderBRR: 'brr',
-    borderBLR: 'blr',
-};
+export type UtilityProperty = (typeof utilities)[number]['name'];
 
-/** Утилита по имени пропа, поля объекта или префикса построителя (`c.value('gap', gap)`). */
-export const resolveUtility = (name: string): Utility | undefined => UTILITY_BY_NAME.get(PROP_ALIASES[name] ?? name);
+/** A visual prop has one registered name; legacy aliases are not admitted. */
+export const resolveUtility = (name: string): Utility | undefined => UTILITY_BY_NAME.get(name);
 
 /** Класс утилиты без брейкпоинта; `null` — значение не подходит. */
 export function utilityClassName(utility: Utility, value: UtilityEntry): string | null {

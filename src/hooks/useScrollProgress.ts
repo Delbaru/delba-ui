@@ -2,7 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 
-import { MEDIA_QUERY } from '../core/base/breakpoints';
+import { query } from '../core/base/breakpoints';
 import { timeResponse } from '../core/base/damping';
 import { subscribeWindowScroll } from '../core/Scroll/Smooth/scroll-events';
 
@@ -20,7 +20,7 @@ export function useScrollProgress(surface: RefObject<HTMLElement | null>, { lag 
         const { ownerDocument: document } = el;
         const view = document.defaultView;
         if (!view) return;
-        const still = view.matchMedia(MEDIA_QUERY.reducedMotion);
+        const still = view.matchMedia(query.reducedMotion);
         let shown = 0;
         let target = 0;
         let frame = 0;

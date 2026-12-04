@@ -4,7 +4,7 @@ import React, { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import { SurfaceScope } from '../../../src/core/Surface';
-import { usePopup, TooltipScope, type PopupOptions } from '../../../src/core/Popup/Popup';
+import { usePopup, TooltipScope, type Options } from '../../../src/core/Popup/Popup';
 import { PresetStyles } from '../../../src/next-styles';
 
 function setup() {
@@ -59,12 +59,12 @@ test('suspension closes real portals and clears pending touch, hover and tooltip
     const fixture = setup();
     context.mock.timers.enable({ apis: ['setTimeout'] });
     let active!: (value: boolean) => void;
-    let configure!: (value: PopupOptions | undefined) => void;
+    let configure!: (value: Options | undefined) => void;
     let scope!: (value: boolean) => void;
     let popup!: ReturnType<typeof usePopup>;
     const menu = <button role="menuitem">Action</button>;
     function Owner() {
-        const [options, setOptions] = useState<PopupOptions | undefined>({ preset: 'context', children: menu });
+        const [options, setOptions] = useState<Options | undefined>({ preset: 'context', children: menu });
         configure = setOptions;
         popup = usePopup(options);
         return <><button data-trigger ref={popup.anchor as React.Ref<HTMLButtonElement>}

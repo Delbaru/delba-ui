@@ -151,7 +151,7 @@ test('component static fallback keeps only field typography and leaves compiled 
 
 test('compiler proofs share one typography owner before disjoint canonical and component leaves', () => {
     const compiler = createPresetCompiler();
-    compiler.collect({ tiers: ['base', 'explicit'], props: { color: 'var(--component-color)', fontWeight: 600, p: 8 } });
+    compiler.collect({ tiers: ['base', 'explicit'], props: { color: 'var(--component-color)', font_weight: 600, p: 8 } });
     const output = compiler.render(starterFrontend.responsive);
     const markers = [...output.css.matchAll(/var\(--(duv[RF][0-9a-z]+)\)/g)].map(match => match[1]!);
     assert.ok(markers.length >= PRESET_TIERS.length * 3 * PRESET_RETAINED_FIELD_TYPOGRAPHY.length);
@@ -168,4 +168,12 @@ test('compiler proofs share one typography owner before disjoint canonical and c
     assert.ok(output.componentCssModule.includes('.Version_' + output.version));
     assert.equal(output.cssModule, output.componentCssModule);
     assert.doesNotMatch(output.cssModule, /@import/);
+});
+
+
+test('native state dictionary projects snake case tokens without inherited or legacy names', () => {
+    assert.match(presetStateSelector('focus_within'), /:focus-within/);
+    assert.match(presetStateSelector('explicit_focus_visible'), /state~="focus_visible"/);
+    for (const old of ['focusWithin', 'focusVisible', 'constructor', 'toString', '__proto__'])
+        assert.equal(presetStateSelector(old), '');
 });

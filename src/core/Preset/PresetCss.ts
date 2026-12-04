@@ -1,3 +1,4 @@
+import { PRESET_STATE_SELECTORS } from './PresetStates';
 import { PRESET_BANDS, PRESET_FIELD_PROPERTIES, PRESET_PROPERTIES } from './Preset.config';
 import { responsiveMedia, type ResponsiveDefinition } from '../base/responsive-definition';
 
@@ -20,20 +21,7 @@ export function presetMedia(responsive: ResponsiveDefinition): Media {
 
 // The selector contract formerly lived in the nested Sass loops. Keep
 // its exact specificity, state ordering and field-root computation here.
-const states: Readonly<Record<string, string>> = {
-    "base": "",
-    "hover": ":is(:hover, [state~=\"hover\"]):not(:is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"]))):not(:is([state~=\"error\"], [aria-invalid]:not([aria-invalid=\"false\"]), :has(> [data-ui-preset-field][state~=\"error\"])))",
-    "focus": ":is(:focus-within, [state~=\"focus\"]):not(:is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"]))):not(:is([state~=\"error\"], [aria-invalid]:not([aria-invalid=\"false\"]), :has(> [data-ui-preset-field][state~=\"error\"])))",
-    "focusWithin": ":is(:focus-within, [state~=\"focusWithin\"]):not(:is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"]))):not(:is([state~=\"error\"], [aria-invalid]:not([aria-invalid=\"false\"]), :has(> [data-ui-preset-field][state~=\"error\"])))",
-    "focusVisible": ":is(:focus-visible, [state~=\"focusVisible\"], :has(:focus-visible)):not(:is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"]))):not(:is([state~=\"error\"], [aria-invalid]:not([aria-invalid=\"false\"]), :has(> [data-ui-preset-field][state~=\"error\"])))",
-    "active": ":is([state~=\"active\"], [aria-current]:not([aria-current=\"false\"]), :has(> [data-ui-preset-field][state~=\"active\"])):not(:is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"])))",
-    "pressed": ":is(:active, [state~=\"pressed\"], [aria-pressed=\"true\"]):not(:is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"])))",
-    "checked": ":is(:checked, [state~=\"checked\"], [aria-checked=\"true\"], label:has(input:checked))",
-    "open": ":is([open], [state~=\"open\"], [aria-expanded=\"true\"])",
-    "selected": ":is([state~=\"selected\"], [aria-selected=\"true\"], :where([state~=\"selected\"], [aria-selected=\"true\"]) *)",
-    "error": ":is([state~=\"error\"], [aria-invalid]:not([aria-invalid=\"false\"]), :has(> [data-ui-preset-field][state~=\"error\"]))",
-    "disabled": ":is(:disabled, [disabled], [aria-disabled=\"true\"], [state~=\"disabled\"], label:has(input:disabled), :has(> [data-ui-preset-field][state~=\"disabled\"]))"
-};
+
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const fieldProperties = new Set<string>(PRESET_FIELD_PROPERTIES);
 export const presetTargetSelector = (target: Target, anchor: string, scope: PresetCssScope = 'module') =>
@@ -49,7 +37,11 @@ export function presetDeliverySelector(names: readonly string[], aliases: Readon
     const classes = [...new Set(names.flatMap(name => [name, ...(aliases?.get(name) ?? [])]))].sort(compare).map(globalClass);
     return classes.length === 1 ? classes[0]! : ':is(' + classes.join(',') + ')';
 }
-export const presetStateSelector = (tier: string) => states[tier.replace(/^explicit_/, '')] ?? '';
+export const presetStateSelector = (tier: string): string => {
+    const name = tier.replace(/^explicit_/, '');
+    return Object.hasOwn(PRESET_STATE_SELECTORS, name)
+        ? PRESET_STATE_SELECTORS[name as keyof typeof PRESET_STATE_SELECTORS] : '';
+};
 export const presetWithState = (selector: string, state: string) => state ? selector + ':where(' + state + ')' : selector;
 export const emitPresetRule = (selector: string, body: string) => body ? selector + '{' + body + '}\n' : '';
 export const PRESET_FIELD_CHILD = ' > :where([data-ui-preset-field])';

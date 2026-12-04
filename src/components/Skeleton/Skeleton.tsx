@@ -2,14 +2,17 @@
 
 import { Flex } from '../Flex';
 import { useSkeleton } from './Skeleton.model';
-import type { SkeletonProps } from './Skeleton.types';
-export type { SkeletonProps } from './Skeleton.types';
+import type { Props } from './Skeleton.types';
+export type { Props } from './Skeleton.types';
 
-export function Skeleton(props: SkeletonProps) {
+export function Skeleton(props: Props) {
     const skeleton = useSkeleton(props);
     return (
         <Flex {...skeleton.root}>
-            {skeleton.stripes.map((stripe, index) => <Flex key={index} {...stripe} />)}
+            {skeleton.stripes.map((stripe, index) => <Flex
+                key={index}
+                {...stripe}
+            />)}
         </Flex>
     );
 }

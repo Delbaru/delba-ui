@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderAsyncContent, useAsync } from '../../../src/core/Async/Async';
-import type { AsyncPhase } from '../../../src/core/Async/Phase';
+import type { Phase as AsyncPhase } from '../../../src/core/Async/Phase';
 
 test('an explicit zero delay shows loading on the first commit without delaying ready content', async context => {
     const dom = new JSDOM('<div id="root"></div>');

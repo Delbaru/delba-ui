@@ -1,6 +1,6 @@
 import { assetUrl, pad } from '#core';
-import type { FlexProps } from '../Flex';
-import type { MediaSource, VideoPlayerControlKey } from './VideoPlayer.types';
+import type { Props as FlexProps } from '../Flex';
+import type { MediaSource, ControlKey as VideoPlayerControlKey } from './VideoPlayer.types';
 import playIcon from '#icons/controls/play.svg';
 import pauseIcon from '#icons/controls/pause.svg';
 import volumeIcon from '#icons/controls/volume.svg';

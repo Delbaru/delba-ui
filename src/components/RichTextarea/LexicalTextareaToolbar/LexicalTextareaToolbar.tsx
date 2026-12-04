@@ -21,7 +21,12 @@ export function LexicalTextareaToolbar({ hasVariables, allowLink = true }: { has
         grow={[1, 1, 1]}
     >
       {toolbarGroups.map((group, groupIndex) => (
-        <Flex key={groupIndex} dir={['row', 'row', 'row']} align={['center', 'center', 'center']} gap={[16, 16, 16]}>
+        <Flex
+            key={groupIndex}
+            dir={['row', 'row', 'row']}
+            align={['center', 'center', 'center']}
+            gap={[16, 16, 16]}
+        >
           {group.map((action) => (
             <LexicalTextareaToolbarButton
                 key={action.ariaLabel}
@@ -41,7 +46,10 @@ export function LexicalTextareaToolbar({ hasVariables, allowLink = true }: { has
       ))}
 
       {hasVariables && (
-        <Text variant={['micro', null, null]} color='var(--text-muted)'>{UI_MESSAGES.richTextarea.variableHint}</Text>
+        <Text
+            font={['micro', null, null]}
+            color='var(--text-muted)'
+        >{UI_MESSAGES.richTextarea.variableHint}</Text>
       )}
     </Flex>
   );

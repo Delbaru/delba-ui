@@ -1,13 +1,13 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
-import { MEDIA_QUERY } from '../base/breakpoints';
+import { query } from '../base/breakpoints';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { completeAsyncPhase, syncAsyncPhase, type AsyncPhase } from './Phase';
+import { completeAsyncPhase, syncAsyncPhase, type Phase } from './Phase';
 
 export function useAsyncPresence(pending: boolean, timing: { delay?: number; hide?: number } = {}, enabled = true) {
-    const reduced = useMediaQuery(MEDIA_QUERY.reducedMotion, enabled);
-    const [phase, setPhase] = useState<AsyncPhase>(pending ? 'waiting' : 'idle');
+    const reduced = useMediaQuery(query.reducedMotion, enabled);
+    const [phase, setPhase] = useState<Phase>(pending ? 'waiting' : 'idle');
     const synchronized = enabled ? syncAsyncPhase(phase, pending, reduced) : 'idle';
     const next = synchronized === 'waiting' && timing.delay === 0 ? 'visible' : synchronized;
     if (next !== phase) setPhase(next);

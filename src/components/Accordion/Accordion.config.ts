@@ -1,7 +1,7 @@
-import { ui } from '#ui';
+import * as frontend from '#frontend';
 import { ACCORDION_ITEM_DEFAULTS } from './AccordionItem/AccordionItem.config';
 
-export const accordion = ui.disclosure.define({
+export const accordion = frontend.disclosure.define({
   defaults: {
     dir: ['column', 'column', 'column'],
     headingAs: 'h3',

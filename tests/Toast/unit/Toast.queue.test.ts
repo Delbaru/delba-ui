@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { appendToast } from '../../../src/components/Toast/Toast.queue';
-import type { ToastItem } from '../../../src/components/Toast/Toast.types';
+import type { Item as ToastItem } from '../../../src/components/Toast/Toast.types';
 
 const item = (id: string, open = true): ToastItem => ({ id, title: id, open });
 

@@ -1,4 +1,4 @@
 export { Checkbox } from './Checkbox';
-export type { CheckboxProps, CheckboxIndicatorOptions } from './Checkbox.types';
+export type { IndicatorOptions } from './Checkbox.types';
 
-export type { CheckboxPresets } from './Checkbox.types';
+export type { Props } from './Checkbox.types';

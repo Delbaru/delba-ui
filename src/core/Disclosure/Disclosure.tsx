@@ -4,26 +4,20 @@ import { createContext, useCallback, useContext, useId, useRef, useState, type M
 import { resolveResponsiveWithDefaults } from '../base/responsive';
 import type { WithRef } from '../base/with-ref';
 import { type ComponentStateValue, mergeComponentStates, normalizeComponentState } from '../component-state';
-import { composeEventHandlers } from '../composeEventHandlers';
+import { compose } from '../composeEventHandlers';
 import { useNavigation } from '../Navigation';
 import { holdVisibleScrollPosition } from '../Scroll/Position';
 import { useMergedRefs } from '../useMergedRefs';
-import type {
-  DisclosureDefinition,
-  DisclosureHeading,
-  DisclosureItemProps,
-  DisclosureProps,
-  DisclosureCollapseOptions,
-} from './Disclosure.types';
+import type { Definition, Heading, ItemProps, Props, CollapseOptions } from './Disclosure.types';
 import { disclosureKeys, nextDisclosureKeys } from './Selection';
 
 const ROOT = 'data-ui-disclosure';
 
-export interface DisclosureController {
-  readonly definition: DisclosureDefinition;
-  readonly headingAs: DisclosureHeading;
+export interface Controller {
+  readonly definition: Definition;
+  readonly headingAs: Heading;
   readonly indicator: ReactNode;
-  readonly collapse?: DisclosureCollapseOptions;
+  readonly collapse?: CollapseOptions;
   register(node: HTMLElement): () => void;
   isOpen(value: string): boolean;
   isLocked(value: string): boolean;
@@ -31,22 +25,22 @@ export interface DisclosureController {
   reveal(value: string): void;
 }
 
-const DisclosureContext = createContext<DisclosureController | null>(null);
+const DisclosureContext = createContext<Controller | null>(null);
 
-export function DisclosureScope({ disclosure, children }: { disclosure: DisclosureController; children: ReactNode }) {
+export function DisclosureScope({ disclosure, children }: { disclosure: Controller; children: ReactNode }) {
   return <DisclosureContext.Provider value={disclosure}>{children}</DisclosureContext.Provider>;
 }
 
-function surfaceUi(ui: DisclosureProps['ui']) {
-  if (!ui) return undefined;
-  return { ...ui, collapse: undefined, disclosure: undefined };
+function surfaceFrontend(frontend: Props['frontend']) {
+  if (!frontend) return undefined;
+  return { ...frontend, collapse: undefined, disclosure: undefined };
 }
 
-export function useDisclosure(definition: DisclosureDefinition, props: WithRef<DisclosureProps, HTMLElement>) {
+export function useDisclosure(definition: Definition, props: WithRef<Props, HTMLElement>) {
   const {
     ref,
     id,
-    ui,
+    frontend,
     dir,
     onKeyDown,
     multiple,
@@ -99,7 +93,7 @@ export function useDisclosure(definition: DisclosureDefinition, props: WithRef<D
     return true;
   };
 
-  const disclosure: DisclosureController = {
+  const disclosure: Controller = {
       definition,
       headingAs,
       indicator,
@@ -127,10 +121,9 @@ export function useDisclosure(definition: DisclosureDefinition, props: WithRef<D
       'data-state': open.length > 0 ? 'open' : 'closed',
       dir: resolveResponsiveWithDefaults(dir, definition.defaults.dir),
       href: undefined,
-      collapse: undefined,
-      ui: surfaceUi(ui),
+      frontend: surfaceFrontend(frontend),
       ref: rootRef,
-      onKeyDown: composeEventHandlers(onKeyDown, navigation.onKeyDown, { cancelable: true }),
+      onKeyDown: compose(onKeyDown, navigation.onKeyDown, { cancelable: true }),
     },
   };
 }
@@ -140,11 +133,11 @@ function disclosureState(open: boolean, authored: ComponentStateValue) {
   return mergeComponentStates(open ? 'open' : undefined, states);
 }
 
-export function useDisclosureItem(definition: DisclosureDefinition, props: WithRef<DisclosureItemProps, HTMLElement>) {
+export function useDisclosureItem(definition: Definition, props: WithRef<ItemProps, HTMLElement>) {
   const {
     value, headingAs, indicator, trigger, panelProps, collapse, disabled = false, children: _children, ...shell
   } = props;
-  const { content: _content, onClick, ref, ui, ...button } = trigger;
+  const { content: _content, onClick, ref, frontend, ...button } = trigger;
   const disclosure = useContext(DisclosureContext);
   const itemId = useId();
   const register = disclosure?.register;
@@ -174,8 +167,7 @@ export function useDisclosureItem(definition: DisclosureDefinition, props: WithR
       state: disclosureState(open, shell.state),
       'data-disabled': disabled || undefined,
       href: undefined,
-      collapse: undefined,
-      ui: surfaceUi(shell.ui),
+      frontend: surfaceFrontend(shell.frontend),
     },
     heading: { as: headingAs ?? disclosure.headingAs },
     trigger: {
@@ -189,14 +181,14 @@ export function useDisclosureItem(definition: DisclosureDefinition, props: WithR
       'aria-controls': panelId,
       'aria-disabled': disabled || disclosure.isLocked(value) || undefined,
       ref: triggerRef,
-      ui: ui?.popup ? { popup: ui.popup } : undefined,
+      frontend: frontend?.popup ? { popup: frontend.popup } : undefined,
       w: defaults?.w !== undefined ? resolveResponsiveWithDefaults(button.w, defaults.w) : button.w,
-      justifyContent: defaults?.justifyContent !== undefined
-        ? resolveResponsiveWithDefaults(button.justifyContent, defaults.justifyContent)
-        : button.justifyContent,
-      textAlign: defaults?.textAlign !== undefined
-        ? resolveResponsiveWithDefaults(button.textAlign, defaults.textAlign)
-        : button.textAlign,
+      justify: defaults?.justify !== undefined
+        ? resolveResponsiveWithDefaults(button.justify, defaults.justify)
+        : button.justify,
+      text_align: defaults?.text_align !== undefined
+        ? resolveResponsiveWithDefaults(button.text_align, defaults.text_align)
+        : button.text_align,
       state: disclosureState(open, button.state),
       onClick(event: MouseEvent<HTMLButtonElement>) {
         const result = onClick?.(event);
@@ -215,14 +207,16 @@ export function useDisclosureItem(definition: DisclosureDefinition, props: WithR
       dir: resolveResponsiveWithDefaults(panelProps?.dir, dir),
       state: disclosureState(open, panelProps?.state),
       href: undefined,
-      ui: surfaceUi(panelProps?.ui),
-      collapse: {
-        fade: true,
-        keepMounted: true,
-        ...disclosure.collapse,
-        ...collapse,
-        open,
-        onFound: () => disclosure.reveal(value),
+      frontend: {
+        ...surfaceFrontend(panelProps?.frontend),
+        collapse: {
+          fade: true,
+          keepMounted: true,
+          ...disclosure.collapse,
+          ...collapse,
+          open,
+          onFound: () => disclosure.reveal(value),
+        },
       },
     },
     indicator: indicator === undefined ? disclosure.indicator : indicator,

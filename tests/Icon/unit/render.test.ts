@@ -4,16 +4,47 @@ import { createElement, type SVGProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { Icon } from '../../../src/components/Icon/Icon';
+import { register } from '../../../src/components/Icon/useFetchedSvg';
 
 function TestIcon(props: SVGProps<SVGSVGElement>) {
   return createElement('svg', props, createElement('path', { d: 'M0 0h24v24H0z' }));
 }
 
+test('named raw SVG and components render synchronously through the SSR registry', () => {
+  register({
+    'test/raw': '<svg viewBox="0 0 32 16" fill="none"><path stroke="currentColor" d="M1 1"/></svg>',
+    'test/component': TestIcon,
+  });
+  const raw = renderToStaticMarkup(createElement(Icon, {
+    name: 'test/raw',
+    'aria-label': 'Registered glyph',
+    stroke_width: 2,
+  }));
+  assert.match(raw, /viewBox="0 0 32 16"/);
+  assert.match(raw, /aria-label="Registered glyph"/);
+  assert.match(raw, /<path[^>]*d="M1 1"/);
+  assert.doesNotMatch(raw, /data-icon-loading|stroke_width=/);
+  assert.match(renderToStaticMarkup(createElement(Icon, { name: 'test/component' })), /M0 0h24v24H0z/);
+  assert.equal(renderToStaticMarkup(createElement(Icon, { name: 'test/unregistered' })), '');
+});
+
+test('named hover sources keep the ordered accessible stack', () => {
+  register({ 'test/default': TestIcon, 'test/hover': TestIcon });
+  const markup = renderToStaticMarkup(createElement(Icon, {
+    name: 'test/default',
+    hover: { name: 'test/hover' },
+    'aria-label': 'Named stack',
+  }));
+  assert.match(markup, /data-icon-stack="true"/);
+  assert.ok(markup.indexOf('data-icon-layer="default"') < markup.indexOf('data-icon-layer="hover"'));
+  assert.match(markup, /data-icon-layer="hover"[^>]*aria-hidden="true"/);
+});
+
 test('Icon keeps the link as the interactive owner and renders its optional root frame', () => {
   const markup = renderToStaticMarkup(createElement(Icon, {
     component: TestIcon,
     href: '/products/ring',
-    rootW: 40,
+    root_w: 40,
     'aria-label': 'View ring',
   }));
 
@@ -46,7 +77,7 @@ test('hover variant composes one stack with ordered default and hover glyphs', (
 test('plain tooltip anchors to the focusable SVG without adding a wrapper', () => {
   const markup = renderToStaticMarkup(createElement(Icon, {
     component: TestIcon,
-    ui: { popup: { preset: 'tooltip', text: 'Details' } },
+    frontend: { popup: { preset: 'tooltip', text: 'Details' } },
     'aria-describedby': 'existing-description',
   }));
 
@@ -60,9 +91,9 @@ test('linked icon puts the popup trigger on the link even when frame and stack e
   const markup = renderToStaticMarkup(createElement(Icon, {
     component: TestIcon,
     hover: TestIcon,
-    rootW: 40,
+    root_w: 40,
     href: '/products/ring',
-    ui: { popup: { preset: 'tooltip', text: 'Details' } },
+    frontend: { popup: { preset: 'tooltip', text: 'Details' } },
   }));
 
   assert.match(markup, /^<a\b[^>]*data-ui-popup-trigger=""/);
@@ -72,7 +103,7 @@ test('linked icon puts the popup trigger on the link even when frame and stack e
 test('idle glow uses the HTML frame and leaves the glyph structure valid', () => {
   const markup = renderToStaticMarkup(createElement(Icon, {
     component: TestIcon,
-    animate: { idle: { effect: 'glow' } },
+    frontend: { motion: { animate: { idle: { effect: 'glow' } } } },
   }));
 
   assert.match(markup, /^<span\b[^>]*data-ui-idle="glow"/);
@@ -83,11 +114,13 @@ test('idle glow uses the HTML frame and leaves the glyph structure valid', () =>
 test('framed Icon stays inline inside a paragraph with collapse and source change', () => {
   const markup = renderToStaticMarkup(createElement('p', null, createElement(Icon, {
     component: TestIcon,
-    rootW: 40,
-    rootClassName: 'example-icon-frame',
-    collapse: { open: true },
-    animate: { change: { effect: 'spin' } },
-    ui: { popup: { preset: 'tooltip', text: 'Details' } },
+    root_w: 40,
+    root_class_name: 'example-icon-frame',
+    frontend: {
+      collapse: { open: true },
+      motion: { animate: { change: { effect: 'spin' } } },
+      popup: { preset: 'tooltip', text: 'Details' },
+    },
     'aria-label': 'Product details',
   })));
 

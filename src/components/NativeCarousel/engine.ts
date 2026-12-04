@@ -1,6 +1,6 @@
-﻿import { carouselTrackPosition, moveCarouselTrack } from '../../core/base/carousel-motion';
-import { cubicBezier, type MotionEasingPreset } from '../../core/base/easing';
-import { MEDIA_QUERY } from '../../core/base/breakpoints';
+import { carouselTrackPosition, moveCarouselTrack } from '../../core/base/carousel-motion';
+import { cubicBezier, type Preset as MotionEasingPreset } from '../../core/base/easing';
+import { query as MEDIA_QUERY } from '../../core/base/breakpoints';
 import { observeAnimationVisibility } from '../../core/base/animation-visibility';
 import type { Transition } from '../../core/base/transition';
 import { publishCarouselControlsSnapshot, resetCarouselControlsSnapshot } from '../Carousel/controls';

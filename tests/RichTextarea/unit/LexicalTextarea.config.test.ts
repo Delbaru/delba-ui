@@ -15,7 +15,7 @@ test('required precedes lengths and custom validation while optional empty value
 });
 
 test('editor frame dimensions and root layout remain distinct', () => {
-  const layout = editorLayout({ p: [16, 12, 16], minH: [220, 180, 220], grow: [1, 1, 1], position: ['fixed', 'fixed', 'fixed'] });
-  assert.deepEqual(layout.field, { p: [16, 12, 16], minH: [220, 180, 220] });
+  const layout = editorLayout({ p: [16, 12, 16], min_h: [220, 180, 220], grow: [1, 1, 1], position: ['fixed', 'fixed', 'fixed'] });
+  assert.deepEqual(layout.field, { p: [16, 12, 16], min_h: [220, 180, 220] });
   assert.deepEqual(layout.root, { grow: [1, 1, 1], position: ['fixed', 'fixed', 'fixed'] });
 });

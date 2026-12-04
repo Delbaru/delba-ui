@@ -5,7 +5,7 @@ import {
   navigationStep,
   navigationTarget,
   ownsNavigationTarget,
-  type NavigationOptions,
+  type Options as NavigationOptions,
 } from '#core/Navigation';
 
 type Edge = 'first' | 'last';

@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { normalizeComponentState, type ComponentStateValue } from '../component-state';
 import { PRESET_STATES, PRESET_STYLE_ONLY } from './Preset.config';
-import type { PresetOptions } from './Preset.types';
+import type { Options } from './Preset.types';
 import { definedProps, isObject, isPresetVisualProperty, visualProps, presetSlots, mergePresetSlots, type PresetSlot, type VisualProps as Props } from './PresetPlan';
 import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, PRESET_FALLBACK_SCHEMA, compiledPresetClass, compiledPresetId, ownsCompiledPresetClass, ownsPresetMarker, ownsPresetVariable, ownsPresetRootClass, presetStylesRootClass, presetFallbackMarkers, compactPresetClasses, expandPresetClass, presetVariableSlot, presetValueKey, programSlots, selectPresetPrograms, type CompiledSurface } from './PresetPrograms';
 import { compiledPresetPrograms, compiledPresetAtoms, compiledPresetVersion, compiledPresetEntries, compiledPresetSurfaces, compiledPresetBroadcast, compiledPresetBundles, compiledPresetBundleEntries } from './Preset.generated';
@@ -49,9 +49,9 @@ function previousSlots(incoming: readonly string[], style: unknown, target: 'roo
 
 /** A source surface proves all raw visual compartments before admitting one
  * final program. Unknown inputs keep the same planner and canonical fallback. */
-function preparedClasses(preset: Props, instance: Props, authored: Props, flags: Set<string>,
+function preparedClasses(preset: Props, instance: Props, authored: Props, custom: Props,
     omitted: readonly string[], target: 'root' | 'field', styles: Styles): string[] | undefined {
-    if (!styles['Version_' + compiledPresetVersion] || [...flags].some(name => !nativeStates.has(name))) return undefined;
+    if (!styles['Version_' + compiledPresetVersion] || Object.keys(custom).length > 0) return undefined;
     const rawProps = (value: Props, inspectDescriptors = false): Record<string, string> | undefined => {
         const prototype = Object.getPrototypeOf(value);
         if (prototype !== null && prototype !== Object.prototype) return;
@@ -103,7 +103,7 @@ function preparedClasses(preset: Props, instance: Props, authored: Props, flags:
     return;
 }
 
-function stateFlags(props: Props): Set<string> {
+function stateFlags(props: Props, derivedState?: ComponentStateValue): Set<string> {
     const normalized = normalizeComponentState(props.state as ComponentStateValue);
     const flags = new Set(normalized?.split(' ') ?? []);
     const enabled = (value: unknown) => value === true || value === 'true';
@@ -119,6 +119,7 @@ function stateFlags(props: Props): Set<string> {
     )
         flags.add('error');
     if (enabled(props['aria-pressed'])) flags.add('pressed');
+    for (const name of normalizeComponentState(derivedState)?.split(' ') ?? []) flags.add(name);
     return flags;
 }
 
@@ -141,15 +142,16 @@ function mergeStates(preset: Props, instance: Props): Record<string, Props> {
 /** Pure and SSR-safe: props remain available to native models before layout/field extraction. */
 function resolvePreset<P extends object>(
     input: P,
-    options: PresetOptions,
+    options: Options,
     styles: Styles,
     component: boolean,
+    derivedState?: ComponentStateValue,
 ): { props: P & { className: string; style: CSSProperties }; resource?: PresetSurfaceResource } {
     const instance = definedProps(input);
     const authored = isObject(instance.preset) ? instance.preset : {};
     const preset = { ...visualProps(options.defaults ?? {}), ...definedProps(visualProps(authored)) };
     const states = mergeStates(authored, instance);
-    const flags = stateFlags(instance);
+    const flags = stateFlags(instance, derivedState);
     const custom: Props = {};
     // Custom names have no CSS pseudo-class. Their visual props resolve directly from state tokens.
     for (const name of flags) {
@@ -172,7 +174,7 @@ function resolvePreset<P extends object>(
     // tier would be an exact duplicate, so never format that tier at all.
     const hasDefaults = [...Object.keys(preset), ...Object.keys(custom)]
         .some(name => !Object.hasOwn(instance, name));
-    const prepared = !reResolved ? preparedClasses(preset, instance, authored, flags, options.nativeOnly ?? [], target, styles) : undefined;
+    const prepared = !reResolved ? preparedClasses(preset, instance, authored, custom, options.nativeOnly ?? [], target, styles) : undefined;
     const fresh = prepared ? [] : presetSlots(hasDefaults ? merged : instance, instance, states, explicitStates, options.nativeOnly, compiledPresetAtoms);
     const slots = reResolved ? mergePresetSlots(previousSlots(incoming, instance.style, target, styles), fresh) : fresh;
     // Rebuild a composed surface's program so stale direct classes cannot
@@ -258,11 +260,15 @@ function resolvePreset<P extends object>(
 }
 
 /** Canonical delivery is kept behind the public facade's stylesheet import. */
-export function resolveCanonicalPresetProps<P extends object>(input: P, options: PresetOptions, styles: Styles) {
-    return resolvePreset(input, options, styles, false).props;
+export function resolveCanonicalPresetProps<P extends object>(
+    input: P, options: Options, styles: Styles, derivedState?: ComponentStateValue,
+) {
+    return resolvePreset(input, options, styles, false, derivedState).props;
 }
 
 /** Component delivery renders complete resources only when a canonical lane remains dynamic. */
-export function resolveComponentPresetProps<P extends object>(input: P, options: PresetOptions = {}, styles: Styles) {
-    return resolvePreset(input, options, styles, true);
+export function resolveComponentPresetProps<P extends object>(
+    input: P, options: Options = {}, styles: Styles, derivedState?: ComponentStateValue,
+) {
+    return resolvePreset(input, options, styles, true, derivedState);
 }

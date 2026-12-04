@@ -1,5 +1,5 @@
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
-import type { GridItemProps } from './GridItem';
+import type { Props as GridItemProps } from './GridItem';
 
 export type LayoutEntry = { key: string; element: ReactElement<GridItemProps>; exiting: boolean };
 

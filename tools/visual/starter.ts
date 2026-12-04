@@ -2,12 +2,12 @@ import type { FrontendConfig, FrontendTypography } from '../config';
 import { defaultMotion } from './default-motion';
 
 const body = {
-    fontFamily: ['primary', 'primary', 'primary'],
-    fontSize: [16, 16, 16],
-    fontWeight: [400, 400, 400],
-    lineHeight: [1.5, 1.5, 1.5],
-    letterSpacing: [0, 0, 0],
-    textTransform: ['none', 'none', 'none'],
+    font_family: ['primary', 'primary', 'primary'],
+    font_size: [16, 16, 16],
+    font_weight: [400, 400, 400],
+    line_height: [1.5, 1.5, 1.5],
+    letter_spacing: [0, 0, 0],
+    text_transform: ['none', 'none', 'none'],
 } as const satisfies FrontendTypography;
 
 /** Complete standalone fixture. Consumers supply their own complete configuration. */
@@ -45,12 +45,12 @@ export const starterFrontend = {
     gradients: {},
     typography: {
         body,
-        title: { ...body, fontSize: [20, 20, 20], fontWeight: [600, 600, 600] },
-        caption: { ...body, fontSize: [14, 14, 14] },
-        micro: { ...body, fontSize: [12, 12, 12] },
+        title: { ...body, font_size: [20, 20, 20], font_weight: [600, 600, 600] },
+        caption: { ...body, font_size: [14, 14, 14] },
+        micro: { ...body, font_size: [12, 12, 12] },
         p1: body,
-        h1: { ...body, fontSize: [40, 32, 36], fontWeight: [600, 600, 600] },
-        h4: { ...body, fontSize: [20, 20, 20], fontWeight: [600, 600, 600] },
+        h1: { ...body, font_size: [40, 32, 36], font_weight: [600, 600, 600] },
+        h4: { ...body, font_size: [20, 20, 20], font_weight: [600, 600, 600] },
     },
     geometry: {
         dimensions: {}, positions: {}, radii: { none: 0, sm: 4, md: 8 },

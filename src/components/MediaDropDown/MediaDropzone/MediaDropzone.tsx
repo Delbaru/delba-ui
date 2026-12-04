@@ -3,7 +3,7 @@
 
 import { Flex } from '../../Flex';
 import { Text } from '../../Text';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import { MEDIA_UPLOAD_ICON } from '../MediaDropDown.config';
 import type { MediaDropDownModel } from '../MediaDropDown.model';
 import styles from './MediaDropzone.module.scss';
@@ -26,7 +26,9 @@ export function MediaDropzone({ media }: { media: Pick<MediaDropDownModel, 'file
           pr={[16, 16, 16]}
           r={[12, 12, 12]}
           bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
-          border={['calc(1 * var(--rpx)) dashed var(--line)', null, null]}
+          border_width={1}
+          border_style="dashed"
+          border_color="var(--line)"
           className={styles.DropZone}
           state={media.drag.active ? 'dragging' : undefined}
           disabled={media.disabled}
@@ -36,20 +38,45 @@ export function MediaDropzone({ media }: { media: Pick<MediaDropDownModel, 'file
           onDragLeave={media.drag.leave}
           onDrop={media.drag.drop}
       >
-        <Flex dir={['column', 'column', 'column']} align={['center', 'center', 'center']} gap={[8, 8, 8]}>
-          <Icon src={MEDIA_UPLOAD_ICON} w={[20, 20, 20]} h={[20, 20, 20]} className={styles.DropZoneIcon} />
+        <Flex
+            dir={['column', 'column', 'column']}
+            align={['center', 'center', 'center']}
+            gap={[8, 8, 8]}
+        >
+          <Icon
+              src={MEDIA_UPLOAD_ICON}
+              w={[20, 20, 20]}
+              h={[20, 20, 20]}
+              className={styles.DropZoneIcon}
+          />
 
-          <Flex align={['center', 'center', 'center']} gap={[8, 8, 8]}>
-            <Text variant={['micro', 'micro', 'micro']} color="var(--black)">{media.labels.title}</Text>
-            <Text variant={['micro', 'micro', 'micro']} color="var(--line)" aria-hidden>
+          <Flex
+              align={['center', 'center', 'center']}
+              gap={[8, 8, 8]}
+          >
+            <Text
+                font={['micro', 'micro', 'micro']}
+                color="var(--black)"
+            >{media.labels.title}</Text>
+            <Text
+                font={['micro', 'micro', 'micro']}
+                color="var(--line)"
+                aria-hidden
+            >
               ·
             </Text>
-            <Text variant={['micro', 'micro', 'micro']} color="var(--text-muted)">{media.labels.hint}</Text>
+            <Text
+                font={['micro', 'micro', 'micro']}
+                color="var(--text-muted)"
+            >{media.labels.hint}</Text>
           </Flex>
         </Flex>
       </Button>
 
-      <Flex align={['center', 'center', 'center']} gap={[8, 8, 8]}>
+      <Flex
+          align={['center', 'center', 'center']}
+          gap={[8, 8, 8]}
+      >
         <Input
             value={media.link.value}
             onChange={media.link.change}
@@ -58,19 +85,38 @@ export function MediaDropzone({ media }: { media: Pick<MediaDropDownModel, 'file
             placeholder={media.link.placeholder}
             aria-label={media.link.placeholder}
             grow={[1, 1, 1]}
-            minW={[0, 0, 0]}
+            min_w={[0, 0, 0]}
             h={[40, 40, 40]}
             r={[12, 12, 12]}
             p={[0, 0, 0]}
             pl={[12, 12, 12]}
             pr={[12, 12, 12]}
             bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
-            border={['calc(1 * var(--rpx)) solid var(--line)', null, null]}
+            border_width={1}
+            border_style="solid"
+            border_color="var(--line)"
         />
 
         <Button
             type="button"
-            variant={['primary', 'primary', 'primary']}
+            bg="var(--primary)"
+            color="var(--on-fill, var(--primary-foreground))"
+            border_width={2}
+            border_style="solid"
+            border_color="var(--primary)"
+            states={{
+                hover: {
+                    bg: 'var(--primary-hover)',
+                    border_color: 'var(--primary-hover)',
+                },
+                pressed: {
+                    bg: 'var(--primary-pressed)',
+                    border_color: 'var(--primary-pressed)',
+                },
+                disabled: {
+                    opacity: 0.2,
+                },
+            }}
             h={[40, 40, 40]}
             r={[12, 12, 12]}
             p={[0, 0, 0]}
@@ -79,7 +125,7 @@ export function MediaDropzone({ media }: { media: Pick<MediaDropDownModel, 'file
             disabled={media.disabled || !media.link.value.trim()}
             onClick={media.link.submit}
         >
-          <Text variant={['micro', 'micro', 'micro']}>{media.link.submitLabel}</Text>
+          <Text font={['micro', 'micro', 'micro']}>{media.link.submitLabel}</Text>
         </Button>
       </Flex>
     </Flex>
