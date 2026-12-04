@@ -1,5 +1,24 @@
 # Разработка Frontend
 
+## Граница source package и browser reports — 04.12.2026
+
+Сохранённые локальные `test-results/` и `tools/browser/.test-results/` не были
+исключены из Git/source package. Предварительная упаковка VPS остановилась до
+создания пакета из-за трёх оставшихся отчётов. Файлы требовалось сохранить.
+У Frontend нет `.npmignore` и `package.json.files`; actual `npm pack --dry-run`
+подтверждает fallback на `.gitignore`. Добавлены только два точных исключения:
+`/test-results/` и `/tools/browser/.test-results/`. Исходники `tools/`, `src/`
+и ресурсы не исключаются целиком; отдельная конкурирующая npm policy не добавлена.
+
+Воспроизведение: три синтетических report probes по тем же относительным путям
+попадали в actual `npm pack --dry-run --json --ignore-scripts` до изменения;
+после изменения исключены только они (1058 → 1055 файлов). Публичные exports,
+инструменты, стили и icon assets остаются в inventory. Оригинальные три отчёта
+в checkout потребителя не менялись: SHA-256 и длины до/после совпали. Probes
+оставлены локально под ignored directories; удаления и перемещения не выполнялись.
+Runtime и полный библиотечный suite не повторялись: изменена только упаковочная
+граница. Evidence: внешний `frontend-consolidation-20261204/packaging/`.
+
 ## Консолидация: registry и остаточные projections — 04.12.2026
 
 После переноса generated outputs в `<root>/.delba/frontend` прежний игнорируемый

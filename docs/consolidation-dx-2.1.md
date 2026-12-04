@@ -1,5 +1,10 @@
 # Frontend: консолидация DX v2.1
 
+Последующее packaging-исправление: два точных ignored report directory исключены
+из source/package inventory без удаления сохранённых файлов. Actual npm dry-run
+и неизменность оригинальных отчётов проверены; урок и воспроизведение — в
+[разработке](development.md). Runtime этой metadata-правкой не менялся.
+
 ## Граница 04.12.2026
 
 Локальная консолидация в существующем `work/refactor`, исходный HEAD `5a20e8d`.

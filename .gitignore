@@ -42,3 +42,7 @@ src/core/Preset/_preset-generated.scss
 
 # Projections and receipts belong to this explicit library fixture root.
 /.delba/frontend/
+
+# Local browser reports are neither source nor package inputs.
+/test-results/
+/tools/browser/.test-results/

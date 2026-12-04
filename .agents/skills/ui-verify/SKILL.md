@@ -24,6 +24,10 @@ description: 'Проверять исходники, API и работу Fronten
 `skipLibCheck:false` и состав входов owning tsconfig: старое игнорируемое
 augmentation не должно оставаться в `**/*.ts` и затенять нового владельца.
 
+При изменении source/package ignore policy проверь actual pack inventory:
+локальные отчёты исключены, публичные exports, tools и assets сохранены.
+Не удаляй сохранённые отчёты ради clean preflight.
+
 Author checker различает именованную карту и единичный typed preset:
 число props не равно числу вариантов. У композиции без native JSX и импортов
 stylesheet не требуй фиктивный пустой модуль; реальные CSS-владельцы сохраняют
