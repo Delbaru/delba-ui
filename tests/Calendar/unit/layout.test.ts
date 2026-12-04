@@ -17,6 +17,6 @@ test('calendar fits its parent and all six weeks use flexible day columns', () =
     assert.equal(days.length, 42);
     for (const [day] of days) {
         assert.ok(hasPresetDeclaration(day, 'root', 'explicit', 'width', '100%'));
-        assert.ok(hasPresetDeclaration(day, 'root', 'explicit', 'min-width', '0'));
+        assert.ok(hasPresetDeclaration(day, 'root', 'explicit', 'min-width', 'calc(var(--rpx) * 0)'));
     }
 });

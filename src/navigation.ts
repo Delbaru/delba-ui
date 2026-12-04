@@ -21,7 +21,7 @@ export declare namespace frontend.navigation {
     export import Registration = NavigationContract.Registration;
     export import Field = NavigationContract.Field;
     export import Fields = NavigationContract.Fields;
-    export import Registry = NavigationContract.Registry;
+    export type Registry = import('./navigation').Registry;
     export import Id = NavigationContract.Id;
     export import Value = NavigationContract.Value;
     export import Registered = NavigationContract.Registered;

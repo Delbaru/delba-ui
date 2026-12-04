@@ -43,7 +43,7 @@ export declare namespace navigation {
     export import Registration = DefinitionContract.Registration;
     export import Field = DefinitionContract.Field;
     export import Fields = DefinitionContract.Fields;
-    export import Registry = DefinitionContract.Registry;
+    export type Registry = import('../../navigation').Registry;
     export import Id = DefinitionContract.Id;
     export import Value = DefinitionContract.Value;
     export import Registered = DefinitionContract.Registered;
