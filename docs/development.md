@@ -907,3 +907,16 @@ cancellation, unchanged-node reveal, all resets before reads, readonly growth,
 shrink, zero-height protection, caret continuation and unmount cleanup.
 These are regression sources, not an executed PASS; runtime and browser timing
 remain deferred until all team changes are complete.
+
+## Textarea native length fallback — 05.12.2026
+
+FE-01: Textarea accepted native minLength/maxLength in its types but its DOM
+projection replaced them with undefined when the corresponding length bound was
+absent. It now follows Input's existing per-bound `length?.min ?? native.minLength`
+policy (and the same for max), including explicit zero. No new validation or
+constraint owner was introduced. SSR regression covers native bounds, each partial
+override and both explicit bounds; mounted DOM regression checks minLength,
+maxLength and native FormData. Full standard profile: six gates PASS, 1031 tests
+PASS, exit 0; added mounted regression 1/1 PASS, exit 0. Logs are retained under the
+existing external consolidation plan's frontend-corrective directory. Actual
+browser/native-input verification remains part of final consumer acceptance.

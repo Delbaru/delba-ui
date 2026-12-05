@@ -5,6 +5,21 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Textarea } from '../../../src/components/Textarea/Textarea';
 import { hasPresetDeclaration } from '../../Styles/unit/preset-program';
 
+test('native length bounds survive and explicit length overrides each bound independently', () => {
+    for (const [length, expectedMin, expectedMax] of [
+        [undefined, 2, 8],
+        [{ min: 3 }, 3, 8],
+        [{ max: 6 }, 2, 6],
+        [{ min: 0, max: 4 }, 0, 4],
+    ] as const) {
+        const html = renderToStaticMarkup(createElement(Textarea, {
+            name: 'draft', minLength: 2, maxLength: 8, length,
+        }));
+        assert.match(html, new RegExp(`<textarea[^>]*minLength="${expectedMin}"`, 'i'));
+        assert.match(html, new RegExp(`<textarea[^>]*maxLength="${expectedMax}"`, 'i'));
+    }
+});
+
 test('multiline composition forwards native form props and labels the real field', () => {
     const html = renderToStaticMarkup(
         createElement(Textarea, {

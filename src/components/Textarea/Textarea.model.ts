@@ -184,8 +184,8 @@ export function useTextarea(rawInput: WithRef<Props, HTMLTextAreaElement>) {
                 ...field.control.props,
                 ...field.events,
                 rows,
-                minLength: length?.min,
-                maxLength: length?.max,
+                minLength: length?.min ?? native.minLength,
+                maxLength: length?.max ?? native.maxLength,
                 'aria-describedby': feedback.describedBy,
                 onInput(event: React.InputEvent<HTMLTextAreaElement>) {
                     editing.measure();
