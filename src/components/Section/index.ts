@@ -1,1 +1,3 @@
-export { Section, type SectionProps } from './Section';
+export { Section } from './Section';
+
+export type { Props } from './Section.types';

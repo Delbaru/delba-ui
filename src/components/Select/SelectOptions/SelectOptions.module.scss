@@ -1,31 +1,28 @@
+@use 'sass:map' as frontendMap;
+@use 'frontend/responsive-generated' as frontendResponsive;
 @use '../../../core/mixins' as m;
 @layer ui.components {
   .SelectOptions {
     overflow-x: hidden;
     overflow-y: auto;
     width: 100%;
-    max-height: inherit;
-
-    &[data-scrolls] {
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-gutter: stable;
-    }
-
-    &::-webkit-scrollbar-thumb {
-      background: var(--primary);
-    }
+    flex: 0 1 auto;
+    min-height: 0;
+    // The panel's border-box constrains this one scrollport. Inheriting
+    // the parent's max-height would hide the last border-sized pixels.
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
   .GroupLabel {
     padding: calc(12 * var(--rpx)) calc(16 * var(--rpx)) calc(4 * var(--rpx));
     font-weight: 600;
     pointer-events: none;
 
-    @media (min-width: 768px) and (max-width: 1023px) {
+    @media #{frontendMap.get(frontendResponsive.$breakpoints, t)} {
       padding: calc(12 * var(--rpx)) calc(16 * var(--rpx)) calc(4 * var(--rpx));
     }
 
-    @media (min-width: 1024px) {
+    @media #{frontendMap.get(frontendResponsive.$breakpoints, d)} {
       padding: calc(12 * var(--rpx)) calc(24 * var(--rpx)) calc(4 * var(--rpx));
     }
   }
@@ -53,7 +50,6 @@
     .OptionContent {
       flex: 1;
       min-width: 0;
-      display: flex;
       align-items: center;
       overflow: visible;
       color: inherit;
@@ -63,7 +59,7 @@
       flex: 1;
       min-width: 0;
       color: inherit;
-      font: m.role-font(body);
+      @include m.typography-role(body);
       white-space: normal;
       overflow: visible;
       text-overflow: clip;
@@ -72,14 +68,18 @@
 
     &:hover,
     &[state~='focused'],
-    &[state~='hover'],
+    &[state~='hover'] {
+      background: var(--select-option-hover, var(--line));
+    }
+
     &[state~='selected'] {
-      background: var(--line);
+      background: var(--select-option-selected, var(--line));
     }
 
     &[state~='selected'] .OptionCheck {
       background: var(--primary);
       border-color: var(--primary);
+      color: var(--primary-foreground);
 
       .OptionCheckIcon {
         opacity: 1;

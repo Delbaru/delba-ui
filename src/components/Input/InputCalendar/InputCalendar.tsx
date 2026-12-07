@@ -11,6 +11,7 @@ import {
 
 import { focusWhenReady } from '../../../core/base/focus';
 import { UI_MESSAGES } from '../../../core/base/messages';
+import { calendar } from '#core/Calendar';
 import * as dates from '../../../core/fields/date';
 import { Calendar } from '../../Calendar';
 import { Dropdown } from '../../Dropdown';
@@ -30,8 +31,7 @@ export interface UseDatePickerOptions {
 }
 
 function asIsoValue(value?: string): string | undefined {
-  const date = dates.parseValue(value ?? '');
-  return date ? dates.formatIso(date) : undefined;
+  return dates.parseValue(value ?? '') ?? undefined;
 }
 
 /** Owns only Input's popup lifecycle and translates Calendar values to the field model. */
@@ -96,7 +96,7 @@ export function useDatePicker({
       const date = dates.parseValue(isoValue);
       const minimum = dates.parseValue(minValue ?? '');
       const maximum = dates.parseValue(maxValue ?? '');
-      if (!date || !dates.isWithinBounds(date, minimum, maximum)) return;
+      if (!date || !calendar.isWithinBounds(date, minimum, maximum)) return;
       onCommit(dates.formatDisplay(date));
       cancel();
       onFocus();
@@ -158,53 +158,59 @@ type CalendarModel = ReturnType<typeof useDatePicker> & {
 
 /** Adapts the field date model to the shared Dropdown surface. */
 export function InputCalendar({ calendar }: { calendar: CalendarModel }) {
-  if (!calendar.enabled) return null;
+    if (!calendar.enabled) return null;
 
-  return (
-    <Dropdown
-      anchorRef={calendar.popup.anchorRef}
-      surfaceRef={calendar.popup.surfaceRef}
-      focusRegions={[calendar.popup.rootRef]}
-      keyboard="content"
-      preserveFocus
-      returnFocus={false}
-      open={calendar.popup.visible}
-      onOpenChange={(open, reason) => {
-        if (open) return;
-        if (reason === 'escape') {
-          calendar.cancel();
-          calendar.focus();
-        } else {
-          calendar.leave();
-        }
-      }}
-      panel={{
-        portal: true,
-        keepMounted: false,
-        matchTriggerWidth: true,
-        maxH: [
-          'var(--floating-available)',
-          'var(--floating-available)',
-          'var(--floating-available)',
-        ],
-        scroll: 'y',
-        viewportPadding: 8,
-        strategy: 'fixed',
-        className: styles.InputCalendar,
-        animate: { when: 'open', effect: 'fade', duration: 'fast' },
-      }}
-    >
-      <Calendar
-          key={calendar.openVersion}
-          id={`${calendar.id}-calendar`}
-          dayIdPrefix={calendar.id}
-          aria-label={UI_MESSAGES.input.openCalendar}
-          w={['100%', '100%', '100%']}
-          value={calendar.value}
-          minValue={calendar.minValue}
-          maxValue={calendar.maxValue}
-          onValueChange={calendar.pick}
-      />
-    </Dropdown>
-  );
+    return (
+        <Dropdown
+            anchorRef={calendar.popup.anchorRef}
+            surfaceRef={calendar.popup.surfaceRef}
+            focusRegions={[calendar.popup.rootRef]}
+            keyboard="content"
+            preserveFocus
+            returnFocus={false}
+            open={calendar.popup.visible}
+            onOpenChange={(open, reason) => {
+                if (open) return;
+                if (reason === 'escape') {
+                    calendar.cancel();
+                    calendar.focus();
+                } else {
+                    calendar.leave();
+                }
+            }}
+            panel={{
+                portal: true,
+                keepMounted: false,
+                matchTriggerWidth: true,
+                max_h: ['var(--floating-available)', 'var(--floating-available)', 'var(--floating-available)'],
+                overflow_y: 'auto',
+                viewportPadding: 8,
+                strategy: 'fixed',
+                className: styles.InputCalendar,
+                frontend: {
+                    motion: {
+                        animate: {
+                            appearance: {
+                                when: 'open',
+                                effect: 'fade',
+                                duration: 'fast',
+                            },
+                        },
+                    },
+                },
+            }}
+        >
+            <Calendar
+                key={calendar.openVersion}
+                id={`${calendar.id}-calendar`}
+                dayIdPrefix={calendar.id}
+                aria-label={UI_MESSAGES.input.openCalendar}
+                w={['100%', '100%', '100%']}
+                value={calendar.value}
+                minValue={calendar.minValue}
+                maxValue={calendar.maxValue}
+                onValueChange={calendar.pick}
+            />
+        </Dropdown>
+    );
 }

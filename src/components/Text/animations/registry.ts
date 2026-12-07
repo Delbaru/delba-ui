@@ -12,7 +12,7 @@ import { textReveal } from './textReveal';
  */
 export const animationRegistry: Record<AnimationKey, AnyTextAnimation> = {
   counter,
-  textSlide,
-  textClip,
-  textReveal,
+  text_slide: textSlide,
+  text_clip: textClip,
+  text_reveal: textReveal,
 };

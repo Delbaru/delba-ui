@@ -11,7 +11,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import { stateProps, useMergedRefs, type WithRef } from '../../core';
+import { stateProps, useMergedRefs, type WithRef } from '#core';
 import { MediaOperationOwner } from './lib/operation-owner';
 import { readFileAsDataUrl } from './lib/read-file';
 import {
@@ -20,9 +20,9 @@ import {
   type MediaType,
 } from './lib/media-type';
 import { MEDIA_TYPES } from './MediaDropDown.config';
-import type { MediaDropDownProps, MediaDropDownSelection } from './MediaDropDown.types';
+import type { Props, Selection as MediaDropDownSelection } from './MediaDropDown.types';
 
-export function useMediaDropDown(props: WithRef<MediaDropDownProps, HTMLDivElement>) {
+export function useMediaDropDown(props: WithRef<Props, HTMLDivElement>) {
   const [storedType, setStoredType] = useState<MediaType>(props.defaultValue ?? 'image');
   const [storedItem, setStoredItem] = useState<MediaDropDownSelection | null>(
     props.defaultSelectedItem ?? null,

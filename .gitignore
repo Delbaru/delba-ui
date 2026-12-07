@@ -1,4 +1,4 @@
-# Генераты: каждый проект собирает их под себя (delba-ui build)
+# Генераты: каждый проект собирает их под себя (delba-frontend build)
 src/core/_utilities.scss
 src/core/_field-sizes.scss
 src/skin/_tokens.scss
@@ -17,13 +17,32 @@ src/core/_scrollbar-policy.scss
 node_modules
 .verification/
 
-# Артефакты браузерной проверки
-tools/browser/.test-results/
-test-results/
-playwright-report/
-
 # Локальная точка отсчёта project-check, не контракт библиотеки.
 /.rules-baseline.json
 
 # Локальные ссылки Claude на единственные источники в .agents/skills
 /.claude/skills/
+
+!src/core/theme.css
+src/core/theme.generated.ts
+src/core/_responsive-generated.scss
+src/core/_typography-generated.scss
+src/core/Navigation/Registry.generated.d.ts
+
+src/core/Preset/Preset.generated.ts
+src/core/Preset/du.g.module.css
+src/core/Preset/dpc.g.module.css
+src/core/Preset/du.g.css
+src/core/Preset/dpu.g.css
+src/core/Preset/dpc.g.css
+src/core/Preset/ComponentStyles.generated.ts
+# Stale projections removed by the utilities generator during migration.
+src/core/Preset/Preset.generated.module.css
+src/core/Preset/_preset-generated.scss
+
+# Projections and receipts belong to this explicit library fixture root.
+/.delba/frontend/
+
+# Local browser reports are neither source nor package inputs.
+/test-results/
+/tools/browser/.test-results/

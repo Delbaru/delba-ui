@@ -1,5 +1,13 @@
 {
   "singleQuote": true,
+  "singleAttributePerLine": true,
   "printWidth": 100,
-  "tabWidth": 4
+  "tabWidth": 4,
+  "plugins": ["./tools/check/prettier-plugin.mjs"],
+  "overrides": [
+    {
+      "files": ["*.ts", "*.tsx"],
+      "options": { "printWidth": 120 }
+    }
+  ]
 }

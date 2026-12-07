@@ -13,11 +13,19 @@ export function useAnimationVisibility(enabled = true) {
   const enabledRef = useRef(enabled);
   const cleanupRef = useRef<(() => void) | null>(null);
 
-  const connect = useCallback(() => {
+  const observedRef = useRef<AnimationNode | null>(null);
+  const disconnect = useCallback(() => {
     cleanupRef.current?.();
     cleanupRef.current = null;
-    const node = nodeRef.current;
-    if (!node || !enabledRef.current) return;
+    observedRef.current = null;
+  }, []);
+
+  const connect = useCallback(() => {
+    const node = enabledRef.current ? nodeRef.current : null;
+    if (observedRef.current === node) return;
+    disconnect();
+    if (!node) return;
+    observedRef.current = node;
 
     const previous = node.style.getPropertyValue(PROPERTY);
     const stopObserving = observeAnimationVisibility(node, visible => node.style.setProperty(PROPERTY, visible ? 'running' : 'paused'));
@@ -27,7 +35,7 @@ export function useAnimationVisibility(enabled = true) {
       if (previous) node.style.setProperty(PROPERTY, previous);
       else node.style.removeProperty(PROPERTY);
     };
-  }, []);
+  }, [disconnect]);
 
   const setNode = useCallback((node: AnimationNode | null) => {
     if (nodeRef.current === node) return;
@@ -38,11 +46,8 @@ export function useAnimationVisibility(enabled = true) {
   useEffect(() => {
     enabledRef.current = enabled;
     connect();
-    return () => {
-      cleanupRef.current?.();
-      cleanupRef.current = null;
-    };
-  }, [enabled, connect]);
+    return disconnect;
+  }, [enabled, connect, disconnect]);
 
   return setNode;
 }

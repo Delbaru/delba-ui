@@ -1,17 +1,22 @@
 'use client';
 
-import { cx } from '../../../core';
+import { classes as cx } from '#core';
 import { Flex } from '../../Flex';
 import { Grid } from '../../Grid';
 import { Text } from '../../Text';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
+import { MEDIA_UPLOAD_ICON } from '../MediaDropDown.config';
 import type { MediaDropDownModel } from '../MediaDropDown.model';
 import styles from './MediaTabs.module.scss';
 import { Button } from '../../Button';
 
 export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 'file' | 'link' | 'disabled'> }) {
   return (
-    <Flex dir={['column', 'column', 'column']} gap={[8, 8, 8]} className={styles.MediaTabs}>
+    <Flex
+        dir={['column', 'column', 'column']}
+        gap={[8, 8, 8]}
+        className={styles.MediaTabs}
+    >
       <Grid
           columns={[2, 2, 2]}
           gap={[4, 4, 4]}
@@ -24,8 +29,8 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
             <Button
                 key={option.type}
                 type="button"
-                alignItems={['center', 'center', 'center']}
-                justifyContent={['center', 'center', 'center']}
+                align={['center', 'center', 'center']}
+                justify={['center', 'center', 'center']}
                 gap={[6, 6, 6]}
                 disabled={media.disabled}
                 aria-pressed={isActive}
@@ -33,14 +38,15 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
                 onClick={() => media.type.choose(option.type)}
             >
               <Icon
-                  name={option.icon}
+                  src={option.iconSrc}
                   w={[16, 16, 16]}
                   h={[16, 16, 16]}
                   className={styles.TypeIcon}
               />
-              <Text variant={['micro', 'micro', 'micro']} className={styles.TypeLabel}>
-                {option.label}
-              </Text>
+              <Text
+                  font={['micro', 'micro', 'micro']}
+                  className={styles.TypeLabel}
+              >{option.label}</Text>
             </Button>
           );
         })}
@@ -58,12 +64,15 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
             onClick={media.file.open}
         >
           <Icon
-              name="ui/upload/style-2/upload"
+              src={MEDIA_UPLOAD_ICON}
               w={[16, 16, 16]}
               h={[16, 16, 16]}
               className={styles.UploadIcon}
           />
-          <Text variant={['micro', 'micro', 'micro']} className={styles.UploadLabel}>
+          <Text
+              font={['micro', 'micro', 'micro']}
+              className={styles.UploadLabel}
+          >
             Выбрать файл
           </Text>
         </button>
@@ -75,7 +84,10 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
             className={styles.Divider}
         >
           <span className={styles.DividerLine} />
-          <Text variant={['micro', 'micro', 'micro']} className={styles.DividerText}>
+          <Text
+              font={['micro', 'micro', 'micro']}
+              className={styles.DividerText}
+          >
             или
           </Text>
           <span className={styles.DividerLine} />
@@ -92,9 +104,10 @@ export function MediaTabs({ media }: { media: Pick<MediaDropDownModel, 'type' | 
               className={styles.LinkInput}
           />
 
-        <Text variant={['micro', 'micro', 'micro']} className={styles.LinkHint}>
-          {media.type.selected.hint}
-        </Text>
+        <Text
+            font={['micro', 'micro', 'micro']}
+            className={styles.LinkHint}
+        >{media.type.selected.hint}</Text>
       </Flex>
     </Flex>
   );

@@ -1,7 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { MEDIA_QUERY } from '../../../core/base/breakpoints';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  revealAnimationNames, revealEntryAnimationName, revealMotionClassName, revealPausedAnimationNames,
+} from '#core/Motion';
+import { query as MEDIA_QUERY } from '../../../core/base/breakpoints';
 import { readMotionTimeMs } from '../../../core/base/timing';
 import { normalizeObserverMargin } from '../../../core/base/observer-margin';
 import { configuredMotionEasing, motionInView } from '../../../core/base/motion-config';
@@ -19,14 +22,10 @@ function ancestorsReady(node: HTMLElement): boolean {
     for (const animation of parent.getAnimations()) {
       if (
         !(animation instanceof CSSAnimationConstructor) ||
-        !animation.animationName.startsWith('ui-reveal')
+        !revealAnimationNames.has(animation.animationName)
       )
         continue;
-      if (
-        animation.animationName === 'ui-reveal-hold' ||
-        animation.animationName === 'ui-reveal-wait'
-      )
-        return false;
+      if (revealPausedAnimationNames.has(animation.animationName)) return false;
       if (animation.effect?.getComputedTiming().progress == null) return false;
       // backwards fill has progress 0 during delay: use local time, not eased progress.
       const delay = Number(animation.effect?.getTiming().delay ?? 0);
@@ -37,12 +36,14 @@ function ancestorsReady(node: HTMLElement): boolean {
 }
 
 export function useTextTimeline(
-  input: TextTimelineAnimate | undefined,
+  appearanceInput: TextTimelineAnimate | undefined,
   content: ReactNode,
-  host: RefObject<HTMLElement | null>,
+  canAnimate: boolean,
 ) {
+  const input = canAnimate ? appearanceInput : undefined;
+  const [node, setNode] = useState<HTMLElement | null>(null);
   const valueRef = useRef<HTMLSpanElement | null>(null);
-  const options = input?.effect.counter;
+  const options = appearanceInput?.effect.counter;
   const parsed =
     options && options.to == null
       ? parseCountContent(typeof content === 'number' ? String(content) : content)
@@ -80,7 +81,6 @@ export function useTextTimeline(
   });
 
   useLayoutEffect(() => {
-    const node = host.current;
     const current = latest.current;
     const config = current.input;
     if (!node || !config) return undefined;
@@ -140,7 +140,7 @@ export function useTextTimeline(
           animation = node
             .getAnimations()
             .find(
-              (item) => item instanceof view.CSSAnimation && item.animationName === 'ui-reveal',
+              (item) => item instanceof view.CSSAnimation && item.animationName === revealEntryAnimationName,
             );
         }
       }
@@ -180,7 +180,7 @@ export function useTextTimeline(
     if (mq.matches) finish();
     const Observer = view.IntersectionObserver;
     let observer: IntersectionObserver | undefined;
-    if (config.when === 'inView' && Observer) {
+    if (config.when === 'in_view' && Observer) {
       const threshold = Math.min(1, Math.max(0, config.threshold ?? motionInView.threshold));
       observer = new Observer(
         ([entry]) => {
@@ -193,7 +193,7 @@ export function useTextTimeline(
         {
           threshold,
           rootMargin:
-            normalizeObserverMargin(config.rootMargin ?? motionInView.rootMargin) ?? '0px',
+            normalizeObserverMargin(config.root_margin ?? motionInView.rootMargin) ?? '0px',
         },
       );
       observer.observe(node);
@@ -209,7 +209,15 @@ export function useTextTimeline(
       node.style.removeProperty('--text-timeline-delay');
       node.style.removeProperty('--text-timeline-duration');
     };
-  }, [host, signature]);
+  }, [node, signature]);
 
-  return { attrs, style, valueRef, hasCounter, finalText: format(to) };
+  const finalText = hasCounter ? format(to) : undefined;
+  return {
+    ref: input ? setNode : undefined,
+    attrs,
+    className: reveal ? revealMotionClassName : undefined,
+    style,
+    counter: input && finalText !== undefined ? { valueRef, finalText } : undefined,
+    finalText,
+  };
 }

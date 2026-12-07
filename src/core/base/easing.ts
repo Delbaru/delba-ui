@@ -63,11 +63,11 @@ export const motionEasing = {
     easeOutQuart: sampled('easeOutQuart', (t) => 1 - (1 - t) ** 4),
     easeOutExpo: sampled('easeOutExpo', (t) => (t >= 1 ? 1 : 1 - 2 ** (-10 * t))),
 };
-export type MotionEasingName = keyof typeof motionEasing;
-export type MotionEasingPreset =
-    | (typeof motionEasing)[MotionEasingName]
+export type Name = keyof typeof motionEasing;
+export type Preset =
+    | (typeof motionEasing)[Name]
     | ReturnType<typeof cubicBezier>;
-export type SerializedEasing = MotionEasingName | readonly [number, number, number, number];
+export type SerializedEasing = Name | readonly [number, number, number, number];
 export const DEFAULT_EASING_ROLES = {
     linear: 'linear',
     ease: 'ease',
@@ -81,16 +81,16 @@ export const DEFAULT_EASING_ROLES = {
     veil: 'veil',
     counter: 'easeOutQuart',
     carousel: 'easeOutCubic',
-} as const satisfies Record<string, MotionEasingName>;
-export type MotionEasingRole = keyof typeof DEFAULT_EASING_ROLES;
+} as const satisfies Record<string, Name>;
+export type Role = keyof typeof DEFAULT_EASING_ROLES;
 export type MotionEasingOverrides = Partial<
-    Record<MotionEasingRole, MotionEasingName | MotionEasingPreset>
+    Record<Role, Name | Preset>
 >;
 export function easingPresetName(value: unknown): SerializedEasing | null {
     if (typeof value === 'string' && Object.hasOwn(motionEasing, value))
-        return value as MotionEasingName;
+        return value as Name;
     if (typeof value === 'function') {
-        const known = (Object.keys(motionEasing) as MotionEasingName[]).find(
+        const known = (Object.keys(motionEasing) as Name[]).find(
             (key) => motionEasing[key] === value,
         );
         if (known) return known;
@@ -100,9 +100,9 @@ export function easingPresetName(value: unknown): SerializedEasing | null {
         if (
             typeof declaredKey === 'string' &&
             Object.hasOwn(motionEasing, declaredKey) &&
-            motionEasing[declaredKey as MotionEasingName].css === css
+            motionEasing[declaredKey as Name].css === css
         )
-            return declaredKey as MotionEasingName;
+            return declaredKey as Name;
         const points: unknown = 'points' in value ? value.points : undefined;
         if (
             Array.isArray(points) &&
@@ -116,5 +116,5 @@ export function easingPresetName(value: unknown): SerializedEasing | null {
     }
     return null;
 }
-export const resolveEasingPreset = (value: SerializedEasing): MotionEasingPreset =>
+export const resolveEasingPreset = (value: SerializedEasing): Preset =>
     typeof value === 'string' ? motionEasing[value] : cubicBezier(...value);

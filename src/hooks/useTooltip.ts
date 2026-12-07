@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { useAnchoredFloating, type FloatingAlign, type FloatingPlacement } from './useAnchoredFloating';
 
-export interface UseTooltipOptions {
+export interface Options {
   enabled?: boolean;
   direction?: FloatingPlacement;
   align?: FloatingAlign;
@@ -13,16 +13,16 @@ export interface UseTooltipOptions {
   keepPositionWhenInactive?: boolean;
   /** Delay only pointer hover; keyboard focus remains immediate. Default 0 for existing kit consumers. */
   hoverDelayMs?: number;
-  /** Reset hover/timer when label identity changes; preserve actual keyboard focus. */
+  /** Reset hover/timer when label identity changes; preserve undismissed keyboard focus. */
   resetKey?: unknown;
 }
-export interface TooltipBubbleProps {
+export interface Props {
   portalNode: HTMLElement | null;
   style: CSSProperties;
   placement: FloatingPlacement;
   active: boolean;
 }
-export interface UseTooltipResult<A extends Element = HTMLElement, F extends HTMLElement = HTMLElement> {
+export interface Result<A extends Element = HTMLElement, F extends HTMLElement = HTMLElement> {
   anchorRef: MutableRefObject<A | null>;
   tooltipRef: MutableRefObject<F | null>;
   isActive: boolean;
@@ -33,8 +33,9 @@ export interface UseTooltipResult<A extends Element = HTMLElement, F extends HTM
     onMouseLeave: () => void;
     onFocus: () => void;
     onBlur: () => void;
+    onClick: () => void;
   };
-  bubbleProps: TooltipBubbleProps;
+  bubbleProps: Props;
 }
 
 /** Single tooltip interaction model; reusable by Button/Icon/Input/DTooltip. */
@@ -42,7 +43,7 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
   enabled = true, direction = 'bottom', align = 'center', gap = 8,
   viewportPadding = 8, lazyPortal = false, keepPositionWhenInactive = true,
   hoverDelayMs = 0, resetKey,
-}: UseTooltipOptions = {}): UseTooltipResult<A,F> {
+}: Options = {}): Result<A,F> {
   const anchorRef = useRef<A | null>(null);
   const tooltipRef = useRef<F | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -50,6 +51,7 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
   const [hoverPending, setHoverPending] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const focusDismissed = useRef(false);
   const [shown, setShown] = useState(false);
   const isActive = enabled && (hovered || focused);
 
@@ -63,6 +65,7 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
     setHovered(false);
   }, [clearPending]);
   const dismiss = useCallback(() => {
+    focusDismissed.current = true;
     clearPending();
     setHovered(false);
     setFocused(false);
@@ -87,6 +90,7 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
   const focus = useCallback(() => {
     if (!enabled) return;
     clearPending();
+    focusDismissed.current = false;
     setFocused(true);
     if (lazyPortal) setShown(true);
   }, [enabled, clearPending, lazyPortal]);
@@ -108,10 +112,10 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
   useEffect(() => {
     clearPending();
     setHovered(false);
-    // Focus remains a live DOM fact across label changes and enable/disable.
+    // Activation/Escape dismissal lasts until a new focus event, even if the label changes.
     const anchor = anchorRef.current;
     const active = anchor?.ownerDocument.activeElement;
-    setFocused(Boolean(enabled && anchor && active && (anchor === active || anchor.contains(active))));
+    setFocused(Boolean(enabled && !focusDismissed.current && anchor && active && (anchor === active || anchor.contains(active))));
   }, [enabled, resetKey, clearPending]);
 
   // Crucially: listeners are installed while hover is *pending*, not only after show.
@@ -146,7 +150,7 @@ export function useTooltip<A extends Element = HTMLElement, F extends HTMLElemen
 
   return {
     anchorRef, tooltipRef, isActive, show, hide,
-    anchorHandlers: { onMouseEnter: hover, onMouseLeave: hide, onFocus: focus, onBlur: blur },
+    anchorHandlers: { onMouseEnter: hover, onMouseLeave: hide, onFocus: focus, onBlur: blur, onClick: dismiss },
     bubbleProps: { portalNode, style, placement, active: isActive && isPositioned },
   };
 }

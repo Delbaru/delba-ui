@@ -14,17 +14,26 @@ export function InputInlineError({ message, id }: { message?: string; id?: strin
         bottom={[0, 0, 0]}
         left={[0, 0, 0]}
         right={[0, 0, 0]}
-        minW={[0, 0, 0]}
+        min_w={[0, 0, 0]}
         align={['center', 'center', 'center']}
-        animate={{ when: 'load', effect: 'fade', duration: 'fast' }}
+        frontend={{
+            motion: {
+                animate: {
+                    appearance: {
+                        when: 'load',
+                        effect: 'fade',
+                        duration: 'fast',
+                    },
+                },
+            },
+        }}
     >
       <Text
+          font="inherit"
           id={id}
           role="alert"
-          variant={['body', 'body', 'body']}
-          color="var(--error)"
           className={styles.text}
-          minW={[0, 0, 0]}
+          min_w={[0, 0, 0]}
       >
         {message}
       </Text>

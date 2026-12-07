@@ -23,24 +23,30 @@
 
       .Box {
           flex-shrink: 0;
-          transition: var(--transition-cb);
+
+          &:not([data-custom]) {
+              transition: var(--transition-cb);
+          }
 
           .icon {
               opacity: 0;
-              transition: opacity var(--transition-cb);
+          }
+
+          &[data-checked] .icon {
+              opacity: 1;
           }
       }
 
       &:not([state~='disabled']) {
           &:hover,
           &[state~='hover'] {
-              .Box {
-                  border-color: var(--checkbox-hover-border, var(--black)) !important;
+              .Box:not([data-custom]) {
+                  border-color: var(--checkbox-hover-border, var(--text)) !important;
               }
           }
 
           &[state~='active'] {
-              .Box {
+              .Box:not([data-custom]) {
                   background: var(--checkbox-checked, var(--primary));
                   border-color: var(--checkbox-checked, var(--primary)) !important;
 
@@ -49,7 +55,7 @@
           }
 
           &[state~='success'] {
-              .Box {
+              .Box:not([data-custom]) {
                   background: var(--success);
                   border-color: var(--success) !important;
 
@@ -58,15 +64,15 @@
           }
       }
 
-      &[state~='error'] .Box { border-color: var(--error); }
+      &[state~='error'] .Box:not([data-custom]) { border-color: var(--error); }
 
       &[state~='disabled'] {
           cursor: not-allowed;
 
-          .Box { opacity: 0.5; }
+          .Box:not([data-custom]) { opacity: 0.5; }
 
           &[state~='active'] {
-              .Box {
+              .Box:not([data-custom]) {
                   background: var(--checkbox-checked, var(--primary));
                   border-color: var(--checkbox-checked, var(--primary)) !important;
 

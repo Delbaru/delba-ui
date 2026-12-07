@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { LexicalDocument } from './types';
 
-import { cx } from '../../core';
+import { classes as cx } from '#core';
 import { bindShortWords } from '../Text/nonBreaking';
 
 import { isRichRole, roleClassKeys, textVariantClasses } from './roles';
@@ -272,7 +272,10 @@ function renderTextNode(node: LexicalTextNode, key: string): ReactNode {
   const inlineStyle = parseInlineStyle(node.style);
 
   let content: ReactNode = inlineStyle ? (
-    <span key={`${key}-text`} style={inlineStyle}>{text}</span>
+    <span
+        key={`${key}-text`}
+        style={inlineStyle}
+    >{text}</span>
   ) : (
     text
   );
@@ -289,14 +292,14 @@ function renderTextNode(node: LexicalTextNode, key: string): ReactNode {
 function renderVariableNode(node: LexicalVariableNode, key: string, styles: Record<string, string>): ReactNode {
   return (
     <span
-      key={key}
-      className={styles.variableChip}
-      style={
+        key={key}
+        className={styles.variableChip}
+        style={
         node.color
           ? ({ ['--rich-text-variable-color' as string]: node.color } as CSSProperties)
           : undefined
       }
-      data-variable-key={node.variableKey}
+        data-variable-key={node.variableKey}
     >
       {node.label ?? node.text}
     </span>
@@ -351,7 +354,10 @@ function renderNode(node: LexicalNode, index: number, links: 'active' | 'text', 
 
   if (node.type === 'paragraph' || node.type === 'rich-paragraph') {
     return (
-      <p key={key} className={roleClass(node, styles)}>
+      <p
+          key={key}
+          className={roleClass(node, styles)}
+      >
         {node.children?.map((child, i) => renderNode(child, i, links, styles))}
       </p>
     );
@@ -360,7 +366,10 @@ function renderNode(node: LexicalNode, index: number, links: 'active' | 'text', 
   if (node.type === 'heading' || node.type === 'rich-heading') {
     const Tag = node.tag || 'h2';
     return (
-      <Tag key={key} className={roleClass(node, styles)}>
+      <Tag
+          key={key}
+          className={roleClass(node, styles)}
+      >
         {node.children?.map((child, i) => renderNode(child, i, links, styles))}
       </Tag>
     );
@@ -370,9 +379,9 @@ function renderNode(node: LexicalNode, index: number, links: 'active' | 'text', 
     const Tag = node.listType === 'number' || node.tag === 'ol' ? 'ol' : 'ul';
     return (
       <Tag
-        key={key}
-        start={Tag === 'ol' ? node.start : undefined}
-        style={
+          key={key}
+          start={Tag === 'ol' ? node.start : undefined}
+          style={
           {
             listStyleType: Tag === 'ol' ? 'decimal' : node.marker === 'dash' ? '"—  "' : 'disc',
             '--rich-list-marker-color': node.markerColor || 'currentColor',
@@ -410,7 +419,13 @@ function renderNode(node: LexicalNode, index: number, links: 'active' | 'text', 
     const rel = target === '_blank' ? 'noopener noreferrer' : node.rel;
 
     return (
-      <a key={key} href={href} target={target} rel={rel} title={node.title}>
+      <a
+          key={key}
+          href={href}
+          target={target}
+          rel={rel}
+          title={node.title}
+      >
         {node.children?.map((child, i) => renderNode(child, i, links, styles))}
       </a>
     );

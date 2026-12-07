@@ -4,8 +4,8 @@
   .RichTextSequence {
     position: relative;
     transition-timing-function: var(--t-t-f-ease);
-    &[data-effect='textSlide'] { transition-property: height, transform; }
-    &[data-effect='textClip'] { transition-property: clip-path; }
+    &[data-effect='text_slide'] { transition-property: height, transform; }
+    &[data-effect='text_clip'] { transition-property: clip-path; }
     @include m.reduced-motion { transition: none; }
   }
   .item {

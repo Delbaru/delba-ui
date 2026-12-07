@@ -45,13 +45,12 @@
   .surface {
     min-width: 0;
     max-width: 100%;
-  }
-  .surface[hidden] {
-    display: none;
+    // Keep scrollports at their final height while the outer collapse clips the reveal.
+    // Stretching the surface to each intermediate height flashes a native scrollbar.
+    align-self: flex-start;
   }
 }
 
-// Collapse's structural column rule is unlayered. This single surface must shrink horizontally.
-.DropdownPanel > :global(.ui-collapse) > :global(.ui-collapse-inner) {
-  flex-direction: row;
+@layer ui.states {
+  .surface[hidden] { display: none; }
 }

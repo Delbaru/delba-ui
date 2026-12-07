@@ -1,2 +1,3 @@
 export { SwitchButton } from './SwitchButton';
-export type { SwitchButtonProps } from './SwitchButton';
+
+export type { Props } from './SwitchButton.types';

@@ -6,15 +6,131 @@ import { globalComponentMarkers } from './project-props.mjs';
 
 const ignoredFile = /\.(?:test|typecheck|type-test|d)\.tsx?$/;
 const componentName = /^[A-Z][A-Za-z0-9]*$/;
+/** @typedef {{ directory: string; name: string; configuration: 'required' | 'none' }} ComponentScaffold */
+/** @param {string} directory @returns {ComponentScaffold} */
+function configuredScaffold(directory) {
+  return { directory, name: path.basename(directory), configuration: 'required' };
+}
+
+/** Reviewed owner declarations: pure geometry primitives have no configuration responsibility. */
+/** @type {ComponentScaffold[]} */
+export const publicComponentScaffolds = [
+  'Accordion', 'Accordion/AccordionItem', 'Button', 'Calendar',
+  'Carousel', 'Carousel/CarouselDots', 'Carousel/CarouselNav',
+  'NativeCarousel/CarouselProgress', 'NativeCarousel/CarouselTimer',
+  'Checkbox', 'ChoiceButtons', 'Dropdown', 'DurationPicker',
+  'GradientBorder', 'Icon', 'Img', 'Input',
+  'Marquee', 'MediaDropDown', 'Modal', 'Modal/ModalProvider', 'NativeCarousel',
+  'PageTransition', 'PhoneField', 'Radio', 'ScrollArea',
+  'ScrollArea/ScrollbarActivity', 'Section', 'Select', 'Skeleton',
+  'SwitchButton', 'TabTrack', 'Text', 'Textarea',
+  'Toast/ToastProvider', 'Tooltip', 'Video', 'VideoPlayer',
+].map(configuredScaffold).concat([
+  { directory: 'RichText', name: 'LexicalText', configuration: 'required' },
+  { directory: 'RichTextarea', name: 'LexicalTextarea', configuration: 'required' },
+  { directory: 'Flex', name: 'Flex', configuration: 'none' },
+  { directory: 'Grid', name: 'Grid', configuration: 'none' },
+  { directory: 'Grid/GridItem', name: 'GridItem', configuration: 'none' },
+]);
 // Reviewed lifecycle adapters add no DOM; their visual owner keeps the marker.
 const nonvisualAdapters = new Map([
   ['PageTransition/PageTransition.tsx:PageTransition', 'React ViewTransition owns native snapshots; this boundary adds no DOM element.'],
   ['Modal/Modal.tsx:Modal', 'Public mode dispatcher; ModalSurface owns the DOM.'],
   ['Modal/Modal.tsx:DeclarativeModal', 'Declaration/trigger adapter; ModalSurface owns the DOM.'],
+  ['Modal/ModalProvider/ModalProvider.tsx:ModalDeclarationPortal', 'Portals into DeclarationSlot and provides context; adds no DOM.'],
+  ['Text/animations/counter/Counter.tsx:Counter', 'Owns counter animation; CounterValue renders the shared DOM.'],
   ['Text/animations/textSlide/TextSlide.tsx:TextSlide', 'Dispatches to three renderers; each owns its DOM root.'],
-  ['Text/Text.tsx:CollapsibleText', 'Retains children while CollapseWrap owns the transition DOM.'],
 ]);
 const isProvider = (tag) => ts.isPropertyAccessExpression(tag) && tag.name.text === 'Provider';
+
+function expressionOf(node) {
+  while (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) node = node.expression;
+  return node;
+}
+
+/** A typed component preset is one visual object; its props are not named variants. */
+function isSinglePreset(node) {
+  let single = false;
+  const inspect = (child) => {
+    if (ts.isIndexedAccessTypeNode(child) && ts.isLiteralTypeNode(child.indexType)
+        && ts.isStringLiteral(child.indexType.literal) && child.indexType.literal.text === 'preset') single = true;
+    ts.forEachChild(child, inspect);
+  };
+  if (node.type) inspect(node.type);
+  let value = node.initializer;
+  while (value && (ts.isAsExpression(value) || ts.isSatisfiesExpression(value) || ts.isParenthesizedExpression(value))) {
+    if (value.type) inspect(value.type);
+    value = value.expression;
+  }
+  return single;
+}
+
+/** Composed roles with no stylesheet imports own no native styling surface. */
+export function isUnstyledComposition(source) {
+  let composed = false;
+  let native = false;
+  const inspect = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      composed = true;
+      if (ts.isIdentifier(node.tagName) && /^[a-z]/.test(node.tagName.text)) native = true;
+    }
+    ts.forEachChild(node, inspect);
+  };
+  inspect(source);
+  return composed && !native && moduleImports(source).length === 0;
+}
+
+/** Consumer roles author small props and visual data in the TSX that renders them. */
+export function checkDComponentAuthoring(source) {
+  const diagnostics = [];
+  const maps = [];
+  const forbidden = new Set();
+  const report = (node, message, fix) => diagnostics.push({ ...position(source, node), message, fix });
+  const visit = (node) => {
+    if (ts.isIdentifier(node) && (/^(?:.*_)?(?:AXES|SCALES)$/.test(node.text)
+        || ['defineSkin', 'useSkin', 'skinPad', 'skinRadius'].includes(node.text))) forbidden.add(node.text);
+    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)
+        && /\.(?:config|types|skin)(?:\.[cm]?[jt]sx?)?$/.test(node.moduleSpecifier.text)) report(node,
+      'D-роль импортирует отдельный config/types/skin вместо публичного входа.',
+      'Малые собственные props и presets перенесите в TSX; соседние роли импортируйте через их публичный вход.');
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      const named = /^(?:presets|[A-Za-z0-9_]*Presets|[A-Z0-9_]*PRESETS)$/.test(node.name.text);
+      if (named && node.initializer) {
+        const value = expressionOf(node.initializer);
+        const statement = node.parent.parent;
+        if (!ts.isVariableStatement(statement) || !ts.isSourceFile(statement.parent)) report(node,
+          'Локальные presets D-роли должны находиться на уровне модуля.',
+          'Перенесите обычный объект presets над компонентом.');
+        if (!ts.isObjectLiteralExpression(value)) report(node,
+          'Presets D-роли должны быть обычным локальным объектом.',
+          'Запишите визуальные props и states непосредственно в presets, без фабрики или промежуточной таблицы.');
+        else {
+          maps.push({ node, count: isSinglePreset(node) ? 1 : value.properties.filter(property => !ts.isSpreadAssignment(property)).length });
+          const inspect = (child) => {
+            if (ts.isSpreadAssignment(child)) report(child,
+              'Presets D-роли не используют общие style-спреды.',
+              'Запишите визуальные поля непосредственно; именованный preset части передайте через её объектный слот.');
+            if (ts.isIdentifier(child) && ['common', 'sizes'].includes(child.text)) report(child,
+              `Presets D-роли используют промежуточную таблицу ${child.text}.`,
+              'Запишите геометрию и состояния непосредственно в каждом пресете.');
+            ts.forEachChild(child, inspect);
+          };
+          inspect(value);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  const count = maps.reduce((total, map) => total + map.count, 0);
+  if (count > 6) report(maps[0].node,
+    `У D-роли ${count} локальных визуальных пресетов; максимум 6.`,
+    'Объедините случайные варианты; данные и действия передавайте props экземпляра.');
+  for (const name of forbidden) report(source,
+    `Авторский код D-роли использует ${name}.`,
+    'Используйте обычные локальные presets с публичным типом Frontend и явные props/states.');
+  return diagnostics;
+}
 
 /** Named JSX functions, including internal parts. Hooks and text/array render helpers are not components. */
 export function visualComponents(source) {
@@ -92,8 +208,11 @@ function hasNamedClass(source, name, stylesheet) {
 
 export const componentAnatomyRule = {
   id: 'component-anatomy',
-  docs: 'docs/authoring.md',
+  docs: 'docs/development.md',
   check(source, { root }) {
+    const projectRelative = path.relative(root, source.fileName).split(path.sep).join('/');
+    if (/^src\/(?:shared|cms)\/ui\/D[A-Z][A-Za-z0-9]*\/[^/]+\.tsx$/.test(projectRelative)
+        && !ignoredFile.test(source.fileName)) return checkDComponentAuthoring(source);
     const relative = path.relative(path.resolve(root, 'src/components'), source.fileName);
     if (relative.startsWith('..') || path.isAbsolute(relative) || ignoredFile.test(source.fileName)) return [];
     const diagnostics = [];
@@ -118,6 +237,7 @@ export const componentAnatomyRule = {
         continue;
       }
       const css = fs.readFileSync(own, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+      if (!css.trim()) continue;
       if (!new RegExp(`\\.${name}(?![\\w-])`).test(css)) report(node,
         `${name}: в собственном SCSS отсутствует .${name}.`, 'Определите именованный корневой селектор; не добавляйте фиктивные декларации.');
       const owners = [source, parse(path.join(path.dirname(source.fileName), `${name}.model.ts`)),
@@ -129,3 +249,29 @@ export const componentAnatomyRule = {
     return diagnostics;
   },
 };
+
+/** Native mechanisms retain their reviewed responsibilities, distinct from consumer D-roles. */
+export function checkComponentScaffolds(root) {
+  const diagnostics = [];
+  for (const { directory: component, name, configuration } of publicComponentScaffolds) {
+    const directory = path.join(root, 'src/components', component);
+    const requiredFiles = [
+      `${name}.types.ts`, ...(configuration === 'required' ? [`${name}.config.ts`] : []), `${name}.tsx`,
+      `${name}.module.scss`, 'index.ts',
+    ];
+    for (const requiredFile of requiredFiles) {
+      const file = path.join(directory, requiredFile);
+      if (fs.statSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+      diagnostics.push({
+        file,
+        line: 1,
+        column: 1,
+        rule: componentAnatomyRule.id,
+        severity: 'error',
+        docs: path.join(root, componentAnatomyRule.docs),
+        message: `${name}: отсутствует ${requiredFile}.`,
+      });
+    }
+  }
+  return diagnostics;
+}

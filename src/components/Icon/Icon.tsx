@@ -1,43 +1,55 @@
 'use client';
 
-import Link from 'next/link';
-import { CollapseWrap } from '../Collapse/CollapseWrap';
-import { Flex } from '../Flex';
+import { ElementFrame, useInteractiveElement, type RootProps as InteractiveRootProps } from '#core/Element';
+import { MotionLayers } from '#core/Motion';
+import type { ReactNode } from 'react';
+import type { Tooltip } from '../../core/Popup/Popup';
 import { useIconSwap } from './swap';
 import { IconGlyph } from './IconGlyph/IconGlyph';
-import { useIcon } from './useIcon';
-import type { IconProps } from './Icon.types';
-import type { WithRef } from '../../core';
+import { useIcon } from './Icon.model';
+import type { Props } from './Icon.types';
+import { classes as cx, type WithRef } from '#core';
+import styles from './IconLink.module.scss';
 
-export type { IconProps } from './Icon.types';
+function IconLink({ root, popup, children }: { root: InteractiveRootProps; popup?: Tooltip; children: ReactNode }) {
+    const link = useInteractiveElement({
+        root: { ...root, className: cx(styles.IconLink, root.className) },
+        popup,
+    });
+        const Host = link.host;
 
-export function Icon(props: WithRef<IconProps, SVGSVGElement>) {
-  const view = useIcon(props);
-  const visual = view.visual.kind === 'glyph'
-    ? <IconGlyph {...view.visual.glyph} />
-    : (
-        <span ref={view.visual.ref} {...view.visual.props}>
-          <IconGlyph {...view.visual.defaultGlyph} />
-          <IconGlyph {...view.visual.hoverGlyph} />
-        </span>
-      );
-  const frame = view.frame
-    ? <Flex ref={view.frame.ref} {...view.frame.props}>{visual}</Flex>
-    : visual;
-  const swapped = useIconSwap(view.swap.animate, view.swap.identity, view.swap.ready, frame);
+    return (
+        <ElementFrame popup={link.popup}>
+            <Host {...link.root}>{children}</Host>
+        </ElementFrame>
+    );
+}
 
-  const hasSource = view.visual.kind === 'glyph'
-    ? view.visual.glyph.source.kind !== 'empty'
-    : view.visual.defaultGlyph.source.kind !== 'empty';
-  if (!hasSource) return null;
+export function Icon(props: WithRef<Props, SVGSVGElement>) {
+    const view = useIcon(props);
+        const glyph = <IconGlyph {...view.glyph} />;
+        const visual = view.stack ? (
+            <span {...view.stack.root}>
+                {glyph}
+                <IconGlyph {...view.stack.glyph} />
+            </span>
+        ) : glyph;
+        const frame = view.frame ? (
+            <span {...view.frame}>
+                <MotionLayers effects={view.effects} />
+                {visual}
+            </span>
+        ) : visual;
+        const swapped = useIconSwap(view.change, view.identity, view.ready, frame);
 
-  let content = swapped;
-  if (view.link) {
-    const LinkRoot = view.link.kind === 'next' ? Link : 'a';
-    content = <LinkRoot {...view.link.props}>{swapped}</LinkRoot>;
-  }
-  const result = <>{content}{view.tooltip}</>;
+    if (!view.hasSource) return null;
 
-  if (!view.collapse) return result;
-  return <CollapseWrap {...view.collapse} as="span" inline axis={view.collapse.axis ?? 'column'}>{result}</CollapseWrap>;
+    return (
+        <ElementFrame
+            collapse={view.collapse}
+            popup={view.popup}
+        >
+            {view.link ? <IconLink {...view.link}>{swapped}</IconLink> : swapped}
+        </ElementFrame>
+    );
 }

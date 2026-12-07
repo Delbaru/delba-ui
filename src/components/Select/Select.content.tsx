@@ -1,13 +1,19 @@
 import type { ReactNode } from 'react';
-import { Text } from '../Text';
+import { Text, type Props as TextProps } from '../Text';
 
 /** Text options inherit typography; custom content keeps its markup. */
 export const selectContent = {
-  render(node: ReactNode, className?: string): ReactNode {
-    if (typeof node !== 'string' && typeof node !== 'number') return node;
+    render(
+        node: ReactNode,
+        className?: string,
+        font: TextProps['font'] = ['body', 'body', 'body'],
+    ): ReactNode {
+        if (typeof node !== 'string' && typeof node !== 'number') return node;
 
-    return <Text variant={['body', 'body', 'body']} className={
-      className
-    } color="inherit">{node}</Text>;
-  },
+        return <Text
+            font={font}
+            className={className}
+            color="inherit"
+        >{node}</Text>;
+    },
 };

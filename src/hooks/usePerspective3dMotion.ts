@@ -1,17 +1,15 @@
 'use client';
 
+import '../core/Motion/Perspective.module.scss';
+
 import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type React from 'react';
 
-import { MEDIA_QUERY } from '../core/base/breakpoints';
+import { query } from '../core/base/breakpoints';
 import { clamp } from '../core/utils';
 import { observeAnimationVisibility } from '../core/base/animation-visibility';
 import { motionDefaults } from '../core/base/motion-config';
-import {
-  isPerspective3dSettled,
-  perspectiveFrameEase,
-  type Perspective3dValues as MotionValues,
-} from './perspective3d';
+import { isPerspective3dSettled, perspectiveFrameEase, type Perspective3dValues as MotionValues } from './perspective3d';
 
 const MOTION_STYLE_PROPS = [
   '--perspective3d',
@@ -31,14 +29,14 @@ export type Perspective3dConfig = {
   follow?: 'element' | 'viewport';
   /** Closest ancestor selector owning pointer and keyboard interaction in element mode. */
   scope?: string;
-  maxRotateX?: number;
-  maxRotateY?: number;
-  maxTranslateX?: number;
-  maxTranslateY?: number;
+  max_rotate_x?: number;
+  max_rotate_y?: number;
+  max_translate_x?: number;
+  max_translate_y?: number;
   scale?: number;
-  translateZ?: number;
+  translate_z?: number;
   ease?: number;
-  restEase?: number;
+  rest_ease?: number;
 };
 
 export type Perspective3dInput = number | string | Perspective3dConfig;
@@ -98,14 +96,14 @@ function normalizePerspective3dConfig(
     perspective: formatPerspective(input.perspective),
     follow: input.follow ?? DEFAULT_CONFIG.follow,
     scope: input.scope,
-    maxRotateX: input.maxRotateX ?? DEFAULT_CONFIG.maxRotateX,
-    maxRotateY: input.maxRotateY ?? DEFAULT_CONFIG.maxRotateY,
-    maxTranslateX: input.maxTranslateX ?? DEFAULT_CONFIG.maxTranslateX,
-    maxTranslateY: input.maxTranslateY ?? DEFAULT_CONFIG.maxTranslateY,
+    maxRotateX: input.max_rotate_x ?? DEFAULT_CONFIG.maxRotateX,
+    maxRotateY: input.max_rotate_y ?? DEFAULT_CONFIG.maxRotateY,
+    maxTranslateX: input.max_translate_x ?? DEFAULT_CONFIG.maxTranslateX,
+    maxTranslateY: input.max_translate_y ?? DEFAULT_CONFIG.maxTranslateY,
     scale: input.scale ?? DEFAULT_CONFIG.scale,
-    translateZ: input.translateZ ?? DEFAULT_CONFIG.translateZ,
+    translateZ: input.translate_z ?? DEFAULT_CONFIG.translateZ,
     ease: input.ease ?? DEFAULT_CONFIG.ease,
-    restEase: input.restEase ?? DEFAULT_CONFIG.restEase,
+    restEase: input.rest_ease ?? DEFAULT_CONFIG.restEase,
   };
 }
 
@@ -180,7 +178,7 @@ export function usePerspective3dMotion(perspective3d: Perspective3dInput | undef
       return undefined;
     }
 
-    const mediaQuery = window.matchMedia(MEDIA_QUERY.reducedMotion);
+    const mediaQuery = window.matchMedia(query.reducedMotion);
     const updatePreference = () => {
       reducedMotionRef.current = mediaQuery.matches;
       if (mediaQuery.matches) {
@@ -514,7 +512,7 @@ export function usePerspective3dMotion(perspective3d: Perspective3dInput | undef
     : undefined;
 
   /**
-   * Наблюдатель нужен ТОЛЬКО включённому моушену: `useSharedMotion` зовёт почти каждый примитив
+   * Наблюдатель нужен ТОЛЬКО включённому моушену: `useSurfaceMotion` зовёт почти каждый примитив
    * ДС, и без этой проверки страница без единого 3D-узла держала наблюдатель на КАЖДЫЙ узел.
    * Идемпотентна — повторный вызов с той же парой «узел + состояние конфига» ничего не пересоздаёт.
    */

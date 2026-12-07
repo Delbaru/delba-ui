@@ -1,0 +1,87 @@
+/** Data and authority are scoped by the Resource owner before presentation. */
+export type Source<T> = {
+    status?: 'disabled' | 'loading' | 'ready' | 'denied' | 'missing' | 'expired' | 'error';
+    ready?: boolean;
+    data?: T;
+    loading?: boolean;
+    refreshing?: boolean;
+    /** Explicit empty result, including successful undefined data. */
+    empty?: boolean;
+    retry?: () => unknown;
+    error?: unknown;
+};
+
+export function isAsyncEmpty(data: unknown): boolean {
+    if (Array.isArray(data)) return data.length === 0;
+    if (data && typeof data === 'object' && 'items' in data && Array.isArray(data.items)) {
+        return data.items.length === 0;
+    }
+    return data === null || data === undefined;
+}
+
+export function asyncSourceState<T>(from: Source<T>) {
+    if (from.status !== undefined) {
+        const ready = from.status === 'ready';
+        const disabled = from.status === 'disabled';
+        const error = disabled ? undefined : from.error;
+        return { data: ready ? from.data : undefined, error,
+            status: from.status, ready, disabled,
+            hasError: !disabled && (from.status === 'denied' || from.status === 'missing'
+                || from.status === 'expired' || from.status === 'error'
+                || (error !== undefined && error !== null)),
+            pending: from.status === 'loading', keepCurrent: ready,
+            empty: ready && (from.empty ?? isAsyncEmpty(from.data)),
+            refreshing: ready && Boolean(from.refreshing), retry: from.retry };
+    }
+    const data = from.data;
+    const hasError = from.error !== undefined && from.error !== null;
+    const pending = data === undefined && Boolean(from.loading || (!hasError && from.empty !== true));
+    // Retention requires the owner's explicit ready authority.
+    const keepCurrent = false;
+    return { data, error: from.error, hasError, pending, keepCurrent, empty: !pending && (from.empty ?? isAsyncEmpty(data)),
+        refreshing: Boolean(from.refreshing) && data !== undefined,
+        ready: data !== undefined, disabled: false,
+        status: hasError && !keepCurrent ? 'error' as const : pending ? 'loading' as const : 'ready' as const,
+        retry: from.retry };
+}
+
+export type Resources = Readonly<Record<string, Source<unknown>>>;
+export type Values<S extends Resources> = { [K in keyof S]: S[K] extends Source<infer T> ? T : never };
+export type Selection<T> = { resource: Source<T>; resources?: never }
+    | { resources: Resources & { readonly [Key in keyof T]-?: Source<T[Key]> }; resource?: never };
+
+/** A required set is ready only as a whole. Empty child arrays do not empty the containing workspace. */
+export function asyncResourcesState<S extends Resources>(resources: S) {
+    const entries = Object.entries(resources);
+    if (entries.length > 32) throw new Error('Too many required async resources');
+    const states = entries.map(([key, value]) => ({ key, state: asyncSourceState(value) }));
+    const failed = states.find(({ state }) => state.hasError && !state.keepCurrent);
+    const disabled = states.some(({ state }) => state.disabled);
+    const ready = !failed && !disabled && states.every(({ state }) => state.ready);
+    const warning = states.find(({ state }) => state.hasError);
+    const error = disabled ? undefined : failed ? failed.state.error : warning?.state.error;
+    const status: ReturnType<typeof asyncSourceState>['status'] = disabled ? 'disabled' : failed?.state.status ?? (ready ? 'ready' : 'loading');
+    return {
+        data: ready ? Object.fromEntries(states.map(({ key, state }) => [key, state.data])) as Values<S> : undefined,
+        status,
+        ready, disabled, error, hasError: !disabled && Boolean(failed || warning),
+        pending: !failed && !disabled && !ready, keepCurrent: ready,
+        empty: false, refreshing: ready && states.some(({ state }) => state.refreshing),
+        retry: disabled ? undefined : async () => {
+            const errors: unknown[] = [];
+            for (const { state } of states) {
+                if (!state.disabled && (state.hasError || !state.ready) && state.retry) {
+                    try { await state.retry(); } catch (error) { errors.push(error); }
+                }
+            }
+            if (errors.length) throw new AggregateError(errors, 'Required resources could not be loaded');
+        },
+    };
+}
+
+export function asyncSelectionState<T>(selection: Selection<T>) {
+    if (selection.resources !== undefined) return asyncResourcesState(selection.resources);
+    const source = selection.resource;
+    if (!source) throw new Error('An async resource is required');
+    return asyncSourceState(source);
+}

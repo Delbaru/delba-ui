@@ -1,5 +1,5 @@
 
-import { maskGroups, type PhoneFormat } from '../../../../core/fields/phone';
+import { maskGroups, type Format as PhoneFormat } from '../../../../core/fields/phone';
 import { Flex } from '../../../Flex';
 import { Text } from '../../../Text';
 import styles from './InputPhoneMask.module.scss';
@@ -14,13 +14,15 @@ export function InputPhoneMask({ format }: { format: PhoneFormat }) {
         align={['center', 'center', 'center']}
     >
       {maskGroups(format).map((group, groupIndex) => (
-        <Flex key={groupIndex} align={['center', 'center', 'center']}>
+        <Flex
+            key={groupIndex}
+            align={['center', 'center', 'center']}
+        >
           {group.map((part, partIndex) => (
             <Text
+                font="inherit"
                 key={partIndex}
                 as="span"
-                variant={['inherit', 'inherit', 'inherit']}
-                className={part.dim ? styles.dim : undefined}
             >
               {part.text}
             </Text>

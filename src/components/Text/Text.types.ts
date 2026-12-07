@@ -1,16 +1,15 @@
+import type { box as BoxContract } from '../../core/layout/box';
+import type { Input as CollapseInput } from '../../core/Collapse/Collapse';
+
+import type { Style, States } from '../../core/Preset';
 import type React from 'react';
 import type { CSSProperties } from 'react';
-import type {
-  BoxLayoutProps,
-  ComponentStateValue,
-  ResponsiveValue,
-  StateLinkInput,
-} from '../../core';
+import type { ComponentStateValue, Responsive, StateLinkInput } from '#core';
+import type { RootProps as InteractiveRootProps } from '#core/Element';
+import type { Options as SurfaceMotionOptions } from '#core/Motion';
+import type { Options as PopupOptions } from '../../core/Popup/Popup';
 import type { TextRole, TextVariantName } from '../../core/base/typography';
-import type { SharedMotionProps } from '../../hooks/useSharedMotion';
-import type { CollapseOptions } from '../Collapse/CollapseWrap';
 import type { TextAnimate } from './animations/types';
-import type { LineHeightValue } from './typography';
 import type { TextFormat } from './formatContent';
 
 /**
@@ -18,51 +17,43 @@ import type { TextFormat } from './formatContent';
  * для Text внутри Text (цветные куски чужого заголовка).
  */
 type VariantKey = TextVariantName | TextRole | 'inherit';
-type FontFamilyKey = 'primary' | 'secondary' | 'inherit';
-type TextAlignValue = 'left' | 'right' | 'center' | 'justify' | 'start' | 'end';
-type WhiteSpaceValue = 'normal' | 'nowrap' | 'pre' | 'pre-wrap' | 'pre-line' | 'break-spaces';
 
-export interface TextProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, 'color'>,
-    Pick<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href' | 'target' | 'rel' | 'download'>,
-    Omit<BoxLayoutProps, 'aspectRatio'>,
-    SharedMotionProps<TextAnimate> {
-  children?: React.ReactNode;
-  style?: CSSProperties;
-  format?: ResponsiveValue<TextFormat>;
-  /** Появление, эффект текста или композиция: `{ when: 'inView', effect: { up: {}, counter: { to: 100 } } }`. */
-  animate?: SharedMotionProps<TextAnimate>['animate'];
-  required?: boolean;
+export interface Props
+    extends BoxContract.Props, Omit<React.HTMLAttributes<HTMLElement>, 'color'>,
+        Pick<InteractiveRootProps, 'href' | 'target' | 'rel' | 'download' | 'prefetch'> {
+    /** Native visual defaults; explicit props override each preset field. */
+    preset?: Style<Props>;
+    states?: States<Props>;
+    children?: React.ReactNode;
+    style?: CSSProperties;
+    format?: Responsive<TextFormat>;
+    /** Text-only hosts receive the final text as a string. Hosts that admit spans can animate the content. */
 
-  newTab?: boolean;
-  nofollow?: boolean;
-  noreferrer?: boolean;
+    /** Popup attached to the text host. */
+    frontend?: {
+        popup?: PopupOptions;
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: TextAnimate };
+        collapse?: CollapseInput;
+    };
+    required?: boolean;
 
-  as?: keyof React.JSX.IntrinsicElements;
-  /** Machine-readable date when rendered as time. */
-  dateTime?: React.TimeHTMLAttributes<HTMLTimeElement>['dateTime'];
-  /** Associates Text rendered as a label with its native form control. */
-  htmlFor?: React.LabelHTMLAttributes<HTMLLabelElement>['htmlFor'];
-  variant?: ResponsiveValue<VariantKey>;
-  /** Сворачивание текста с сохранением содержимого до конца анимации закрытия. Для блочного текста. */
-  collapse?: CollapseOptions;
+    new_tab?: boolean;
+    nofollow?: boolean;
+    noreferrer?: boolean;
 
-  /** Размер в rpx либо CSS-длина (`min(…, 10svh)`, `var(…)`); поверх variant. */
-  fontSize?: ResponsiveValue<number | string>;
-  fontWeight?: ResponsiveValue<number>;
-  lineHeight?: ResponsiveValue<LineHeightValue>;
-  fontFamily?: ResponsiveValue<FontFamilyKey>;
+    as?: keyof React.JSX.IntrinsicElements;
+    /** Machine-readable date when rendered as time. */
+    dateTime?: React.TimeHTMLAttributes<HTMLTimeElement>['dateTime'];
+    /** Associates Text rendered as a label with its native form control. */
+    htmlFor?: React.LabelHTMLAttributes<HTMLLabelElement>['htmlFor'];
+    font?: Responsive<VariantKey>;
+    /** Сворачивание текста с сохранением содержимого до конца анимации закрытия. Для блочного текста. */
 
-  color?: string;
-  textTransform?: ResponsiveValue<string>;
-  /** Межбуквенный интервал: число в rpx либо CSS-длина, например '-0.03em'. */
-  letterSpacing?: ResponsiveValue<number | string>;
-  textAlign?: ResponsiveValue<TextAlignValue>;
-  whiteSpace?: ResponsiveValue<WhiteSpaceValue>;
-  rows?: ResponsiveValue<number>;
-  ellipsis?: boolean;
+    color?: string;
+    rows?: Responsive<number>;
+    ellipsis?: boolean;
 
-  state?: ComponentStateValue;
+    state?: ComponentStateValue;
 
-  linkState?: StateLinkInput;
+    link_state?: StateLinkInput;
 }

@@ -1,4 +1,10 @@
 @layer ui.components {
   .Flex {
+    display: flex;
+
+    &[href] {
+      color: inherit;
+      text-decoration: none;
+    }
   }
 }

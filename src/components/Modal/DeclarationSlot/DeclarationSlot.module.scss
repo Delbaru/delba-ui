@@ -1,5 +1,8 @@
 @layer ui.components {
   .DeclarationSlot {
     display: contents;
+    &[hidden] {
+      display: none;
+    }
   }
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { getBreakpointIndex, resolveResponsive, resolveResponsiveAtBreakpoint } from '../../core';
+import { getBreakpointIndex, resolveResponsiveAtBreakpoint } from '#core';
 import { buildLoopSlides, canEnableLoop, getPeekOffsetPx, hasScrollableSlides } from './slides';
-import type { CarouselNavigation, CarouselProps, SlidesPerViewValue } from './types';
+import type { Navigation as CarouselNavigation, Props, SlidesPerViewValue } from './Carousel.types';
 
 export interface CarouselMeasurement {
   breakpoint: 0 | 1 | 2;
@@ -11,7 +11,7 @@ export interface CarouselMeasurement {
 }
 
 type LayoutOptions = Pick<
-  CarouselProps,
+  Props,
   | 'orientation'
   | 'effect'
   | 'navigation'
@@ -44,12 +44,12 @@ function readSlidesPerView(value: string): SlidesPerViewValue {
 
 /** One measurement snapshot feeds every responsive and loop decision. */
 export const carouselLayout = {
-  initial(slidesPerView: CarouselProps['slidesPerView']): CarouselMeasurement {
+  initial(slidesPerView: Props['slidesPerView']): CarouselMeasurement {
     return {
       breakpoint: 0,
       gap: 0,
       width: 0,
-      slidesPerView: resolveResponsive(slidesPerView)[0] ?? 1,
+      slidesPerView: resolveResponsiveAtBreakpoint(slidesPerView, 1, 0),
     };
   },
 

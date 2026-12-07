@@ -1,17 +1,18 @@
-import { assetUrl, cx, stateProps } from '../../../core';
+import { assetUrl, classes as cx, stateProps } from '#core';
 import { UI_MESSAGES } from '../../../core/base/messages';
-import arrowIcon from '../../../../assets/icons/ui/arrows/style-2/arrow.svg';
-import chevronIcon from '../../../../assets/icons/ui/arrows/style-3/arrow.svg';
+import arrowIcon from '#icons/controls/chevron-right.svg';
+import chevronIcon from '#icons/controls/chevron-down-thin.svg';
 import { Button } from '../../Button';
 import { Flex } from '../../Flex';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import { Text } from '../../Text';
 import { calendarConfig } from '../Calendar.config';
 import styles from './CalendarHeader.module.scss';
 
 interface CalendarHeaderProps {
   id: string;
-  month: Date;
+  monthIndex: number;
+  year: number;
   disabled: boolean;
   choosingMonth: boolean;
   changeMonth(delta: number): void;
@@ -21,7 +22,8 @@ interface CalendarHeaderProps {
 
 export function CalendarHeader({
   id,
-  month,
+  monthIndex,
+  year,
   disabled,
   choosingMonth,
   changeMonth,
@@ -45,20 +47,27 @@ export function CalendarHeader({
           h={[40, 40, 40]}
           r={[8, 8, 8]}
           bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
-          border={calendarConfig.surface.border}
+          border_width={calendarConfig.surface.border_width}
+          border_style={calendarConfig.surface.border_style}
+          border_color={calendarConfig.surface.border_color}
           className={cx(styles.btn, styles.prev)}
           onClick={() => changeMonth(-1)}
       >
-        <Icon src={assetUrl(arrowIcon)} w={[18, 18, 18]} h={[18, 18, 18]} aria-hidden="true" />
+        <Icon
+            src={assetUrl(arrowIcon)}
+            w={[18, 18, 18]}
+            h={[18, 18, 18]}
+            aria-hidden="true"
+        />
       </Button>
 
       <Flex
           align={['center', 'center', 'center']}
           justify={['center', 'center', 'center']}
           wrap={['wrap', 'wrap', 'wrap']}
-          columnGap={[16, 16, 16]}
-          rowGap={[4, 4, 4]}
-          minW={[0, 0, 0]}
+          column_gap={[16, 16, 16]}
+          row_gap={[4, 4, 4]}
+          min_w={[0, 0, 0]}
       >
         <Button
             type="button"
@@ -71,19 +80,26 @@ export function CalendarHeader({
             {...stateProps(choosingMonth && 'active')}
             onClick={toggleMonth}
         >
-          <Text variant={['inherit', 'inherit', 'inherit']}>{labels.months[month.getMonth()]}</Text>
+          <Text font={['inherit', 'inherit', 'inherit']}>{labels.months[monthIndex]}</Text>
           <Icon
               src={assetUrl(chevronIcon)}
               w={[20, 20, 20]}
               h={[20, 20, 20]}
-              rootClassName={cx(styles.btn, styles.prev)}
+              root_class_name={cx(styles.btn, styles.prev)}
               aria-hidden="true"
           />
         </Button>
 
-        <Flex align={['center', 'center', 'center']} gap={[4, 4, 4]} className={styles.yearPick}>
-          <Text variant={['inherit', 'inherit', 'inherit']}>{month.getFullYear()}</Text>
-          <Flex dir={['column', 'column', 'column']} align={['center', 'center', 'center']}>
+        <Flex
+            align={['center', 'center', 'center']}
+            gap={[4, 4, 4]}
+            className={styles.yearPick}
+        >
+          <Text font={['inherit', 'inherit', 'inherit']}>{year}</Text>
+          <Flex
+              dir={['column', 'column', 'column']}
+              align={['center', 'center', 'center']}
+          >
             <Button
                 type="button"
                 aria-label={labels.nextYear}
@@ -128,11 +144,18 @@ export function CalendarHeader({
           h={[40, 40, 40]}
           r={[8, 8, 8]}
           bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
-          border={calendarConfig.surface.border}
+          border_width={calendarConfig.surface.border_width}
+          border_style={calendarConfig.surface.border_style}
+          border_color={calendarConfig.surface.border_color}
           className={cx(styles.btn, styles.next)}
           onClick={() => changeMonth(1)}
       >
-        <Icon src={assetUrl(arrowIcon)} w={[18, 18, 18]} h={[18, 18, 18]} aria-hidden="true" />
+        <Icon
+            src={assetUrl(arrowIcon)}
+            w={[18, 18, 18]}
+            h={[18, 18, 18]}
+            aria-hidden="true"
+        />
       </Button>
     </Flex>
   );

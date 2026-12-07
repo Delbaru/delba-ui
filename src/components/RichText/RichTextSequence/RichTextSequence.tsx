@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { decodeHtmlEntities, prefersReducedMotion } from '../../../core';
+import { decodeHtmlEntities, prefersReducedMotion } from '#core';
 import { motionTimeCss, readMotionTimeMs } from '../../../core/base/timing';
 import { readMotionDefaultMs } from '../../../core/base/motion-config';
-import { Box } from '../../Box';
+import { Flex } from '../../Flex';
 import { renderBlocks } from '../RichText.content';
 import { parseLegacyRichText } from '../legacy-html';
-import type { RichTextChangeAnimate } from '../RichText.types';
+import type { ChangeAnimate as RichTextChangeAnimate } from '../LexicalText.types';
 import styles from './RichTextSequence.module.scss';
 
 export function RichTextSequence({ sequence, links }: {
@@ -13,9 +13,9 @@ export function RichTextSequence({ sequence, links }: {
   links: 'active' | 'text';
 }) {
   const steps = useMemo(() => sequence.steps.map(step => parseLegacyRichText(decodeHtmlEntities(step), links)), [sequence.steps, links]);
-  const items = useRef<(HTMLDivElement | null)[]>([]);
+  const items = useRef<(HTMLElement | null)[]>([]);
   const [heights, setHeights] = useState<number[]>([]);
-  const [shown, setShown] = useState(sequence.currentStep);
+  const [shown, setShown] = useState(sequence.current_step);
   const [clip, setClip] = useState('inset(0 0 0 0)');
   const shownRef = useRef(shown);
   shownRef.current = shown;
@@ -37,8 +37,8 @@ export function RichTextSequence({ sequence, links }: {
   const durationMs = duration === undefined ? readMotionDefaultMs('textClip', 'duration') : readMotionTimeMs(duration);
 
   useEffect(() => {
-    if (sequence.effect !== 'textClip') return undefined;
-    const step = sequence.currentStep;
+    if (sequence.effect !== 'text_clip') return undefined;
+    const step = sequence.current_step;
     if (step === shownRef.current || prefersReducedMotion()) {
       setShown(step);
       setClip('inset(0 0 0 0)');
@@ -56,29 +56,31 @@ export function RichTextSequence({ sequence, links }: {
       }, durationMs);
     }, 0);
     return () => timers.forEach(clearTimeout);
-  }, [sequence.effect, sequence.currentStep, durationMs]);
+  }, [sequence.effect, sequence.current_step, durationMs]);
 
-  const sliding = sequence.effect === 'textSlide';
-  const top = heights.slice(0, sequence.currentStep).reduce((sum, height) => sum + height, 0);
+  const sliding = sequence.effect === 'text_slide';
+  const top = heights.slice(0, sequence.current_step).reduce((sum, height) => sum + height, 0);
   const slideDuration = duration === undefined ? 'var(--t-m-text-slide-sequence-duration)' : motionTimeCss(duration);
-  const clipHeight = heights.length > 0 ? Math.max(...heights) : 0;
+  const clip_height = heights.length > 0 ? Math.max(...heights) : 0;
 
   return (
-    <Box
+    <Flex
+        display={['block', 'block', 'block']}
         className={styles.RichTextSequence}
         data-effect={sequence.effect}
         style={sliding ? {
-          height: heights[sequence.currentStep] ?? 0,
+          height: heights[sequence.current_step] ?? 0,
           transform: `translateY(-${top}px)`,
           transitionDuration: slideDuration,
         } : {
-          height: clipHeight || sequence.clipHeight || 'auto',
+          height: clip_height || sequence.clip_height || 'auto',
           clipPath: clip,
           transitionDuration: `${durationMs}ms`,
         }}
     >
       {steps.map((blocks, index) => (
-        <Box
+        <Flex
+            display={['block', 'block', 'block']}
             key={index}
             ref={node => { items.current[index] = node; }}
             className={styles.item}
@@ -88,8 +90,8 @@ export function RichTextSequence({ sequence, links }: {
             }}
         >
           {renderBlocks(blocks)}
-        </Box>
+        </Flex>
       ))}
-    </Box>
+    </Flex>
   );
 }

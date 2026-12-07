@@ -1,8 +1,8 @@
 export interface TextClipOptions {
   steps: string[];
-  currentStep: number;
+  current_step: number;
   /** Seconds or a timing name. */
   duration?: MotionTime;
-  clipHeight?: string;
+  clip_height?: string;
 }
 import type { MotionTime } from '../../../../core/base/timing';

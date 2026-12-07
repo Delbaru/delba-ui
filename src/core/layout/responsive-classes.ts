@@ -1,4 +1,4 @@
-import { resolveResponsive, type ResponsiveInput } from '../base/responsive';
+import { resolveResponsive, type Responsive } from '../base/responsive';
 
 /**
  * Классы из CSS-модуля КОМПОНЕНТА (варианты кнопки, пресеты модалки, размеры полей): модуль
@@ -8,7 +8,7 @@ import { resolveResponsive, type ResponsiveInput } from '../base/responsive';
 export const responsiveClasses = <T,>(
   styles: Readonly<Record<string, string>>,
   prefix: string,
-  value: ResponsiveInput<T> | undefined,
+  value: Responsive<T> | undefined,
   toKey: (v: T) => string | undefined
 ): string[] => {
   if (value === undefined) return [];
@@ -21,7 +21,7 @@ export const responsiveClasses = <T,>(
 
   const classes = Array.isArray(value)
     ? (() => {
-        const [d, m, t] = resolveResponsive(value);
+        const [d, m, t] = resolveResponsive<T>(value);
         return [one('d_', d), one('m_', m), one('t_', t)];
       })()
     : [one('', value as T)];

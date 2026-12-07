@@ -1,16 +1,15 @@
-import type { UiScale } from '../src/core/base/scale';
 import type { ScrollbarOptions } from '../src/components/ScrollArea/scrollbar';
-import type { ExtractOptions } from './utilities/extract';
-import type { ObserverMargin } from '../src/core/base/observer-margin';
+import type { Margin as ObserverMargin } from '../src/core/base/observer-margin';
 import type { UiMessageOverrides } from '../src/core/base/message-defaults';
 import type {
-    CarouselBehaviorDefaults,
-    MotionDefaultOverrides,
+    CarouselDefaults as CarouselBehaviorDefaults,
+    Overrides as MotionDefaultOverrides,
+    Defaults as MotionDefaults,
 } from '../src/core/base/motion-defaults';
 import type {
     MotionEasingOverrides,
-    MotionEasingName,
-    MotionEasingPreset,
+    Name as MotionEasingName,
+    Preset as MotionEasingPreset,
 } from '../src/core/base/easing';
 
 export type MotionTiming = Readonly<Record<string, number>>;
@@ -29,7 +28,7 @@ export interface UiMotion {
     /** Preparation area for idle, parallax and perspective observers; px/% IntersectionObserver syntax. */
     readonly visibility?: { readonly rootMargin: ObserverMargin };
     /** Per-behavior defaults shared by CSS, JS and SSR. Durations are seconds or timing names. */
-    readonly defaults?: MotionDefaultOverrides;
+    readonly defaults?: MotionDefaultOverrides<string | number>;
     /** Shared NativeCarousel behavior; instance props override it. Numeric tuning lives in defaults.carousel. */
     readonly carousel?: Partial<CarouselBehaviorDefaults>;
     /** Discoverable motionEasing presets share their curve between CSS and JS. */
@@ -48,72 +47,114 @@ export interface UiMotion {
     };
 }
 
-/** Словари осей шкур и папка компонентов проекта (см. `skin/`). */
-export interface UiSkins {
-    /**
-     * Папка компонентов: в её подпапках ищутся `*.skin.ts`, рядом пишется `_states.scss`.
-     * Не задана — генерируются только словари (`_tokens.scss`, `_classes.scss`): проект,
-     * который печатает состояния сам, берёт у кита карты и движок, но не кодоген.
-     */
-    readonly dir?: string;
-    readonly fills: Readonly<Record<string, string>>;
-    /** Линия — [толщина в rpx, цвет]. */
-    readonly lines: Readonly<Record<string, readonly [number, string]>>;
-    readonly texts: Readonly<Record<string, string>>;
-    /**
-     * Свои словари проекта рядом с осями кита: имя карты → значения. Попадают в `_tokens.scss`
-     * как `$<имя>` и доступны через `@use '@delba/ui/skin-states'` — ими проект красит СВОИ
-     * глаголы (глиф, тень), которых в движке кита нет и быть не должно.
-     */
-    readonly maps?: Readonly<Record<string, Readonly<Record<string, string>>>>;
-    /** Модуль движка состояний в шапке `_states.scss`. По умолчанию `@delba/ui/skin-states`. */
-    readonly states?: string;
-    /** Ключи пресета, которые генератор печатает как эффекты покоя. По умолчанию глаголы кита. */
-    readonly effects?: readonly string[];
+/** Strict author tuple: desktop, mobile, tablet. Null preserves the base style. */
+export type FrontendTuple<T> = readonly [T | null, T | null, T | null];
+
+export interface FrontendResponsive {
+    readonly mobile: { readonly minWidth: 0; readonly designWidth: number; readonly scale: 'fixed' | 'fluid' };
+    readonly tablet: { readonly minWidth: number; readonly designWidth: number; readonly scale: 'fixed' | 'fluid' };
+    readonly desktop: { readonly minWidth: number; readonly designWidth: number; readonly scale: 'fixed' | 'fluid'; readonly scaleLimit: number };
 }
 
-/** Конфиг проекта для CLI `delba-ui` и плагина `withUi` (default export `ui.config.ts`). Пути — от папки проекта. */
-export interface UiConfig {
-    /** Application directory relative to the loaded configuration file. Defaults to the invoking cwd. */
-    readonly root?: string;
-    /** Исходники для генератора утилит; сам кит сканируется всегда. По умолчанию `['src']`. */
-    readonly scan?: readonly string[];
-    /** Значения, которые на вызовах пишут именем (`size='lg'`), а скан видит только литералы. */
-    readonly seeds?: ExtractOptions['seeds'];
-    /**
-     * Варианты типографики проекта: `['h1', 'p1']` → классы `text_h1`, `text_p1` на токенах
-     * `--font-h1`, `--tt-h1`, `--ls-h1`. Не задан — прежний набор кита. `UiTypography` проекта
-     * выводится из этого же списка (README, «Типографика»), второго нет.
-     */
-    readonly typography?: ExtractOptions['typography'];
-    /** Стили темы для договора токенов. По умолчанию `theme`. */
-    readonly theme?: string | readonly string[];
-    /** Include the starter theme in token checks when global SCSS imports @delba/ui/theme. */
-    readonly themeDefaults?: boolean;
-    /** Папки под счётчик красных линий. По умолчанию `['src']`. */
-    readonly rules?: readonly string[];
-    /** Планка красных линий. По умолчанию `.rules-baseline.json`. */
-    readonly baseline?: string;
-    /** Validate the five-file anatomy of consumer D-components. Enabled by default. */
-    readonly componentAnatomy?: boolean;
-    /** Node export conditions for consumer tests only, e.g. react-server for server-only imports. */
-    readonly testConditions?: readonly string[];
-    /** Maximum parallel consumer test files. CI defaults to two; accepts integers from 1 to 16. */
-    readonly testConcurrency?: number;
-    /** Independent validation steps after generation: one by default, at most two. */
-    readonly checkConcurrency?: number;
-    readonly skins?: UiSkins;
-    /**
-     * Базовые ширины макета, px: `1rpx = окно / база` на своей полосе, десктоп шире `max` не растёт.
-     * Из них генерируются `--rpx` и `sizes` у `Img`. Умолчания: 320 / 768 / 1920, потолок 2560.
-     */
-    readonly scale?: Partial<UiScale>;
-    /** Motion duration tokens in seconds; names and values are defined together here. */
-    readonly motion?: UiMotion;
-    /** Image optimization policy. Private /api/ files stay unoptimized unless explicitly allowed. */
+export interface FrontendFont {
+    readonly family: string;
+    readonly fallback: string;
+    readonly faces: readonly {
+        readonly src: string;
+        readonly weight: number | string;
+        readonly style: 'normal' | 'italic';
+        readonly display: 'swap' | 'block' | 'fallback' | 'optional';
+        readonly unicodeRange?: string;
+    }[];
+}
+
+export interface FrontendInteractionColor {
+    readonly normal: string;
+    readonly hover: string;
+    readonly pressed: string;
+    readonly foreground: string;
+}
+
+export interface FrontendColors {
+    readonly primary: FrontendInteractionColor;
+    readonly secondary: FrontendInteractionColor;
+    readonly surface: string;
+    readonly text: string;
+    readonly line: string;
+    readonly error: string;
+    readonly warning: string;
+    readonly success: string;
+    readonly info: string;
+    readonly [role: string]: string | FrontendInteractionColor;
+}
+
+export interface FrontendTypography {
+    /** Key of fonts, not a repeated font stack. */
+    readonly font_family: FrontendTuple<string>;
+    readonly font_size: FrontendTuple<number>;
+    readonly font_weight: FrontendTuple<number>;
+    readonly line_height: FrontendTuple<number | string>;
+    readonly letter_spacing: FrontendTuple<number>;
+    readonly text_transform: FrontendTuple<'none' | 'uppercase' | 'lowercase' | 'capitalize' | 'full-width'>;
+}
+
+export type FrontendPadding = number | readonly [number, number] | readonly [number, number, number, number];
+export type FrontendLine = readonly [number, string] | readonly [number, string, string];
+export interface FrontendGeometry {
+    readonly spaces?: Readonly<Record<string, number>>;
+    readonly dimensions: Readonly<Record<string, number>>;
+    readonly positions: Readonly<Record<string, number>>;
+    readonly radii: Readonly<Record<string, number>>;
+    readonly padding: Readonly<Record<string, FrontendPadding>>;
+    readonly lines: Readonly<Record<string, FrontendLine>>;
+    readonly shadows: Readonly<Record<string, string>>;
+}
+
+/** Every shared behavior is an explicit author choice in the complete module contract. */
+export interface FrontendMotion extends UiMotion {
+    readonly distance: MotionDistances;
+    readonly defaults: MotionDefaults<string | number>;
+    readonly carousel: CarouselBehaviorDefaults;
+    readonly easing: Required<MotionEasingOverrides>;
+    readonly visibility: { readonly rootMargin: ObserverMargin };
+    readonly inView: { readonly rootMargin: ObserverMargin; readonly threshold: number };
+    readonly scroll: {
+        readonly duration?: number;
+        readonly minDuration: number;
+        readonly maxDuration: number;
+        readonly durationPerScreen: number;
+        readonly lerp: number;
+        readonly offset: string | number;
+        readonly easing: MotionEasingName | MotionEasingPreset;
+    };
+}
+
+/** One complete visual contract per application. Paths belong to its explicit host root. */
+export interface FrontendConfig {
+    /** Default canonical delivery preserves the native helper's stylesheet contract.
+     * Surface delivery additionally requires the Next resource owner and a certified CSS inventory. */
+    readonly presetDelivery?: 'canonical' | 'surface';
+    /** Registered workspace navigation definitions; runtime instances belong to their hosts. */
+    readonly navigation?: readonly import('../src/core/Navigation/Definition').Registration[];
+    readonly responsive: FrontendResponsive;
+    readonly fonts: Readonly<Record<string, FrontendFont>> & { readonly primary: FrontendFont };
+    readonly colors: FrontendColors;
+    readonly gradients: Readonly<Record<string, string>>;
+    readonly typography: Readonly<Record<string, FrontendTypography>> & {
+        readonly body: FrontendTypography;
+        readonly caption: FrontendTypography;
+        readonly micro: FrontendTypography;
+        readonly title: FrontendTypography;
+    };
+    readonly geometry: FrontendGeometry;
+    readonly motion: FrontendMotion;
+    /** Numeric variable lengths are RPX; unitless coefficients, weights and layers are strings. */
+    readonly variables: Readonly<Record<string, string | number | FrontendTuple<string | number>>>;
+    readonly scrollbar: Required<Readonly<ScrollbarOptions>>;
     readonly images?: UiImages;
-    /** Native scrollbar defaults for ScrollArea, Modal and scrollbarProps. Durations are seconds. */
-    readonly scrollbar?: Readonly<ScrollbarOptions>;
-    /** Shared field messages and control labels; partial sections preserve the library defaults. */
     readonly messages?: UiMessageOverrides;
 }
+
+export { defaultMotion } from './visual/default-motion';
+// Author settings must load before any application projections exist.
+export { motionEasing } from '../src/core/base/easing';

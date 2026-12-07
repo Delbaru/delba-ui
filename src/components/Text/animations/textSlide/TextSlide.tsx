@@ -8,15 +8,21 @@ import { TextSlideSwap } from './TextSlideSwap/TextSlideSwap';
 
 /** Chooses the renderer; each mode owns its own lifecycle and DOM root. */
 export function TextSlide({ content, options }: TextAnimationContext<TextSlideOptions>) {
-  if (options?.steps && typeof options.currentStep === 'number') {
+  if (options?.steps && typeof options.current_step === 'number') {
     return (
       <TextSlideSequence
-          options={{ ...options, steps: options.steps, currentStep: options.currentStep }}
+          options={{ ...options, steps: options.steps, current_step: options.current_step }}
       />
     );
   }
 
-  if (options?.mode === 'swap') return <TextSlideSwap content={content} options={options} />;
+  if (options?.mode === 'swap') return <TextSlideSwap
+      content={content}
+      options={options}
+  />;
 
-  return <TextSlideHover content={content} options={options} />;
+  return <TextSlideHover
+      content={content}
+      options={options}
+  />;
 }

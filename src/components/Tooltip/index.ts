@@ -1,1 +1,3 @@
-export * from './Tooltip';
+export { Tooltip } from './Tooltip';
+
+export type { Props } from './Tooltip.types';

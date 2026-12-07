@@ -46,9 +46,10 @@ export function LexicalTextareaToolbar({ hasVariables, allowLink = true }: { has
       ))}
 
       {hasVariables && (
-        <Text variant={['micro', null, null]} color='var(--text-muted)'>
-          {UI_MESSAGES.richTextarea.variableHint}
-        </Text>
+        <Text
+            font={['micro', null, null]}
+            color='var(--text-muted)'
+        >{UI_MESSAGES.richTextarea.variableHint}</Text>
       )}
     </Flex>
   );

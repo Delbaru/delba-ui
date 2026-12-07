@@ -1,9 +1,11 @@
 import type { ComponentType, ReactNode } from 'react';
 
+import { resolveCounterContent } from './counter/parseContent';
 import { animationRegistry } from './registry';
 import type {
   AnimationKey,
   AnimationOptions,
+  AnimationOptionsMap,
   TextAnimate,
   TextAnimationContext,
 } from './types';
@@ -14,54 +16,60 @@ export interface ResolvedAnimation {
   options?: AnimationOptions;
 }
 
-/** Adapt the object intent to the existing text-effect renderer registry. */
-function parse(input: TextAnimate | undefined): {
-  key?: AnimationKey;
-  options?: AnimationOptions;
-} {
-  if (input == null) return {};
+type RendererOptions = {
+  [Key in AnimationKey]: { key: Key; options: AnimationOptionsMap[Key] };
+}[AnimationKey];
 
-  if (typeof input === 'object' && !Array.isArray(input) && 'effect' in input) {
-    if (input.effect === 'counter') {
-      return {
-        key: 'counter',
-        options: {
-          to: input.to,
-          start: input.start,
-          suffix: input.suffix,
-          grouped: input.grouped,
-          trigger: input.when === 'change' ? 'onChange' : input.when === 'load' ? 'onLoad' : 'onView',
-          duration: input.duration,
-        },
-      };
-    }
-    if (input.effect === 'textReveal') {
-      const { when: _when, effect: _effect, ...options } = input;
-      return { key: 'textReveal', options };
-    }
-    if (input.when === 'hover') {
-      return { key: 'textSlide', options: { duration: input.duration, hoverColor: input.hoverColor } };
-    }
-    if ('steps' in input) {
-      return {
-        key: input.effect,
-        options: {
-          steps: input.steps,
-          currentStep: input.currentStep,
-          duration: input.duration,
-          clipHeight: input.clipHeight,
-        },
-      };
-    }
-    if (input.effect === 'textSlide') {
-      return {
-        key: 'textSlide',
-        options: { mode: 'swap', duration: input.duration, ...(input.by ? { by: input.by } : {}) },
-      };
-    }
+/** Translate the Text-owned channels to options for the existing renderer registry. */
+function parse(input: TextAnimate | undefined): RendererOptions | undefined {
+  const appearance = input?.appearance;
+  const hover = input?.hover;
+  const change = input?.change;
+
+  if (appearance?.effect === 'counter') {
+    const { when, to, start, suffix, grouped, duration } = appearance;
+    return {
+      key: 'counter',
+      options: { to, start, suffix, grouped, duration, trigger: when === 'load' ? 'onLoad' : 'onView' },
+    };
+  }
+  if (hover && hover.effect === 'text_slide') {
+    return { key: 'text_slide', options: { duration: hover.duration, hover_color: hover.hover_color } };
+  }
+  if (change?.effect === 'counter') {
+    const { to, start, suffix, grouped, duration } = change;
+    return { key: 'counter', options: { to, start, suffix, grouped, duration, trigger: 'onChange' } };
+  }
+  if (change?.effect === 'text_reveal') {
+    const { effect, ...options } = change;
+    return { key: effect, options };
+  }
+  if (change?.steps && typeof change.current_step === 'number') {
+    const { effect, steps, current_step, duration, clip_height } = change;
+    return effect === 'text_slide'
+      ? { key: 'text_slide', options: { steps, current_step, duration } }
+      : { key: 'text_clip', options: { steps, current_step, duration, clip_height } };
+  }
+  if (change?.effect === 'text_slide') {
+    const { by, duration } = change;
+    return { key: 'text_slide', options: { mode: 'swap', duration, ...(by ? { by } : {}) } };
   }
 
-  return {};
+  return undefined;
+}
+
+/** Effects with their own values still supply the selected value on a native text host. */
+export function resolveTextOnlyAnimation(input: TextAnimate | undefined, content: string): string {
+  const animation = parse(input);
+  if (animation?.key === 'counter') {
+    const counter = resolveCounterContent(content, animation.options);
+    return counter.hasValue ? counter.text(counter.to) : content;
+  }
+  if (animation?.key === 'text_slide' || animation?.key === 'text_clip') {
+    const { steps, current_step } = animation.options;
+    if (steps && current_step !== undefined) return steps[current_step] ?? content;
+  }
+  return content;
 }
 
 /**
@@ -72,9 +80,10 @@ export function resolveAnimation(
   input: TextAnimate | undefined,
   content: ReactNode,
 ): ResolvedAnimation {
-  const { key, options } = parse(input);
-  const plugin = key ? animationRegistry[key] : undefined;
-  if (!plugin) return { active: false };
+  const animation = parse(input);
+  if (!animation) return { active: false };
+  const { options } = animation;
+  const plugin = animationRegistry[animation.key];
 
   const active = plugin.isActive ? plugin.isActive(options, content) : true;
   return active ? { active, Inner: plugin.Inner, options } : { active: false };

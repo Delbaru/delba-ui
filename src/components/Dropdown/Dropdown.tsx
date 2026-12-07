@@ -2,27 +2,28 @@
 
 import { cloneElement } from 'react';
 import { createPortal } from 'react-dom';
-import { cx, stateProps, type WithRef } from '../../core';
-import { Box } from '../Box';
+import { classes as cx, stateProps, type WithRef } from '#core';
+import { Flex } from '../Flex';
 import { DropdownAncestors, useDropdown } from './Dropdown.model';
 import { DropdownPanel } from './DropdownPanel/DropdownPanel';
-import type { DropdownProps } from './Dropdown.types';
+import type { Props } from './Dropdown.types';
 import styles from './Dropdown.module.scss';
 
 export type {
-  DropdownProps,
-  DropdownTriggerProps,
-  DropdownPanelOptions,
-  DropdownChangeReason,
+  Props,
+  TriggerProps,
+  PanelOptions,
+  ChangeReason,
 } from './Dropdown.types';
 
-export function Dropdown(props: WithRef<DropdownProps, HTMLDivElement>) {
+export function Dropdown(props: WithRef<Props, HTMLDivElement>) {
   const dropdown = useDropdown(props);
   const { scope } = dropdown;
   const panel = (
-    <DropdownPanel model={dropdown.panel} backdrop={dropdown.backdrop}>
-      {dropdown.children}
-    </DropdownPanel>
+    <DropdownPanel
+        model={dropdown.panel}
+        backdrop={dropdown.backdrop}
+    >{dropdown.children}</DropdownPanel>
   );
 
   if (scope.external) {
@@ -36,23 +37,34 @@ export function Dropdown(props: WithRef<DropdownProps, HTMLDivElement>) {
 
   return (
     <DropdownAncestors.Provider value={scope.ids}>
-      <Box {...dropdown.root.props} className={cx(styles.Dropdown, scope.className)}>
+      <Flex
+          display={['inline_flex', 'inline_flex', 'inline_flex']}
+          {...dropdown.root.props}
+          data-ui-collapse-layout={undefined}
+          className={cx(styles.Dropdown, scope.className)}
+      >
         {dropdown.trigger.element && cloneElement(dropdown.trigger.element, dropdown.trigger.props)}
-        <Box {...dropdown.root.probe} className={styles.gapProbe} aria-hidden />
+        <Flex
+            display={['block', 'block', 'block']}
+            {...dropdown.root.probe}
+            className={styles.gapProbe}
+            aria-hidden
+        />
         {scope.portal && scope.target
           ? createPortal(
-              <Box
+              <Flex
+                  display={['contents', 'contents', 'contents']}
                   ref={scope.ref}
                   className={cx(styles.PortalRoot, scope.className)}
                   style={scope.style}
                   {...stateProps(scope.state)}
               >
                 {panel}
-              </Box>,
+              </Flex>,
               scope.target,
             )
           : panel}
-      </Box>
+      </Flex>
     </DropdownAncestors.Provider>
   );
 }

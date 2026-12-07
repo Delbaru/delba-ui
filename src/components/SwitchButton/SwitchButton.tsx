@@ -1,73 +1,30 @@
 'use client';
 
-import { useId, type CSSProperties } from 'react';
-import type React from 'react';
-import styles from './SwitchButton.module.scss';
-import { cx, createLayoutClasses, stateProps, layoutSpaceClasses, stateLinkProps, type ComponentStateValue, type StateLinkInput, type LayoutSpaceProps, type ResponsiveValue, type GrowProps, type WithRef } from '../../core';
+import type { WithRef } from '#core';
+import { MotionLayers } from '#core/Motion';
 import { Flex } from '../Flex';
-import { useSharedMotion, type SharedMotionProps } from '../../hooks/useSharedMotion';
+import { useSwitchButton } from './SwitchButton.model';
+import type { Props } from './SwitchButton.types';
+import styles from './SwitchButton.module.scss';
 
-const c = createLayoutClasses(styles);
+export type { Props } from './SwitchButton.types';
 
-export interface SwitchButtonProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'type'>, LayoutSpaceProps, GrowProps, SharedMotionProps {
-  style?: CSSProperties;
-  children?: React.ReactNode;
-  gap?: ResponsiveValue<number>;
-  state?: ComponentStateValue;
-  'data-point-events'?: string;
-  linkState?: StateLinkInput;
-}
-
-export function SwitchButton({
-  ref,
-  className = '',
-  style,
-  children,
-  gap,
-  p,
-  pt,
-  pr,
-  pb,
-  pl,
-  m,
-  mt,
-  mr,
-  mb,
-  ml,
-  grow,
-  perspective3d,
-  parallax,
-  animate,
-  id: idProp,
-  state,
-  linkState,
-  'data-point-events': dataPointEvents,
-  ...props
-}: WithRef<SwitchButtonProps, HTMLInputElement>) {
-  const generatedId = useId();
-  const id = idProp ?? generatedId;
-  const isDisabled = Boolean(props.disabled);
-  const { motionHandlers, motionStyle, revealAttrs, setMotionNode } = useSharedMotion({ perspective3d, parallax, animate });
+export function SwitchButton(props: WithRef<Props, HTMLInputElement>) {
+  const { label, effects, input, gap, children } = useSwitchButton(props);
 
   return (
-    <label
-      ref={setMotionNode}
-      htmlFor={id}
-      data-point-events={dataPointEvents}
-      {...revealAttrs}
-      {...(!isDisabled ? stateLinkProps(linkState, { ...motionHandlers }) : {})}
-      className={cx(
-          styles.SwitchButton,
-          ...layoutSpaceClasses(c, { p, pt, pr, pb, pl, m, mt, mr, mb, ml }),
-          ...c.value('grow', grow),
-          className,
-      )}
-      style={{ ...(motionStyle ?? null), ...style }}
-      {...stateProps(state, isDisabled && 'disabled')}
-    >
-      <Flex gap={gap ?? [8, 8, 8]} align={["center", "center", "center"]}>
-        <input ref={ref} id={id} type="checkbox" className={styles.Input} {...props} />
-        <Flex align={["center", "center", "center"]} className={styles.Track} aria-hidden>
+    <label {...label}>
+      <MotionLayers effects={effects} />
+      <Flex
+          gap={gap}
+          align={['center', 'center', 'center']}
+      >
+        <input {...input} />
+        <Flex
+            align={['center', 'center', 'center']}
+            className={styles.Track}
+            aria-hidden
+        >
           <span className={styles.Thumb} />
         </Flex>
         {children}

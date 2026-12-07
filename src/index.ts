@@ -1,127 +1,44 @@
-export * from './components/Accordion';
-export * from './components/Box';
-export * from './components/Button';
-export * from './components/Calendar';
-export * from './components/Carousel';
-export * from './components/Carousel/CarouselDots';
-export * from './components/Carousel/CarouselNav';
-export * from './components/Checkbox';
-export * from './components/ChoiceButtons';
-export * from './components/Dropdown';
-export * from './components/DurationPicker';
-export * from './components/Flex';
-export * from './components/Grid';
-export * from './components/GradientBorder';
-export * from './components/Icon';
-export * from './components/Img';
-export * from './components/Input';
-export * as phoneMask from './core/fields/phone';
-// Формат адреса нужен и снаружи — форме, которая гасит кнопку до полного ввода. Отдаём тот же,
-// которым проверяет само поле: две копии правила расходятся на первом же уточнении.
-export { EMAIL_REGEX } from './validation';
-export * from './components/Marquee';
-export * from './components/MediaDropDown';
-export * from './components/Modal';
-export * from './components/Toast';
-export * from './components/Radio';
-export * from './components/RichText';
-export * from './components/RichTextarea';
-export * from './components/Section';
-export * from './components/ScrollArea';
-export * from './components/Skeleton';
-export * from './components/Select';
-export type { FieldValueChangeDetails, FieldValueChangeHandler, FieldValueChangeReason } from './core/base/field-value';
-export * from './components/SwitchButton';
-export * from './components/TabTrack';
-export * from './components/Text';
-export * from './components/Textarea';
-export * from './components/Tooltip';
-export * from './core/treePath';
-export * from './components/Video';
-export * from './components/VideoPlayer';
-export {
-  assetUrl,
-  BREAKPOINT,
-  createHandles,
-  composeEventHandlers,
-  cx,
-  focusWhenReady,
-  focusableElements,
-  preserveFocus,
-  MEDIA_QUERY,
-  motion,
-  Transition,
-  mergeComponentStates,
-  MOTION_END_BUFFER_MS,
-  prefersReducedMotion,
-  registerScrollProvider,
-  resolveSeedField,
-  scrollTo,
-  unregisterScrollProvider,
-  type EntityHandle,
-  type FocusTarget,
-  type FocusWhenReadyOptions,
-  type HandlesRegistry,
-  type HandlesShape,
-  type TransitionResult,
-  type TransitionStatus,
-  type TransitionStep,
-  type TransitionTime,
-  type ScrollProviderApi,
-  type ScrollResult,
-  type ScrollTarget,
-  type ScrollToOptions,
-  type SeedField,
-  type SeedFieldInput,
-} from './core';
-export { clamp, clamp01 } from './core/utils';
-export { pad, pluralize, type PluralForms } from './core/base/text-format';
-export { createUrl, createBrowserUrl, installBrowserUrl, type BrowserUrl } from './core/base/url';
+import './styles.scss';
 
-// Хуки и типы, которые нужны D-компонентам и страницам проекта.
-export * from './components/SmoothScroll';
-export { useOutsideDismiss, type DismissRef, type OutsideDismissInsideProps, type UseOutsideDismissOptions } from './hooks/useOutsideDismiss';
-export { useAnchoredFloating, type FloatingAlign, type FloatingAnchorPoint, type FloatingPlacement, type FloatingStrategy } from './hooks/useAnchoredFloating';
-export { useFloatingSurface, type FloatingDismissReason, type UseFloatingSurfaceOptions } from './hooks/useFloatingSurface';
-export { useTooltip, type UseTooltipOptions, type UseTooltipResult, type TooltipBubbleProps } from './hooks/useTooltip';
-export { useMediaQuery } from './hooks/useMediaQuery';
-export { useScroll } from './hooks/useScroll';
-export { useUrl } from './hooks/useUrl';
-export type { ScrollSnapshot, ScrollState, ScrollWatchOptions } from './core/base/scroll-direction';
-export { InteractionScope, useInteractionActivity, type InteractionScopeProps } from './core/InteractionScope';
-export { useAnimationVisibility } from './hooks/useAnimationVisibility';
-export type { CollapseHandle } from './hooks/useCollapseMotion';
-export type { CollapseControls } from './hooks/useCollapseControls';
-export type { CollapseOptions } from './components/Collapse/CollapseWrap';
-export { useInView, type UseInViewOptions } from './core/useInView';
-export type { ComponentStateValue, GrowProps, LayoutSpaceProps, RadiusPropsShort, ResponsiveValue, SizePropsShort } from './core';
-export { useMergedRefs } from './core/useMergedRefs';
-export type { TextRole, TextVariantName } from './core/base/typography';
-export { isAppearanceAnimate, isInViewAnimate, isOpenAnimate } from './core/reveal/reveal';
-export type { AppearanceAnimate, InViewAnimate, OpenAnimate, RevealConfig, RevealKey, RevealOptions } from './core/reveal/reveal';
-export type { MotionTime, MotionTimingName } from './core/base/timing';
-export type { MotionDistance, MotionDistanceName } from './core/base/distance';
-export type { HoverTransformAnimate, HoverTransformOptions, HoverTransformValues } from './core/base/hover-motion';
-export type { SharedAnimate } from './hooks/useSharedMotion';
-export * from './components/PhoneField';
-
-export { useScrollProgress, type ScrollProgressOptions } from './hooks/useScrollProgress';
-export { PageTransition, type PageTransitionProps, type PageTransitionAnimate } from './components/PageTransition';
-export {
-  ActionInvocationProvider,
-  useActionInvocation,
-  type ActionInvocationResult,
-  type ActionFailureContext,
-  type ActionFailureHandler,
-  type ActionCancellationPredicate,
-  type ActionInvocationOptions,
-  type ActionInvocationController,
-} from './hooks/useActionInvocation';
-export {
-  beginPointerGesture,
-  type PointerGestureStart,
-  type PointerGestureResult,
-  type PointerGestureEndReason,
-  type PointerGestureOptions,
-  type PointerGestureSession,
-} from './core/base/pointer-gesture';
+export * as frontend from './frontend';
+export { Accordion } from './components/Accordion';
+export { Button } from './components/Button';
+export { Calendar } from './components/Calendar';
+export { Carousel } from './components/Carousel';
+export { Checkbox } from './components/Checkbox';
+export { ChoiceButtons } from './components/ChoiceButtons';
+export { ColorPicker } from './components/ColorPicker';
+export { Dropdown } from './components/Dropdown';
+export { DurationPicker } from './components/DurationPicker';
+export { Flex } from './components/Flex';
+export { GradientBorder } from './components/GradientBorder';
+export { Img } from './components/Img';
+export { Input } from './components/Input';
+export { Marquee } from './components/Marquee';
+export { MediaDropDown } from './components/MediaDropDown';
+export { Radio } from './components/Radio';
+export { Section } from './components/Section';
+export { ScrollArea } from './components/ScrollArea';
+export { Skeleton } from './components/Skeleton';
+export { Select } from './components/Select';
+export { SwitchButton } from './components/SwitchButton';
+export { TabTrack } from './components/TabTrack';
+export { Text } from './components/Text';
+export { Textarea } from './components/Textarea';
+export { Tooltip } from './components/Tooltip';
+export { Video } from './components/Video';
+export { VideoPlayer } from './components/VideoPlayer';
+export { PhoneField } from './components/PhoneField';
+export { PageTransition } from './components/PageTransition';
+export { Grid, GridItem } from './components/Grid';
+export { Icon } from './components/Icon/Icon';
+export { Modal, ModalProvider } from './components/Modal';
+export { ToastProvider } from './components/Toast';
+export { LexicalText } from './components/RichText';
+export { LexicalTextarea } from './components/RichTextarea';
+export { CarouselDots } from './components/Carousel/CarouselDots';
+export { CarouselNav } from './components/Carousel/CarouselNav';
+export { ContextPopup } from './core/Popup/Context';
+export { RichEditor, RichEditorContent } from './core/RichEditor';
+export { InteractionScope } from './core/InteractionScope';
+export { ScrollbarActivity } from './components/ScrollArea/ScrollbarActivity';

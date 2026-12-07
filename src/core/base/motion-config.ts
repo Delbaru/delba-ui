@@ -1,4 +1,4 @@
-import { MOTION_CONFIG } from '../motion-config';
+import { MOTION_CONFIG } from '#frontend-generated/motion-config';
 import {
     MOTION_DEFAULTS,
     SCROLL_DEFAULTS,
@@ -6,11 +6,11 @@ import {
     resolveCarouselBehavior,
     motionDefaultVariable,
     type MotionDefaultGroup,
-    type MotionDefaults,
+    type Defaults as MotionDefaults,
     type RuntimeMotionConfig,
 } from './motion-defaults';
 import { readMotionVariable, readMotionTimeMs, type MotionTime } from './timing';
-import { DEFAULT_EASING_ROLES, resolveEasingPreset, type MotionEasingRole } from './easing';
+import { DEFAULT_EASING_ROLES, resolveEasingPreset, type Role as MotionEasingRole } from './easing';
 
 // A previous generated artifact may be loaded by ui.config.ts before the first rebuild after an upgrade.
 const runtime = MOTION_CONFIG as Partial<RuntimeMotionConfig>;

@@ -18,9 +18,9 @@ export interface CollapseFrame {
 }
 
 export interface CollapseNodes {
-  /** Обёртка `.ui-collapse`: на ней зазор, состояние `data-open` и токены длительности. */
+  /** Обёртка раскрытия: на ней зазор, состояние `data-open` и токены длительности. */
   wrap: HTMLElement;
-  /** Слой `.ui-collapse-inner`: он клипает и он же ведёт размер, когда сам блок сжаться не может. */
+  /** Внутренний слой: он клипает и он же ведёт размер, когда сам блок сжаться не может. */
   inner: HTMLElement;
   /** Сворачиваемый блок (сам `Flex`). */
   content: HTMLElement | null;
@@ -34,6 +34,8 @@ export interface CollapseRunOptions {
   /** Размер ведёт внутренний слой: блоку мешает `minH`, либо ось — ширина. */
   sizeOnInner: boolean;
   fade: boolean;
+  /** Cancels an earlier collapse transition and settles without starting another. */
+  animated?: boolean;
 }
 
 // Своя подпись у анимаций движка: по ней находим недоехавший ход, чтобы продолжить от его места,
@@ -113,9 +115,15 @@ function collapseAnimations(nodes: CollapseNodes): Animation[] {
 export function animateCollapse(nodes: CollapseNodes, options: CollapseRunOptions): Transition {
   const { wrap, inner, content } = nodes;
   const { axis, gapSide = 'start', open, sizeOnInner, fade } = options;
-  const target = sizeOnInner || !content ? inner : content;
+  const target = sizeOnInner ||
+      !content ? inner : content;
 
-  // Радиус обрезки — у содержимого: клипает внутренний слой (clip-path в _flex.scss), а скругление
+  if (options.animated === false) {
+    collapseAnimations(nodes).forEach((animation) => animation.cancel());
+    return Transition.done();
+  }
+
+  // Радиус обрезки — у содержимого: клипает внутренний слой (clip-path в Collapse.module.scss), а скругление
   // нарисовано на блоке. Без него углы карточки становятся прямыми ровно на середине сворачивания.
   if (content) wrap.style.setProperty('--collapse-radius', getComputedStyle(content).borderRadius);
 
@@ -142,18 +150,21 @@ export function animateCollapse(nodes: CollapseNodes, options: CollapseRunOption
     easing: ['--t-t-f-ease'],
   });
   const keyframeOptions: KeyframeAnimationOptions = {
-    duration: timing.duration,
-    delay: timing.delay,
-    easing: timing.easing,
+      duration: timing.duration,
+      delay: timing.delay,
+      easing: timing.easing,
     // backwards: во время задержки узел стоит на СТАРТОВОМ кадре, иначе он прыгал бы к финишу и ждал.
-    fill: 'backwards',
-    id: COLLAPSE_ANIMATION_ID,
+      fill: 'backwards',
+      id: COLLAPSE_ANIMATION_ID,
   };
 
   const animations = [target.animate([sizeFrameStyle(from, axis), sizeFrameStyle(to, axis)], keyframeOptions)];
 
   if (from.gap !== to.gap) animations.push(wrap.animate([gapFrameStyle(from, axis, gapSide), gapFrameStyle(to, axis, gapSide)], keyframeOptions));
-  if (fade && from.opacity !== to.opacity) {
+  if (
+      fade &&
+      from.opacity !== to.opacity
+  ) {
     animations.push(inner.animate([{ opacity: from.opacity }, { opacity: to.opacity }], keyframeOptions));
   }
 

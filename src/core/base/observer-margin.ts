@@ -1,14 +1,14 @@
 /** Explicit sides follow IntersectionObserver semantics: percentages are relative to viewport width. */
-export type ObserverMarginValue = `${number}px` | `${number}%`;
-export interface ObserverMargins {
-    top: ObserverMarginValue;
-    right: ObserverMarginValue;
-    bottom: ObserverMarginValue;
-    left: ObserverMarginValue;
+export type MarginValue = `${number}px` | `${number}%`;
+export interface Margins {
+    top: MarginValue;
+    right: MarginValue;
+    bottom: MarginValue;
+    left: MarginValue;
 }
 /** Legacy strings remain readable; new configs should name all four sides. */
-export type ObserverMargin = ObserverMargins | string;
-export const ZERO_OBSERVER_MARGIN: ObserverMargins = {
+export type Margin = Margins | string;
+export const ZERO_OBSERVER_MARGIN: Margins = {
     top: '0px',
     right: '0px',
     bottom: '0px',

@@ -1,11 +1,11 @@
 import type { FieldPolicy } from '../../core/fields/policy';
 import { UI_MESSAGES, formatUiMessage } from '../../core/base/messages';
-import type { TextareaProps } from './Textarea.types';
+import type { Props } from './Textarea.types';
 
 const identity = (value: string) => value;
 
 /** Pure multiline policy; storage, seed and reset belong to Field. */
-function policy(options: Pick<TextareaProps, 'length'>): FieldPolicy {
+function policy(options: Pick<Props, 'length'>): FieldPolicy {
   return {
     initial: () => '',
     value: {

@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 
 import styles from './CollapseWrap.module.scss';
 
-import { cx, resolveResponsive, useMergedRefs, type ResponsiveValue, type Transition } from '../../core';
+import { classes as cx, resolveResponsive, useMergedRefs, type Responsive, type Transition } from '#core';
 import { useCollapseMotion, type CollapseHandle } from '../../hooks/useCollapseMotion';
 import { useCollapseControls, type CollapseControls } from '../../hooks/useCollapseControls';
 
@@ -17,13 +17,18 @@ export interface CollapseWrapProps {
     ref?: React.Ref<CollapseControls> | React.Ref<CollapseHandle>;
     as?: 'div' | 'span';
     inline?: boolean;
+    /** Class of the existing motion wrapper; does not add another DOM node. */
+    className?: string;
     axis?: 'row' | 'column';
-    gap?: ResponsiveValue<number>;
+    gap?: Responsive<number>;
     gapSide?: 'start' | 'end';
     fade?: boolean;
+    animated?: boolean;
     overflowVisibleWhenOpen?: boolean;
     appear?: boolean;
     clip?: boolean;
+    /** Keep the collapsing surface in a horizontal row. */
+    horizontalContent?: boolean;
     keepMounted?: boolean;
     onFound?: () => void;
     onEnd?: () => void;
@@ -34,6 +39,8 @@ export interface CollapseWrapProps {
 
 /** Общий короткий договор для сворачивания целого компонента. */
 export interface CollapseSettings {
+    /** Set false to settle immediately while retaining collapse focus/hidden behavior. */
+    animated?: boolean;
     /** Команды show/hide/toggle; DOM ref компонента остаётся отдельным. */
     ref?: React.Ref<CollapseControls> | React.Ref<CollapseHandle>;
     /** Запрос изменения состояния. В управляемом режиме владелец должен принять его через open. */
@@ -51,7 +58,7 @@ export interface CollapseSettings {
     /** Анимировать изначально открытый компонент. */
     appear?: boolean;
     /** Зазор перед открытым компонентом, [desktop, mobile, tablet]. */
-    gap?: ResponsiveValue<number>;
+    gap?: Responsive<number>;
     /** С какой стороны содержимого находится зазор. */
     gapSide?: 'start' | 'end';
     /** Менять прозрачность вместе с высотой. */
@@ -77,13 +84,16 @@ export function CollapseWrap({
     ref,
     as = 'div',
     inline,
+    className,
     axis = 'row',
     gap,
     gapSide = 'start',
     fade,
+    animated,
     overflowVisibleWhenOpen,
     appear,
     clip,
+    horizontalContent,
     keepMounted,
     onFound,
     onEnd,
@@ -99,6 +109,7 @@ export function CollapseWrap({
         appear,
         sizeOnInner: clip === true || axis === 'column',
         fade,
+        animated,
         keepMounted,
         onEnd,
         onTransition: (transition) => {
@@ -109,13 +120,14 @@ export function CollapseWrap({
     const { mounted, visualOpen, settled, wrapRef, innerRef } = motion;
     const setWrapNode = useCallback((node: HTMLElement | null) => { wrapRef.current = node; }, [wrapRef]);
     const setInnerNode = useCallback((node: HTMLElement | null) => { innerRef.current = node; }, [innerRef]);
-    state.motion.current = motion;
     useLayoutEffect(() => {
+        state.motion.current = motion;
         state.complete(motion);
     });
     const untilFound = useSyncExternalStore(noSubscribe, supportsUntilFound, () => false);
     const onFoundRef = useRef(onFound);
-    const concealed = keepMounted === true && !mounted;
+    const concealed = keepMounted === true &&
+        !mounted;
 
     const controlsRef = useMergedRefs<CollapseHandle>(handleRef, ref);
     useImperativeHandle(controlsRef, () => state.controls, [state.controls]);
@@ -126,14 +138,21 @@ export function CollapseWrap({
 
     useEffect(() => {
         const node = wrapRef.current;
-        if (!node || !keepMounted || !untilFound) return;
+        if (
+            !node ||
+            !keepMounted ||
+            !untilFound
+        ) return;
         if (concealed) node.setAttribute('hidden', 'until-found');
         else node.removeAttribute('hidden');
     }, [wrapRef, keepMounted, untilFound, concealed]);
 
     useEffect(() => {
         const node = wrapRef.current;
-        if (!node || !keepMounted) return undefined;
+        if (
+            !node ||
+            !keepMounted
+        ) return undefined;
         const onBeforeMatch = () => {
             node.setAttribute('data-instant', '');
             // Браузер прокручивает сразу после события: принять состояние и обновить DOM должен React.
@@ -145,7 +164,10 @@ export function CollapseWrap({
                 node.removeAttribute('data-instant');
                 // beforematch не отменяем: браузер снимет hidden после обработчика даже при отказе владельца.
                 queueMicrotask(() => {
-                    if (wrapRef.current === node && !state.controls.open) node.setAttribute('hidden', untilFound ? 'until-found' : '');
+                    if (
+                        wrapRef.current === node &&
+                        !state.controls.open
+                    ) node.setAttribute('hidden', untilFound ? 'until-found' : '');
                 });
             }
         };
@@ -155,11 +177,18 @@ export function CollapseWrap({
 
     useEffect(() => {
         const node = wrapRef.current;
-        if (!node || !visualOpen || !node.hasAttribute('data-instant')) return;
+        if (
+            !node ||
+            !visualOpen ||
+            !node.hasAttribute('data-instant')
+        ) return;
         node.removeAttribute('data-instant');
     }, [wrapRef, visualOpen]);
 
-    if (!mounted && !keepMounted) return null;
+    if (
+        !mounted &&
+        !keepMounted
+    ) return null;
 
     // Зазор движок меряет у CSS; для разных брейкпоинтов JS не дублирует измерение.
     const collapseStyle: Record<string, string> = {};
@@ -176,7 +205,8 @@ export function CollapseWrap({
     return (
         <Tag
             ref={setWrapNode}
-            className={cx(styles.CollapseWrap, 'ui-collapse', inline && 'ui-collapse-inline', fade && 'ui-collapse-fade')}
+            className={cx(styles.CollapseWrap, inline && styles.Inline, fade && styles.Fade, className)}
+            data-ui-collapse=""
             data-axis={axis}
             data-gap-side={gapSide}
             data-open={visualOpen || undefined}
@@ -188,9 +218,10 @@ export function CollapseWrap({
             <Tag
                 ref={setInnerNode}
                 className={cx(
-                    'ui-collapse-inner',
-                    clip && 'ui-collapse-clip',
-                    overflowVisibleWhenOpen && settled && 'ui-collapse-visible',
+                    styles.Inner,
+                    horizontalContent && styles.HorizontalContent,
+                    clip && styles.Clip,
+                    overflowVisibleWhenOpen && settled && styles.Visible,
                 )}
             >
                 {children}

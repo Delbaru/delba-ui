@@ -7,18 +7,13 @@ import styles from './CarouselNav.module.scss';
 import { useNearestCarouselControls } from '../controls';
 import { Flex } from '../../Flex';
 import { Button } from '../../Button';
-import { Icon } from '../../Icon';
-import { assetUrl, cx } from '../../../core';
-import arrowIcon from '../../../../assets/icons/ui/arrows/arrow_bold.svg';
+import { Icon } from '../../Icon/Icon';
+import { assetUrl, classes as cx } from '#core';
+import arrowIcon from '#icons/controls/arrow-up.svg';
 
-export interface CarouselNavProps {
-    /** Additional root class. */
-    className?: string;
-    /** Identifier of the carousel controlled by these arrows. */
-    carouselId?: string;
-}
+import type { Props } from './CarouselNav.types';
 
-export function CarouselNav({ className, carouselId }: CarouselNavProps) {
+export function CarouselNav({ className, carouselId }: Props) {
     const { setRootRef, snapshot } = useNearestCarouselControls(carouselId);
     const shouldRender = snapshot.showNavigation && snapshot.slideCount > 1;
     const prevDisabled = snapshot.navigationState.prevDisabled;
@@ -31,7 +26,7 @@ export function CarouselNav({ className, carouselId }: CarouselNavProps) {
             align={['center', 'center', null]}
             justify={['end', null, null]}
             gap={[8, 4, null]}
-            className={cx(styles.CarouselNav, snapshot.navigationClassName, className)}
+            className={cx(styles.CarouselNav, snapshot.navigation_class_name, className)}
             data-carousel-navigation
         >
             {shouldRender ? (

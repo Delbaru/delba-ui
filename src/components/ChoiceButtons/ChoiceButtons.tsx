@@ -1,66 +1,35 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
-import { useFormReset } from '../../core/useFormReset';
-import { cx } from '../../core';
+import { classes as cx } from '#core';
 import { Select } from '../Select';
 import { TabTrack } from '../TabTrack';
 import { ChoiceButton } from './ChoiceButton/ChoiceButton';
-import type { ChoiceButtonsItem, ChoiceButtonsProps } from './ChoiceButtons.types';
+import { useChoiceButtons } from './ChoiceButtons.model';
+import type { Props } from './ChoiceButtons.types';
 import styles from './ChoiceButtons.module.scss';
 
-export type { ChoiceButtonsItem, ChoiceButtonsProps } from './ChoiceButtons.types';
+export type { Item, Props } from './ChoiceButtons.types';
 
-export function ChoiceButtons<T extends string = string>({
-    items,
-    name,
-    form,
-    value,
-    defaultValue = null,
-    disabled = false,
-    required = false,
-    onChange,
-    className = '',
-    itemClassName = '',
-    buttonClassName = '',
-    textClassName = '',
-    infoClassName = '',
-    tooltipClassName = '',
-}: ChoiceButtonsProps<T>) {
-    const isControlled = value !== undefined;
-    const [internalValue, setInternalValue] = useState<T | null>(defaultValue);
-    const baseId = useId().replace(/:/g, '');
-    const fieldRef = useRef<HTMLDivElement>(null);
-    useFormReset(fieldRef, form, () => {
-        if (!isControlled) setInternalValue(defaultValue);
-    });
-
-    const selectedValue = isControlled ? value ?? null : internalValue;
-
-    const selectItem = (item: ChoiceButtonsItem<T>) => {
-        if (disabled) return;
-        if (!isControlled) {
-            setInternalValue(item.value);
-        }
-
-        item.onSelect?.(item.value);
-        onChange?.(item.value, item);
-    };
-
-    const handleMobileTabletSelectChange = (nextValue: T | null) => {
-        if (nextValue == null) {
-            if (!isControlled) setInternalValue(null);
-            return;
-        }
-
-        const selectedItem = items.find((item) => item.value === nextValue);
-        if (selectedItem) selectItem(selectedItem);
-    };
+export function ChoiceButtons<T extends string = string>(props: Props<T>) {
+    const choices = useChoiceButtons(props);
+    const {
+        frontend,
+        items,
+        className,
+        item_class_name,
+        button_class_name,
+        text_class_name,
+        info_class_name,
+        tooltip_class_name
+    } = props;
+    const motion = { frontend };
 
     return (
         <>
             <TabTrack
-                value={selectedValue}
+                {...choices.desktop}
+                {...motion}
+                value={choices.selectedValue}
                 thumb='primary'
                 dir={['row', null, null]}
                 align={['center', null, null]}
@@ -69,36 +38,26 @@ export function ChoiceButtons<T extends string = string>({
                 bg={['var(--background)', 'var(--background)', 'var(--background)']}
                 className={cx(styles.ChoiceButtons, className)}
                 hide={[false, true, true]}
-                aria-required={required || undefined}
             >
-                {items.map((item, index) => (
+                {items.map(item => (
                   <ChoiceButton
                       key={item.value}
                       item={item}
-                      selected={item.value === selectedValue}
-                      tooltipId={`${baseId}-tooltip-${index}`}
-                      select={selectItem}
-                      disabled={disabled}
-                      itemClassName={itemClassName}
-                      buttonClassName={buttonClassName}
-                      textClassName={textClassName}
-                      infoClassName={infoClassName}
-                      tooltipClassName={tooltipClassName}
+                      selected={item.value === choices.selectedValue}
+                      select={choices.selectItem}
+                      disabled={choices.disabled}
+                      item_class_name={item_class_name}
+                      button_class_name={button_class_name}
+                      text_class_name={text_class_name}
+                      info_class_name={info_class_name}
+                      tooltip_class_name={tooltip_class_name}
                   />
                 ))}
             </TabTrack>
 
             <Select
-                ref={fieldRef}
-                name={name}
-                form={form}
-                multiple={false}
-                options={items.map(({ value: itemValue, label }) => ({ value: itemValue, label }))}
-                value={selectedValue}
-                onChange={handleMobileTabletSelectChange}
-                visibleOptions={Math.min(items.length, 3)}
-                disabled={disabled}
-                required={required}
+                {...choices.mobile}
+                {...motion}
                 className={styles.ChoiceButtons}
                 hide={[true, false, false]}
             />

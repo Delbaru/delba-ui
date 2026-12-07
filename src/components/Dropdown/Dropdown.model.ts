@@ -1,11 +1,15 @@
 'use client';
+import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -14,15 +18,14 @@ import {
   type MouseEvent,
 } from 'react';
 import {
-  composeEventHandlers,
+  compose as composeEventHandlers,
   preserveFocus as keepFocus,
   stateProps,
   useMergedRefs,
   type WithRef,
-} from '../../core';
+} from '#core';
 import { useFloatingSurface } from '../../hooks/useFloatingSurface';
 import { useCollapseState } from '../../hooks/useCollapseState';
-import { useSharedMotion } from '../../hooks/useSharedMotion';
 import { useOpenPresence } from '../../hooks/useOpenPresence';
 import { isOpenAnimate } from '../../core/reveal/reveal';
 import type { CollapseSettings } from '../Collapse/CollapseWrap';
@@ -30,55 +33,64 @@ import { dropdownKeyboard } from './Dropdown.keyboard';
 import { dropdownLayout } from './Dropdown.layout';
 import { composeDropdownTriggerClick } from './trigger';
 import { useInteractionActivity } from '../../core/InteractionScope';
-import type { DropdownProps, DropdownChangeReason } from './Dropdown.types';
+import type { Props, ChangeReason as DropdownChangeReason } from './Dropdown.types';
+import { DROPDOWN_DEFAULTS } from './Dropdown.config';
+import { useSurfaceActive } from '../../core/Surface';
+import { useSurfaceAdmission } from '../../core/Surface/Admission';
 
 const NO_VARIABLES: readonly `--${string}`[] = [];
-const VIEWPORT_PADDING = 8;
+const focusVisible = (target: HTMLElement | null | undefined) => {
+  if (target?.isConnected && !target.closest('[hidden], [inert], [aria-hidden="true"]')) target.focus({ preventScroll: true });
+};
 export const DropdownAncestors = createContext<readonly string[]>([]);
 
 export function useDropdown({
-  ref,
-  trigger,
-  anchorRef: externalAnchorRef,
-  point,
-  initialFocus,
-  focusRegions = [],
-  closeOn,
-  keyboard = 'menu',
-  preserveFocus = false,
-  returnFocus,
-  surfaceRef: externalSurfaceRef,
-  children,
-  panel = {},
-  backdrop,
-  open: controlledOpen,
-  defaultOpen = false,
-  onOpenChange,
-  className,
-  style,
-  collapse,
-  state,
-  onKeyDown,
-  onBlur,
-  blockOutsideClick = false,
-  ...rootProps
-}: WithRef<DropdownProps, HTMLDivElement>) {
+        frontend,
+        ref,
+        trigger,
+        anchorRef: externalAnchorRef,
+        point,
+        initialFocus,
+        focusRegions = [],
+        closeOn,
+        keyboard = 'menu',
+        preserveFocus = false,
+        returnFocus,
+        surfaceRef: externalSurfaceRef,
+        children,
+        panel = {},
+        backdrop,
+        open: controlledOpen,
+        defaultOpen = false,
+        onOpenChange,
+        className,
+        style,
+        state,
+        onKeyDown,
+        onBlur,
+        blockOutsideClick = false,
+        ...rootProps
+    }: WithRef<Props, HTMLDivElement>) {
+    const collapse = resolveCollapseOptions(frontend?.collapse);
+  const admission = useSurfaceAdmission();
   const external = !trigger;
   const {
     side = 'start',
-    offset = 8,
+    offset = DROPDOWN_DEFAULTS.offset,
     portal = external,
     matchTriggerWidth = false,
     keepMounted = true,
     inheritVariables = NO_VARIABLES,
-    collapse: panelCollapse,
-    animate: panelAnimate,
+    frontend: panelFrontend,
     anchorRef: geometryAnchorRef,
-    viewportPadding = VIEWPORT_PADDING,
+    viewportPadding = DROPDOWN_DEFAULTS.viewportPadding,
     strategy = 'document',
+    placement = 'bottom',
     boundaryRef,
     ...panelProps
   } = panel;
+  const panelCollapse = resolveCollapseOptions(panelFrontend?.collapse);
+  const panelAnimate = panelFrontend?.motion?.animate ?? DROPDOWN_DEFAULTS.panel;
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const requestedOpen = controlledOpen ?? internalOpen;
   const rootCollapse = useCollapseState(collapse ?? { open: true });
@@ -87,21 +99,23 @@ export function useDropdown({
     trigger?.props.disabled ||
     trigger?.props['aria-disabled'] === true ||
     trigger?.props['aria-disabled'] === 'true';
-  const blocked = disabled || !rootCollapse.open;
-  const open = requestedOpen && !blocked;
+  const intent = requestedOpen && !disabled && rootCollapse.open;
+  const openAnimate = isOpenAnimate(panelAnimate?.appearance);
+  const presence = useOpenPresence(intent, openAnimate);
+  const [collapsePresent, setCollapsePresent] = useState(false);
+  const collapseTransition = useRef<Parameters<NonNullable<CollapseSettings['onTransition']>>[0] | null>(null);
+  useLayoutEffect(() => () => { collapseTransition.current = null; }, []);
+  // Closing presence still owns a visible portal. Fully closed menus need only
+  // the stable admission capability, not Surface boolean broadcasts.
+  const surfaceActive = useSurfaceActive(Boolean(intent || presence.present || collapsePresent));
+  const blocked = disabled || !rootCollapse.open || !surfaceActive;
+  const open = intent && surfaceActive;
   useInteractionActivity(open);
   const rootRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const openAnimate = isOpenAnimate(panelAnimate) ? panelAnimate : undefined;
-  const { motionStyle, revealAttrs, setMotionNode } = useSharedMotion({
-    animate: openAnimate,
-    open,
-  });
-  const presence = useOpenPresence(open, Boolean(openAnimate));
-  const setPresenceRef = useMergedRefs(presence.ref, setMotionNode);
-  const setSurfaceRef = useMergedRefs(surfaceRef, externalSurfaceRef, setPresenceRef);
+  const setSurfaceRef = useMergedRefs(surfaceRef, externalSurfaceRef, presence.ref);
   const pointRef = useRef<HTMLElement | null>(null);
   // A closed point menu retains its document and opener through the closing commit.
   if (point !== null) {
@@ -110,22 +124,22 @@ export function useDropdown({
   const geometryRef = externalAnchorRef ?? (point !== undefined ? pointRef : geometryAnchorRef ?? anchorRef);
   const focusOnOpen = useRef<'first' | 'last' | null>(null);
   const closeFocusPolicy = useRef<'restore' | 'preserve' | null>(null);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current && initialFocus) focusOnOpen.current = initialFocus;
-  wasOpen.current = open;
+
   const scopeRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
   const [rootNode, setRootNode] = useState<HTMLDivElement | null>(null);
-  const setRootRef = useMergedRefs(rootRef, ref, setRootNode);
+  const setRootRef = useMergedRefs<HTMLDivElement>(rootRef, ref, setRootNode);
   const setPanelRef = useMergedRefs(panelRef, external ? ref : undefined);
   const [gapPixels, setGapPixels] = useState(0);
   const generatedId = useId();
   const id = external ? (rootProps.id ?? generatedId) : generatedId;
   const parentIds = useContext(DropdownAncestors);
-  const ownIds = [...parentIds, id];
+  const ownIds = useMemo(() => [...parentIds, id], [parentIds, id]);
 
   useLayoutEffect(() => {
-    const triggerNode = rootRef.current?.firstElementChild;
+    const triggerNode = Array.from(rootRef.current?.children ?? []).find(
+      node => !node.matches('[data-reveal-skip][aria-hidden="true"]'),
+    );
     const owner = rootRef.current?.ownerDocument.defaultView;
     anchorRef.current =
       owner && triggerNode instanceof owner.HTMLElement
@@ -136,19 +150,23 @@ export function useDropdown({
   });
 
   const changeOpen = (next: boolean, reason: DropdownChangeReason = 'trigger') => {
-    if (next === requestedOpen || (next && blocked)) return;
+    if (next === requestedOpen || (next && (blocked || !admission.isActive()))) return;
     if (controlledOpen === undefined) setInternalOpen(next);
     onOpenChange?.(next, reason);
   };
-  const close = (reason: DropdownChangeReason = 'content') => {
+  const committedClose = useRef({ open, changeOpen });
+  useInsertionEffect(() => { committedClose.current = { open, changeOpen }; });
+  const close = useCallback((reason: DropdownChangeReason = 'content') => {
     focusOnOpen.current = null;
-    if (!open) return;
+    const current = committedClose.current;
+    if (!current.open) return;
     const panel = panelRef.current;
     const ownsFocus = panel?.contains(panel.ownerDocument.activeElement);
     closeFocusPolicy.current =
       ownsFocus && reason !== 'outside' && reason !== 'blur' ? 'restore' : 'preserve';
-    changeOpen(false, reason);
-  };
+    current.changeOpen(false, reason);
+  }, []);
+  const closeContent = useCallback(() => close(), [close]);
   const floating = useFloatingSurface({
     open,
     portal,
@@ -159,7 +177,7 @@ export function useDropdown({
     surfaceRef,
     regions: [rootRef, anchorRef, ...focusRegions],
     outsideRefs: point !== undefined ? [surfaceRef] : [externalAnchorRef ?? anchorRef, surfaceRef],
-    placement: 'bottom',
+    placement,
     strategy,
     align: side,
     gap: gapPixels,
@@ -177,7 +195,9 @@ export function useDropdown({
   }, [requestedOpen, blocked, controlledOpen, onOpenChange]);
 
   useEffect(() => {
-    if (!open || !focusOnOpen.current) return;
+    if (!open) return;
+    if (initialFocus) focusOnOpen.current = initialFocus;
+    if (!focusOnOpen.current) return;
     const panel = panelRef.current;
     if (!panel) return;
     const owner = panel.ownerDocument.defaultView;
@@ -209,6 +229,9 @@ export function useDropdown({
   }, [open, portalNode, initialFocus]);
 
   useLayoutEffect(() => {
+    // A closed popup neither consumes new coordinates nor needs resize observers.
+    // Recompute synchronously on open, before the first visible frame.
+    if (!open) return;
     const owner = (rootRef.current ?? geometryRef.current)?.ownerDocument.defaultView;
     if (!owner) return;
     const sync = () =>
@@ -217,7 +240,7 @@ export function useDropdown({
           {
             root: rootRef.current,
             anchor: geometryRef.current,
-            panel: panelRef.current,
+            panel: portal ? null : panelRef.current,
             probe: probeRef.current,
             scope: scopeRef.current ?? (external ? surfaceRef.current : null),
           },
@@ -235,6 +258,7 @@ export function useDropdown({
       owner.removeEventListener('resize', sync);
     };
   }, [
+    open,
     rootNode,
     portal,
     portalNode,
@@ -261,7 +285,7 @@ export function useDropdown({
       activeElement &&
       (panel?.contains(activeElement) || removedFocusedChild)
     ) {
-      target?.focus({ preventScroll: true });
+      focusVisible(target);
     }
     closeFocusPolicy.current = null;
   }, [open, returnFocus, external, geometryRef]);
@@ -272,18 +296,20 @@ export function useDropdown({
     const target = returnFocus?.current ?? (external ? geometryRef.current : anchorRef.current);
     return () => {
       if (closeFocusPolicy.current !== 'preserve' && panel?.contains(panel.ownerDocument.activeElement)) {
-        target?.focus({ preventScroll: true });
+        focusVisible(target);
       }
     };
   }, [open, returnFocus, external, geometryRef, portalNode]);
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (closeOn?.blur === false) return;
-    focusOnOpen.current = null;
     const next = event.relatedTarget;
     const owner = event.currentTarget.ownerDocument.defaultView;
     if (!owner) return;
-    if (!(next instanceof owner.Node) && !external) return;
+    if (!(next instanceof owner.Node) && !external) {
+      focusOnOpen.current = null;
+      return;
+    }
     if (
       next instanceof owner.Element &&
       next
@@ -293,6 +319,9 @@ export function useDropdown({
         .includes(id)
     )
       return;
+    // Focusing the owned positioning host is the first step of initialFocus.
+    // Only leaving this popup cancels the pending move into its controls.
+    focusOnOpen.current = null;
     floating.events.onBlur(event);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -300,7 +329,7 @@ export function useDropdown({
       trigger: anchorRef.current,
       panel: panelRef.current,
       open,
-      blocked: Boolean(blocked),
+      blocked: Boolean(blocked || !admission.isActive()),
       mode: keyboard,
     });
     if (!command) {
@@ -325,6 +354,10 @@ export function useDropdown({
     )
       close();
   };
+  // Surface-only updates still gate interaction and visibility, but do not
+  // rebuild retained content. A replaced renderer always receives current data.
+  const content = useMemo(() => typeof children === 'function' ? children(closeContent) : children,
+    [children, closeContent]);
   return {
     scope: {
       ids: ownIds,
@@ -340,9 +373,16 @@ export function useDropdown({
       props: {
         ...rootProps,
         ref: setRootRef,
-        collapse: collapse
-          ? { ...collapseSettings, open: rootCollapse.open, onOpenChange: rootCollapse.changeOpen }
-          : undefined,
+        frontend: {
+            ...frontend,
+            collapse: collapse
+                ? {
+                    ...collapseSettings,
+                    open: rootCollapse.open,
+                    onOpenChange: rootCollapse.changeOpen,
+                }
+                : undefined,
+        },
         style,
         ...stateProps(state),
         onKeyDown: composeEventHandlers(onKeyDown, handleKeyDown, { cancelable: true }),
@@ -366,6 +406,8 @@ export function useDropdown({
       props: {
         ...(external ? rootProps : {}),
         ...(external ? stateProps(state) : {}),
+        ...(panelProps.min_w !== undefined ? { min_w: panelProps.min_w } : {}),
+        ...(panelProps.max_w !== undefined ? { max_w: panelProps.max_w } : {}),
         ref: setPanelRef,
         id,
         tabIndex: rootProps.tabIndex ?? (initialFocus ? -1 : undefined),
@@ -381,6 +423,7 @@ export function useDropdown({
         'data-open': open || undefined,
         'data-match-width': matchTriggerWidth || undefined,
         'aria-hidden': !open,
+        hidden: !surfaceActive,
         inert: !open,
         onClick: composeEventHandlers(
           external ? rootProps.onClick : undefined,
@@ -397,16 +440,24 @@ export function useDropdown({
       portal,
       className: external ? className : undefined,
       openAnimate,
-      present: presence.present,
+      present: presence.present && surfaceActive,
       keepMounted,
       collapse: {
         ...panelCollapse,
         open,
         fade: panelCollapse?.fade ?? true,
+        overflowVisibleWhenOpen: panelCollapse?.overflowVisibleWhenOpen,
         keepMounted,
         onTransition: (
           transition: Parameters<NonNullable<CollapseSettings['onTransition']>>[0],
         ) => {
+          collapseTransition.current = transition;
+          setCollapsePresent(true);
+          void transition.finished.then(() => {
+            if (collapseTransition.current !== transition) return;
+            collapseTransition.current = null;
+            setCollapsePresent(false);
+          });
           updatePosition();
           panelCollapse?.onTransition?.(transition);
         },
@@ -414,6 +465,7 @@ export function useDropdown({
       surface: {
         ...panelProps,
         ref: setSurfaceRef,
+        onPointerDownCapture: composeEventHandlers(panelProps.onPointerDownCapture, dismissProps.onPointerDownCapture),
         onMouseDownCapture: composeEventHandlers(
           panelProps.onMouseDownCapture,
           composeEventHandlers(
@@ -421,13 +473,19 @@ export function useDropdown({
             preserveFocus ? keepFocus : undefined,
           ),
         ),
-        animate: isOpenAnimate(panelAnimate) ? undefined : panelAnimate,
-        style: { ...motionStyle, ...panelProps.style },
-        ...revealAttrs,
+        frontend: {
+            ...panelFrontend,
+            collapse: undefined,
+            motion: {
+                ...panelFrontend?.motion,
+                animate: panelAnimate,
+                ...(openAnimate ? { open } : {}),
+            },
+        },
         hidden: openAnimate ? !presence.present : panelProps.hidden,
       },
     },
-    children: typeof children === 'function' ? children(() => close()) : children,
-    backdrop,
+    children: content,
+    backdrop: surfaceActive ? backdrop : undefined,
   };
 }

@@ -1,18 +1,18 @@
 'use client';
 
-import { cx, type WithRef } from '../../core';
-import { Flex } from '../Flex';
-import { AccordionContext, useAccordion } from './Accordion.model';
-import type { AccordionProps } from './Accordion.types';
-import styles from './Accordion.module.scss';
+import { Flex } from '#components';
+import type { WithRef } from '#core';
+import * as frontend from '#frontend';
+import { accordion } from './Accordion.config';
+import type { Props } from './Accordion.types';
 
-/** Accessible single or multiple disclosure group; item panels own collapse. */
-export function Accordion(props: WithRef<AccordionProps, HTMLElement>) {
-  const accordion = useAccordion(props);
+export function Accordion(props: WithRef<Props, HTMLElement>) {
+  const disclosure = frontend.disclosure.use(accordion, props);
 
   return (
-    <AccordionContext.Provider value={accordion.context}>
-      <Flex {...accordion.root} className={cx(styles.Accordion, props.className)} />
-    </AccordionContext.Provider>
+    <Flex
+        {...disclosure.root}
+        frontend={{ ...disclosure.root.frontend, disclosure }}
+    />
   );
 }

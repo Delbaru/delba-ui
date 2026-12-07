@@ -1,5 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -7,68 +6,38 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { check, projectRules } from './architecture.mjs';
 import { runNode, runSteps } from './run.mjs';
 import { runNodeTests } from './verify.mjs';
+import { discoverTests } from './discovery.mjs';
+import { frontendGeneratedDirectory } from '../generated.mjs';
 
 const TOOLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = path.dirname(TOOLS);
 const require = createRequire(import.meta.url);
 const script = (name) => path.join(TOOLS, name);
-const nodeStep = (name, args, cwd = KIT) => ({ name, run: () => runNode(args, cwd) });
+const nodeStep = (name, args, cwd = KIT, environment) => ({ name, run: () => runNode(args, cwd, { environment }) });
 const astStep = (name, ...args) => ({
     name,
     run: () => {
         const diagnostics = check(...args);
-        return { ok: diagnostics.length === 0, diagnostics };
+        const blocking = diagnostics.filter(item => item.severity !== 'warning');
+        const warnings = diagnostics.filter(item => item.severity === 'warning');
+        return {
+            ok: blocking.length === 0,
+            diagnostics,
+            warnings: warnings.map(item => `${item.file}:${item.line}:${item.column} ${item.message}`).join('\n') || undefined,
+            output: blocking.map(item => `${item.file}:${item.line}:${item.column} ${item.message}`).join('\n') || undefined,
+        };
     },
 });
-
-/** Own Playwright's saved selection; never attest stale state after an early runner failure. */
-export async function runBrowserTests({ root = KIT, reportFile, failedOnly = false, shard } = {}) {
-    const state = path.join(root, 'tools/browser/.test-results/.last-run.json');
-    const receipt = `${reportFile}.browser-state.json`;
-    const digest = () => createHash('sha256').update(readFileSync(state)).digest('hex');
-    const stamp = () => {
-        const stat = statSync(state, { bigint: true });
-        return `${stat.mtimeNs}:${stat.ctimeNs}`;
-    };
-    let previousStamp;
-    if (failedOnly) {
-        try {
-            const previous = JSON.parse(readFileSync(state, 'utf8'));
-            if (previous.status !== 'failed' || !previous.failedTests?.length ||
-                JSON.parse(readFileSync(receipt, 'utf8')).hash !== digest()) {
-                return { ok: false, output: '--failed requires matching failed Playwright state.' };
-            }
-            previousStamp = stamp();
-        } catch {
-            return { ok: false, output: '--failed requires previous Playwright state.' };
-        }
-    } else {
-        rmSync(state, { force: true });
-    }
-    // A retry still needs .last-run as input, but its old receipt must not survive.
-    rmSync(receipt, { force: true });
-    const result = await runNode([
-        require.resolve('@playwright/test/cli'), 'test',
-        '--config', 'tools/browser/playwright.config.ts',
-        ...(shard ? ['--shard', shard] : []),
-        ...(failedOnly ? ['--last-failed'] : []),
-    ], root);
-    if (existsSync(state) && (!failedOnly || stamp() !== previousStamp)) {
-        mkdirSync(path.dirname(receipt), { recursive: true });
-        writeFileSync(receipt, JSON.stringify({ hash: digest() }));
-    }
-    return result;
-}
 
 /** Один список шагов для быстрой проверки проекта и полной проверки UI. */
 export function projectSteps(
     root,
     config,
-    { update = false, strict = false, fix = false, configFiles = [] } = {},
+    { strict = false, fix = false, configFiles = [], environment } = {},
 ) {
     const configs = [
         ...new Set([
-            ...readdirSync(root).filter((file) => /^(next|ui|delba)\.config\./.test(file)),
+            ...readdirSync(root).filter((file) => /^(next|delba)\.config\./.test(file)),
             ...configFiles,
         ]),
     ];
@@ -77,213 +46,82 @@ export function projectSteps(
             'Правила проекта',
             [
                 script('check-rules.mjs'),
-                '--baseline',
-                config.baseline ?? '.rules-baseline.json',
-                ...(update ? ['--update'] : []),
                 ...(fix ? ['--fix'] : []),
-                ...(config.rules ?? ['src']),
+                'src',
             ],
             root,
+            environment,
         ),
         nodeStep(
             'Тема',
             [
                 script('check-tokens.mjs'),
                 ...(strict ? ['--strict'] : []),
-                ...(config.themeDefaults ? ['--with-defaults'] : []),
-                ...[config.theme ?? 'theme'].flat(),
+                path.join(frontendGeneratedDirectory(root), 'theme.css'),
                 ...(config.motion
-                    ? ['--generated-motion', path.join(KIT, 'src/core/_motion.scss')]
+                    ? ['--generated-motion', path.join(frontendGeneratedDirectory(root), '_motion.scss')]
                     : []),
-                ...(config.typography ? ['--typography', config.typography.join(',')] : []),
             ],
             root,
+            environment,
         ),
         nodeStep(
             'Импорты',
-            [script('check-migration.mjs'), ...(config.rules ?? ['src']), ...configs],
+            [script('check-migration.mjs'), 'src', ...configs],
             root,
+            environment,
         ),
-        ...(config.componentAnatomy === false ? [] : [nodeStep('Анатомия D-компонентов', [script('check-d-component-anatomy.mjs')], root)]),
+        nodeStep(
+            'Анатомия D-компонентов',
+            [script('check-d-component-anatomy.mjs'), '--single-config'],
+            root,
+            environment,
+        ),
         astStep('Архитектура проекта', root, {
             rules: projectRules,
-            dirs: config.rules ?? ['src'],
+            dirs: ['src'],
+            includeBoundaries: true,
+            mode: 'consumer',
         }),
     ];
 }
 
-export function uiCheckSteps({
-    project: requestedProject,
-    config = {},
-    configArg,
-    fix = false,
-    suite = 'standard',
-    shard,
-    typecheckCache,
-    reportFile = path.join(requestedProject ?? KIT, '.verification', `ui-${suite}.json`),
-} = {}) {
-    if (config.testConcurrency !== undefined && (!Number.isInteger(config.testConcurrency) || config.testConcurrency < 1 || config.testConcurrency > 16)) {
-        throw new Error('testConcurrency must be an integer from 1 to 16');
+export { discoverTests } from './discovery.mjs';
+
+/** Library verification only. Consumer checks are exposed separately as projectSteps. */
+export function uiCheckSteps({ suite = 'standard', reportFile = path.join(KIT, '.verification', `ui-${suite}.json`),
+    fix = false, ...unsupported } = {}) {
+    for (const key of Object.keys(unsupported)) {
+        if (unsupported[key] !== undefined) throw new Error(`Unsupported Frontend verification option: ${key}`);
     }
-    const testConcurrency = config.testConcurrency ?? (process.env.CI ? 2 : undefined);
-    const project =
-        requestedProject && path.relative(KIT, path.resolve(requestedProject)) !== ''
-            ? requestedProject
-            : undefined;
-    if (!['standard', 'all', 'library', 'project', 'browser'].includes(suite))
-        throw new Error(`Unknown UI suite: ${suite}`);
-    if (typecheckCache !== undefined && (!project || suite !== 'project' || !typecheckCache)) {
-        throw new Error('--typecheck-cache requires a consumer and --suite project');
-    }
-    if (fix && !['standard', 'all'].includes(suite))
-        throw new Error('--fix requires --suite standard or all');
-    if (shard !== undefined) {
-        const match = /^(\d+)\/(\d+)$/.exec(shard);
-        if (
-            suite !== 'browser' ||
-            !match ||
-            Number(match[1]) < 1 ||
-            Number(match[1]) > Number(match[2])
-        ) {
-            throw new Error('--shard requires --suite browser and a valid index/total');
-        }
-    }
-    const source = project ? path.join(project, 'src') : undefined;
-    const projectTests =
-        source && existsSync(source)
-            ? readdirSync(source, { recursive: true })
-                  .filter((file) => /\.test\.(?:[cm]?[jt]s|tsx|jsx)$/.test(file))
-                  .map((file) => path.join('src', file))
-                  .sort()
-            : [];
-    const projectChecks = project
-        ? projectSteps(project, config, {
-              strict: true,
-              fix,
-              configFiles: configArg ? [configArg] : [],
-          })
-        : [];
-    const steps = [
-        ...(requestedProject
-            ? [
-                  {
-                      ...nodeStep(
-                          'Генерация',
-                          [
-                              script('cli.mjs'),
-                              'build',
-                              ...(configArg ? ['--config', configArg] : []),
-                          ],
-                          requestedProject,
-                      ),
-                      required: true,
-                  },
-              ]
-            : []),
-        ...(fix ? [astStep('Архитектура', undefined, { fix: true })] : []),
-        ...(fix ? projectChecks.slice(0, 1) : []),
-        {
-            ...nodeStep('Типы', [
-                require.resolve('typescript/bin/tsc'),
-                '-p',
-                'tsconfig.json',
-                '--noEmit',
-                '--incremental',
-                'false',
-            ]),
-            suite: 'library',
-        },
-        ...(project
-            ? [
-                  {
-                      ...nodeStep(
-                          'Типы проекта',
-                          [
-                              require.resolve('typescript/bin/tsc'),
-                              '--noEmit',
-                              '--incremental',
-                              typecheckCache ? 'true' : 'false',
-                              ...(typecheckCache ? ['--tsBuildInfoFile', typecheckCache] : []),
-                          ],
-                          project,
-                      ),
-                      suite: 'project',
-                  },
-              ]
-            : []),
-        ...(!fix ? [{ ...astStep('Архитектура'), suite: 'library' }] : []),
-        { ...nodeStep('Границы', [script('check-boundary.mjs')]), suite: 'library' },
-        {
-            ...nodeStep('Стартовая тема', [script('check-tokens.mjs'), 'theme', '--strict']),
-            suite: 'library',
-        },
-        {
-            name: 'Тесты',
-            run: ({ failedOnly = false } = {}) => runNodeTests({
-              cwd: KIT,
-              files: ['src/**/*.test.ts', 'tools/**/*.test.ts', 'tools/**/*.test.mjs'],
-              stateFile: `${reportFile}.library-tests`,
-              failedOnly,
-              nodeArgs: [
-                '--import',
-                'tsx',
-                '--import',
-                pathToFileURL(script('check/unit-runtime.mjs')).href,
-                ...(process.env.CI ? ['--test-concurrency=2'] : []),
-              ],
-            }),
-            suite: 'library',
-        },
-        ...(projectTests.length
-            ? [
-                  {
-                      name: 'Тесты проекта',
-                      run: ({ failedOnly = false } = {}) => runNodeTests({
-                          cwd: project,
-                          files: projectTests,
-                          stateFile: `${reportFile}.project-tests`,
-                          failedOnly,
-                          nodeArgs: [
-                              ...(testConcurrency ? [`--test-concurrency=${testConcurrency}`] : []),
-                              ...(config.testConditions ?? []).map(
-                                  (condition) => `--conditions=${condition}`,
-                              ),
-                              '--import',
-                              pathToFileURL(require.resolve('tsx')).href,
-                          ],
-                      }),
-                      suite: 'project',
-                  },
-              ]
-            : []),
-        {
-            name: 'Браузер',
-            run: ({ failedOnly = false } = {}) => runBrowserTests({ reportFile, failedOnly, shard }),
-            suite: 'browser',
-        },
-        ...(fix ? projectChecks.slice(1) : projectChecks).map((step) => ({
-            ...step,
-            suite: 'project',
-        })),
+    if (!['standard', 'all', 'library'].includes(suite)) throw new Error(`Unknown UI suite: ${suite}`);
+    const libraryTests = discoverTests(KIT);
+    return [
+        { name: 'Генерация', required: true, run: async () => {
+            const { prepareFrontend } = await import('../module.mjs');
+            const { registerFrontendSources } = await import('../registration.mjs');
+            await registerFrontendSources();
+            const { starterFrontend } = await import('../visual/starter.ts');
+            return { ok: await prepareFrontend({ root: KIT, settings: starterFrontend }) };
+        } },
+        nodeStep('Типы', [require.resolve('typescript/bin/tsc'), '-p', 'tsconfig.json', '--noEmit', '--incremental', 'false']),
+        astStep('Архитектура', undefined, { fix }),
+        nodeStep('Границы', [script('check-boundary.mjs')]),
+        nodeStep('Стартовая тема', [script('check-tokens.mjs'), path.join(frontendGeneratedDirectory(KIT), 'theme.css'), '--strict']),
+        { name: 'Тесты', run: ({ failedOnly = false } = {}) => runNodeTests({
+            cwd: KIT, files: libraryTests, stateFile: `${reportFile}.library-tests`, failedOnly,
+            nodeArgs: ['--import', 'tsx', '--import', pathToFileURL(script('check/unit-runtime.mjs')).href,
+                ...(process.env.CI ? ['--test-concurrency=2'] : [])],
+        }) },
     ];
-    return steps.filter(
-        (step) =>
-            suite === 'all' ||
-            step.required ||
-            (suite === 'standard' ? step.suite !== 'browser' : step.suite === suite),
-    );
 }
 
-export function runUiChecks(options = {}) {
+export function runUiChecks({ failedOnly, reportFile: requestedReport, ...options } = {}) {
     const suite = options.suite ?? 'standard';
-    const reportFile = path.resolve(options.reportFile ?? path.join(options.project ?? KIT, '.verification', `ui-${suite}.json`));
+    const reportFile = path.resolve(requestedReport ?? path.join(KIT, '.verification', `ui-${suite}.json`));
     return runSteps(uiCheckSteps({ ...options, reportFile }), {
-        label: suite === 'all' ? 'UI' : `UI (${suite})`,
-        reportFile,
-        failedOnly: options.failedOnly,
-        concurrency: options.config?.checkConcurrency ?? 1,
-        profile: { project: options.project, configArg: options.configArg, suite,
-            shard: options.shard, fix: Boolean(options.fix), typecheckCache: options.typecheckCache },
+        label: `Frontend (${suite})`, reportFile, failedOnly,
+        profile: { suite, fix: Boolean(options.fix) },
     });
 }
 

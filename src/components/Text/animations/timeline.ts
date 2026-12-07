@@ -11,7 +11,7 @@ export interface EffectStartAt {
 export interface EffectTiming {
   duration?: MotionTime;
   delay?: MotionTime;
-  startAt?: EffectStartAt;
+  start_at?: EffectStartAt;
 }
 export type TimelineAppearance = EffectTiming & Pick<RevealOptions, 'distance' | 'fade'>;
 export interface TimelineCounter extends EffectTiming {
@@ -28,9 +28,9 @@ type OneAppearance = {
 }[RevealKey];
 export type TextTimelineAnimate = Pick<
   RevealOptions,
-  'once' | 'threshold' | 'rootMargin' | 'delay'
+  'once' | 'threshold' | 'root_margin' | 'delay'
 > & {
-  when: 'inView' | 'load';
+  when: 'in_view' | 'load';
   effect:
     | (OneAppearance & { counter?: TimelineCounter })
     | (Partial<Record<RevealKey, never>> & { counter: TimelineCounter });
@@ -40,7 +40,7 @@ export function isTextTimeline(value: unknown): value is TextTimelineAnimate {
   if (!value || typeof value !== 'object') return false;
   const input = value as TextTimelineAnimate;
   return (
-    (input.when === 'inView' || input.when === 'load') &&
+    (input.when === 'in_view' || input.when === 'load') &&
     !!input.effect &&
     typeof input.effect === 'object' &&
     !Array.isArray(input.effect)
@@ -73,8 +73,8 @@ export function resolveTextTimeline(
     if (visiting.has(key)) throw new Error(`Cyclic Text effect dependency: ${key}`);
     visiting.add(key);
     let start = baseDelay;
-    if (options.startAt) {
-      const { effect, progress } = options.startAt;
+    if (options.start_at) {
+      const { effect, progress } = options.start_at;
       if (!Number.isFinite(progress) || progress < 0 || progress > 1)
         throw new Error('Text startAt.progress must be between 0 and 1');
       const dependency = visit(effect);

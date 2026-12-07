@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import ts from 'typescript';
+import { checkDComponentAuthoring, isUnstyledComposition } from './rules/component-anatomy.mjs';
 
 const PUBLIC_COMPONENT = /^D[A-Z][A-Za-z0-9]*$/;
 const DEFAULT_ROOTS = ['src/shared/ui', 'src/cms/ui'];
@@ -7,8 +9,6 @@ const DEFAULT_ROOTS = ['src/shared/ui', 'src/cms/ui'];
 function expectedFiles(componentName) {
   return [
     `${componentName}.tsx`,
-    `${componentName}.config.ts`,
-    `${componentName}.skin.ts`,
     `${componentName}.module.scss`,
     'index.ts',
   ];
@@ -21,13 +21,19 @@ function legacyFiles(componentName) {
     `${lowerName}.tsx`,
     `${lowerName}.config.ts`,
     `${lowerName}.skin.ts`,
+    `${lowerName}.types.ts`,
     `${lowerName}.module.scss`,
     `${lowerBaseName}.tsx`,
     `${lowerBaseName}.config.ts`,
     `${lowerBaseName}.skin.ts`,
+    `${lowerBaseName}.types.ts`,
     `${lowerBaseName}.module.scss`,
     'config.ts',
     'skin.ts',
+    'types.ts',
+    `${componentName}.config.ts`,
+    `${componentName}.types.ts`,
+    `${componentName}.skin.ts`,
     'index.tsx',
   ];
 }
@@ -36,7 +42,10 @@ function legacyFiles(componentName) {
  * Check public consumer D-components without imposing the anatomy on kit internals.
  * Missing scan roots and empty directories are ignored so optional app layers remain optional.
  */
-export function validateDComponentAnatomy(projectRoot, roots = DEFAULT_ROOTS) {
+export function validateDComponentAnatomy(
+  projectRoot,
+  roots = DEFAULT_ROOTS,
+) {
   const diagnostics = [];
 
   for (const relativeRoot of roots) {
@@ -64,7 +73,12 @@ export function validateDComponentAnatomy(projectRoot, roots = DEFAULT_ROOTS) {
       const isPublicImplementation = [...files].some((file) => sourceMarkers.has(file));
       if (!isPublicImplementation) continue;
 
+      const entry = path.join(componentDirectory, componentName + '.tsx');
+      const source = files.has(componentName + '.tsx')
+        ? ts.createSourceFile(entry, fs.readFileSync(entry, 'utf8'), ts.ScriptTarget.Latest, true)
+        : undefined;
       for (const expectedFile of expectedFiles(componentName)) {
+        if (expectedFile === componentName + '.module.scss' && source && isUnstyledComposition(source)) continue;
         if (!files.has(expectedFile)) {
           diagnostics.push(`${diagnosticPath}: expected ${expectedFile}`);
         }
@@ -73,9 +87,15 @@ export function validateDComponentAnatomy(projectRoot, roots = DEFAULT_ROOTS) {
       for (const legacyFile of legacyFiles(componentName)) {
         if (files.has(legacyFile)) {
           diagnostics.push(
-            `${diagnosticPath}: legacy duplicate ${legacyFile}; use the canonical anatomy`,
+            `${diagnosticPath}: legacy duplicate ${legacyFile}; use TSX/module.scss/index and keep small props/presets in ${componentName}.tsx`,
           );
         }
+      }
+
+      if (source) {
+        for (const diagnostic of checkDComponentAuthoring(source)) diagnostics.push(
+          `${diagnosticPath}/${componentName}.tsx:${diagnostic.line}: ${diagnostic.message}`,
+        );
       }
     }
   }

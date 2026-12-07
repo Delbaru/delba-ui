@@ -1,52 +1,13 @@
-@use '../../core/scss-utils' as utils;
-@use '../../core/field-sizes' as fields;
 @layer ui.components {
   .Input {
     position: relative;
-    transition: var(--t-fast);
     cursor: text;
     min-width: 0;
   }
   .belowError {
     padding-left: var(--field-helper-inset, 0px);
   }
-  .font {
-    --field-font: var(--field-font-variant);
-  }
-  .data {
+  .date {
     cursor: pointer;
-  }
-  @mixin input-classes($bp: null) {
-    $prefix: '';
-    @if $bp != null {
-      $prefix: '#{$bp}_';
-    }
-
-    @each $height in fields.$height-values {
-      .#{$prefix}height_#{$height} {
-        --input-height: calc(var(--rpx) * #{$height});
-        height: calc(var(--rpx) * #{$height});
-        min-height: calc(var(--rpx) * #{$height});
-      }
-    }
-    .#{$prefix}size_default {
-      --input-width: calc(var(--rpx) * 290);
-      --input-height: calc(var(--rpx) * 56);
-      width: var(--input-width);
-      height: var(--input-height);
-      min-height: var(--input-height);
-    }
-    .#{$prefix}size_fullWidth {
-      --input-width: 100%;
-      --input-height: calc(var(--rpx) * 56);
-      width: var(--input-width);
-      height: var(--input-height);
-      min-height: var(--input-height);
-    }
-  }
-
-  @include input-classes();
-  @include utils.withBreakpoints() using ($bp) {
-    @include input-classes($bp);
   }
 }

@@ -1,4 +1,4 @@
-import { MESSAGES_CONFIG } from '../messages-config';
+import { MESSAGES_CONFIG } from '#frontend-generated/messages-config';
 import { resolveUiMessages } from './message-defaults';
 
 export { formatUiMessage } from './message-defaults';

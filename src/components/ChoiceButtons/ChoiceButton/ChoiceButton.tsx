@@ -1,24 +1,38 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Button } from '../../Button';
 import { Flex } from '../../Flex';
+import { Icon } from '../../Icon/Icon';
 import { Text } from '../../Text';
-import { cx } from '../../../core';
+import { assetUrl, classes as cx } from '#core';
+import infoIcon from '#icons/controls/info.svg';
 import { ChoiceInfoTooltip } from '../ChoiceInfoTooltip/ChoiceInfoTooltip';
-import type { ChoiceButtonsItem, ChoiceButtonsProps } from '../ChoiceButtons.types';
+import type { Item as ChoiceButtonsItem, Props } from '../ChoiceButtons.types';
 import styles from './ChoiceButton.module.scss';
 
-type ChoiceButtonProps<T extends string> = Pick<ChoiceButtonsProps<T>,
-  'disabled' | 'itemClassName' | 'buttonClassName' | 'textClassName' | 'infoClassName' | 'tooltipClassName'
-> & { item: ChoiceButtonsItem<T>; selected: boolean; tooltipId: string; select: (item: ChoiceButtonsItem<T>) => void };
+type ChoiceButtonProps<T extends string> = Pick<Props<T>,
+  'disabled' | 'item_class_name' | 'button_class_name' | 'text_class_name' | 'info_class_name' | 'tooltip_class_name'
+> & { item: ChoiceButtonsItem<T>; selected: boolean; select: (item: ChoiceButtonsItem<T>) => void };
 
 /** One desktop option; CSS owns hover while the group owns selection. */
 export function ChoiceButton<T extends string>({
-  item, selected, tooltipId, select, disabled,
-  itemClassName, buttonClassName, textClassName, infoClassName = '', tooltipClassName = '',
+  item, selected, select, disabled,
+  item_class_name, button_class_name, text_class_name, info_class_name = '', tooltip_class_name = '',
 }: ChoiceButtonProps<T>) {
+  const description = item.description;
+  const tooltip = useMemo(() => description
+    ? <ChoiceInfoTooltip
+        description={description}
+        className={tooltip_class_name}
+    />
+    : undefined, [description, tooltip_class_name]);
+
   return (
-    <Flex w={['100%', null, null]} className={cx(styles.ChoiceButton, itemClassName)}>
+    <Flex
+        w={['100%', null, null]}
+        className={cx(styles.ChoiceButton, item_class_name)}
+    >
       <Button
           h={[48, null, null]}
           w={['100%', null, null]}
@@ -27,24 +41,41 @@ export function ChoiceButton<T extends string>({
           disabled={disabled}
           state={selected ? 'active' : undefined}
           aria-pressed={selected}
-          aria-describedby={item.description ? tooltipId : undefined}
+          aria-description={description}
+          frontend={tooltip
+              ? {
+                  popup: {
+                      preset: 'tooltip',
+                      text: tooltip,
+                      position: 'bottom',
+                      gap: 8,
+                      surface: false,
+                  },
+              }
+              : undefined}
           onClick={() => select(item)}
-          className={cx(styles.button, buttonClassName)}
+          className={cx(styles.button, button_class_name)}
       >
-        <Flex dir={['row', null, null]} align={['center', null, null]} gap={[8, null, null]}>
+        <Flex
+            dir={['row', null, null]}
+            align={['center', null, null]}
+            gap={[8, null, null]}
+        >
           <Text
-              variant={['body', null, null]}
+              font={['body', null, null]}
               color="var(--text-muted)"
-              className={cx(styles.label, textClassName)}
+              className={cx(styles.label, text_class_name)}
           >
             {item.label}
           </Text>
-          {item.description && (
-            <ChoiceInfoTooltip
-                id={tooltipId}
-                description={item.description}
-                infoClassName={infoClassName}
-                tooltipClassName={tooltipClassName}
+          {description && (
+            <Icon
+                src={assetUrl(infoIcon)}
+                w={[20, null, null]}
+                h={[20, null, null]}
+                stroke_width={[1.25, null, null]}
+                aria-hidden="true"
+                className={cx(styles.info, info_class_name)}
             />
           )}
         </Flex>

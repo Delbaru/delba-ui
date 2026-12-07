@@ -2,45 +2,22 @@
 
 import * as React from 'react';
 import type {} from 'react/canary';
-import { motionDefaults } from '../../core/base/motion-config';
-import { motionDistanceCss } from '../../core/base/distance';
-import { readMotionTimeMs } from '../../core/base/timing';
-import { prefersReducedMotion } from '../../core/base/motion';
-import { motionEasing } from '../../core/base/easing';
-import type { PageTransitionProps } from './PageTransition.types';
-import { snapshotSelector } from './snapshot';
-import './PageTransition.scss';
+import { PAGE_TRANSITION_CLASS } from './PageTransition.config';
+import { usePageTransition } from './PageTransition.model';
+import type { Props } from './PageTransition.types';
 
 /** Native React snapshots preserve the router tree; no cloned DOM, remount or transition timer. */
-export function PageTransition({ children, location, name, animate }: PageTransitionProps) {
-    const id = React.useId();
-    const previous = React.useRef(location);
-    const changed = previous.current !== location;
-    React.useLayoutEffect(() => { previous.current = location; }, [location]);
-    const update = (instance: React.ViewTransitionInstance) => {
-        if (!changed || prefersReducedMotion()) return;
-        const duration = readMotionTimeMs(animate.duration ?? motionDefaults.pageTransition.duration);
-        const distance = animate.effect === 'up'
-            ? motionDistanceCss(animate.distance ?? motionDefaults.pageTransition.distance)
-            : '0px';
-        const root = document.documentElement;
-        const oldPage = root.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration, easing: motionEasing.easeOutCubic.css, fill: 'both',
-            pseudoElement: snapshotSelector('old', instance.name),
-        });
-        const newPage = root.animate([
-            { opacity: 0, transform: `translateY(${distance})` },
-            { opacity: 1, transform: 'translateY(0)' },
-        ], {
-            duration, easing: motionEasing.easeOutCubic.css, fill: 'both',
-            pseudoElement: snapshotSelector('new', instance.name),
-        });
-        return () => { oldPage.cancel(); newPage.cancel(); };
-    };
+export function PageTransition({ children, location, name, frontend }: Props) {
+    const transition = usePageTransition(location, frontend.motion.animate.change);
     const Boundary = React.ViewTransition;
     if (!Boundary) return <>{children}</>;
     return (
-        <Boundary name={name ?? id} default="none" update="ui-page-transition" onUpdate={update}>
+        <Boundary
+            name={name ?? transition.id}
+            default="none"
+            update={PAGE_TRANSITION_CLASS}
+            onUpdate={transition.update}
+        >
             {children}
         </Boundary>
     );

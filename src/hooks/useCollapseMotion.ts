@@ -19,6 +19,7 @@ export interface UseCollapseMotionOptions {
   /** Размер ведёт внутренний слой: блоку мешает `minH`, либо ось — ширина. */
   sizeOnInner?: boolean;
   fade?: boolean;
+  animated?: boolean;
   /** Закрытый блок остаётся в DOM (под `hidden`), а не уходит из него. */
   keepMounted?: boolean;
   onEnd?: () => void;
@@ -46,7 +47,15 @@ export interface CollapseMotion<T extends HTMLElement> {
  * доезжает layout-эффектами до первой отрисовки, а стартовый кадр хода держит `fill: 'backwards'`.
  */
 export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: UseCollapseMotionOptions): CollapseMotion<T> {
-  const { open, axis, gapSide = 'start', appear = false, sizeOnInner = false, fade = false } = options;
+  const {
+    open,
+    axis,
+    gapSide = 'start',
+    appear = false,
+    sizeOnInner = false,
+    fade = false,
+    animated = true,
+  } = options;
   const [mounted, setMounted] = useState(open);
   const [visualOpen, setVisualOpen] = useState(open && !appear);
   const [settled, setSettled] = useState(open && !appear);
@@ -57,7 +66,7 @@ export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: 
   const handle = useRef<{ transition: Transition }>({ transition: Transition.done() });
   const latest = useRef(options);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = options;
   });
 
@@ -67,7 +76,10 @@ export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: 
 
   // Раскрытие ждёт, пока узел появится: ехать можно только от уже измеримого закрытого состояния.
   useLayoutEffect(() => {
-    if (open && !mounted) return;
+    if (
+        open &&
+        !mounted
+    ) return;
     setVisualOpen(open);
   }, [open, mounted]);
 
@@ -75,7 +87,12 @@ export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: 
     const wrap = wrapRef.current;
     const inner = innerRef.current;
 
-    if (!wrap || !inner || previousOpen.current === visualOpen) return;
+    if (
+        !wrap ||
+        !inner ||
+        (previousOpen.current === visualOpen &&
+        animated)
+    ) return;
     previousOpen.current = visualOpen;
 
     // Находка поиска (beforematch): браузер прокрутит к совпадению сразу, блок обязан уже стоять.
@@ -88,7 +105,7 @@ export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: 
     const content = inner.firstElementChild;
     const transition = animateCollapse(
       { wrap, inner, content: content instanceof HTMLElement ? content : null },
-      { axis, gapSide, open: visualOpen, sizeOnInner, fade }
+      { axis, gapSide, open: visualOpen, sizeOnInner, fade, animated }
     );
 
     handle.current.transition = transition;
@@ -96,7 +113,11 @@ export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: 
     if (!visualOpen) setSettled(false);
 
     transition.finished.then((result) => {
-      if (handle.current.transition !== transition || previousOpen.current !== visualOpen || wrapRef.current !== wrap) return;
+      if (
+          handle.current.transition !== transition ||
+          previousOpen.current !== visualOpen ||
+          wrapRef.current !== wrap
+      ) return;
 
       if (visualOpen) setSettled(true);
       else setMounted(false);
@@ -105,7 +126,7 @@ export function useCollapseMotion<T extends HTMLElement = HTMLElement>(options: 
       // иначе повторная команда того же направления ждала бы переход, которого больше нет.
       if (result.status === 'finished') latest.current.onEnd?.();
     });
-  }, [visualOpen, axis, gapSide, sizeOnInner, fade]);
+  }, [visualOpen, axis, gapSide, sizeOnInner, fade, animated]);
 
   // Ход не должен пережить узел: иначе промис не разрешится и закрытие «зависнет» в середине.
   useEffect(() => () => handle.current.transition.cancel(), []);

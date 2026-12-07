@@ -1,36 +1,38 @@
 'use client';
 
-import { cx, useMergedRefs } from '../../../core';
+import { classes as cx } from '#core';
 import { useOpenPresence } from '../../../hooks/useOpenPresence';
-import { useSharedMotion } from '../../../hooks/useSharedMotion';
-import type { OpenAnimate } from '../../../core/reveal/reveal';
-import { Box, type BoxProps } from '../../Box';
+import { Flex } from '../../Flex';
+import { DROPDOWN_DEFAULTS } from '../Dropdown.config';
+import type { BackdropOptions as DropdownBackdropOptions } from '../Dropdown.types';
 import styles from './DropdownBackdrop.module.scss';
-
-export interface DropdownBackdropOptions extends Pick<BoxProps, 'bg' | 'className' | 'style'> {
-  /** Shared enter/exit effect; defaults to a fast fade. */
-  animate?: OpenAnimate;
-}
 
 /** Decorative outside-dismiss target in the same layer as its dropdown panel. */
 export function DropdownBackdrop({
   open,
-  animate = { when: 'open', effect: 'fade', duration: 'fast' },
+  frontend,
   className,
   style,
   ...props
 }: DropdownBackdropOptions & { open: boolean }) {
-  const { revealAttrs, motionStyle, setMotionNode } = useSharedMotion({ animate, open });
   const presence = useOpenPresence(open);
-  const ref = useMergedRefs(presence.ref, setMotionNode);
+  const animate = frontend?.motion?.animate ?? DROPDOWN_DEFAULTS.backdrop;
   if (!presence.present) return null;
   return (
-    <Box
+    <Flex
+        display={['block', 'block', 'block']}
         {...props}
-        ref={ref}
+        ref={presence.ref}
         className={cx(styles.DropdownBackdrop, className)}
-        style={{ ...motionStyle, ...style }}
-        {...revealAttrs}
+        style={style}
+        frontend={{
+            ...frontend,
+            motion: {
+                ...frontend?.motion,
+                open,
+                animate,
+            },
+        }}
         data-open={open || undefined}
         aria-hidden="true"
         inert={!open}

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isMotionTimingName, motionTimingVariable } from '../src/core/base/timing';
+import { isMotionTimingName, motionTimingVariable } from '../src/core/base/motion-timing';
 import {
     isMotionDistanceName,
     motionDistanceVariable,
@@ -25,12 +25,12 @@ import {
     easingPresetName,
     resolveEasingPreset,
     type SerializedEasing,
-    type MotionEasingRole,
+    type Role as MotionEasingRole,
 } from '../src/core/base/easing';
 
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT = path.join(KIT, 'src', 'core', '_motion.scss');
-const OUTPUT_TS = path.join(KIT, 'src', 'core', 'motion-config.ts');
+const OUTPUT = path.join(KIT, '.delba', 'frontend', '_motion.scss');
+const OUTPUT_TS = path.join(KIT, '.delba', 'frontend', 'motion-config.ts');
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -186,8 +186,6 @@ export function validateMotion(value: unknown): asserts value is UiMotion | unde
     if ('distance' in value) {
         const distance = value.distance;
         if (!isRecord(distance)) throw new Error('motion.distance must be an object');
-        if (Object.keys(distance).length === 0)
-            throw new Error('motion.distance must contain at least one distance');
         for (const [name, amount] of Object.entries(distance)) {
             if (!isMotionDistanceName(name))
                 throw new Error(`motion.distance.${name} must be a camelCase name`);
@@ -232,7 +230,7 @@ export function motionScss(motion?: UiMotion): string {
     }
     for (const [role, name] of Object.entries(resolveEasing(motion)))
         declarations.push(`  --t-t-f-${role}: ${resolveEasingPreset(name).css};`);
-    return `// AUTO-GENERATED: tools/motion.ts (ui.config.ts). Do not edit.\n:root {\n${declarations.join('\n')}\n}\n`;
+    return `// AUTO-GENERATED: tools/motion.ts (delba.config.ts → delbaFrontend). Do not edit.\n:root {\n${declarations.join('\n')}\n}\n`;
 }
 
 function resolveEasing(motion?: UiMotion): Record<MotionEasingRole, SerializedEasing> {
@@ -274,10 +272,12 @@ function writeIfChanged(file: string, content: string): boolean {
 }
 
 /** Write the kit-owned partial only when its generated contents changed. */
-export function generateMotion(motion?: UiMotion): boolean {
+export function generateMotion(motion?: UiMotion, output = OUTPUT, runtimeOutput = OUTPUT_TS): boolean {
     const css = motionScss(motion);
-    const runtime = motionTs(motion);
-    return [writeIfChanged(OUTPUT, css), writeIfChanged(OUTPUT_TS, runtime)].some(Boolean);
+    const runtime = motionTs(motion).replace("'./base/motion-defaults'", "'@delba/frontend/generated-types'");
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    fs.mkdirSync(path.dirname(runtimeOutput), { recursive: true });
+    return [writeIfChanged(output, css), writeIfChanged(runtimeOutput, runtime)].some(Boolean);
 }
 
 /** Write a generated partial to a target path (also used to test write-if-changed behavior). */

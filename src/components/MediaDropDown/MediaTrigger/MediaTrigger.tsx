@@ -1,72 +1,82 @@
 'use client';
 
-import { assetUrl } from '../../../core';
+import { assetUrl } from '#core';
 import { Flex } from '../../Flex';
 import { Text } from '../../Text';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import type { MediaDropDownModel } from '../MediaDropDown.model';
 import styles from './MediaTrigger.module.scss';
 import { resolveSvgAssetSource } from '../../../core/base/svg-asset';
 import SkipNextOutlineIconAsset from '../../RichTextarea/assets/skip-next-outline.svg';
-import eyeIcon from '../../../../assets/icons/ui/eye/style-1/eye.svg';
-import deleteIcon from '../../../../assets/icons/ui/delete/style-1/delete.svg';
+import chevronDownIcon from '#icons/controls/chevron-down.svg';
+import eyeIcon from '#icons/controls/eye.svg';
+import deleteIcon from '#icons/controls/trash.svg';
 const SkipNextOutlineIcon = resolveSvgAssetSource(SkipNextOutlineIconAsset) ?? '';
 
 export function MediaTrigger({ media }: { media: Pick<MediaDropDownModel, 'popup' | 'selection' | 'type' | 'disabled'> }) {
   return (
     <Flex
-      w={['100%', '100%', '100%']}
-      h={[48, 48, 48]} gap={[12, 12, 12]} p={[8, 8, 8]}
-      bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
-      border={['calc(var(--rpx) * 1) solid var(--line)', 'calc(var(--rpx) * 1) solid var(--line)', 'calc(var(--rpx) * 1) solid var(--line)']}
-      r={[16, 16, 16]}
-      align={['center', 'center', 'center']}
-      justify={['space_between', 'space_between', 'space_between']}
-      className={styles.MediaTrigger}
-      data-open={media.popup.open}
-      role="button"
-      tabIndex={media.disabled ? -1 : 0}
-      aria-expanded={media.popup.open}
-      aria-controls={media.popup.id}
-      aria-disabled={media.disabled}
-      onKeyDown={(event) => {
+        w={['100%', '100%', '100%']}
+        h={[48, 48, 48]}
+        gap={[12, 12, 12]}
+        p={[8, 8, 8]}
+        bg={['var(--white-100)', 'var(--white-100)', 'var(--white-100)']}
+        border_width={1}
+        border_style="solid"
+        border_color="var(--line)"
+        r={[16, 16, 16]}
+        align={['center', 'center', 'center']}
+        justify={['space_between', 'space_between', 'space_between']}
+        className={styles.MediaTrigger}
+        data-open={media.popup.open}
+        role="button"
+        tabIndex={media.disabled ? -1 : 0}
+        aria-expanded={media.popup.open}
+        aria-controls={media.popup.id}
+        aria-disabled={media.disabled}
+        onKeyDown={(event) => {
         if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
           event.preventDefault();
           media.popup.toggle();
         }
       }}
-      onClick={media.popup.toggle}
+        onClick={media.popup.toggle}
     >
       <Flex
           align={['center', 'center', 'center']}
           justify={['center', 'center', 'center']}
           gap={[12, 12, 12]}
           grow={[1, 1, 1]}
-          minW={[0, 0, 0]}
+          min_w={[0, 0, 0]}
           className={styles.TriggerContent}
       >
         <Flex
             align={['center', 'center', 'center']}
             justify={['center', 'center', 'center']}
             w={[32, 32, 32]}
-            minW={[32, 32, 32]}
-            maxW={[32, 32, 32]}
+            min_w={[32, 32, 32]}
+            max_w={[32, 32, 32]}
             h={[32, 32, 32]}
-            minH={[32, 32, 32]}
-            maxH={[32, 32, 32]}
+            min_h={[32, 32, 32]}
+            max_h={[32, 32, 32]}
             bg={['var(--background)', 'var(--background)', 'var(--background)']}
-            border={['calc(var(--rpx) * 1) solid var(--line)', 'calc(var(--rpx) * 1) solid var(--line)', 'calc(var(--rpx) * 1) solid var(--line)']}
+            border_width={1}
+            border_style="solid"
+            border_color="var(--line)"
             r={[8, 8, 8]}
             className={styles.TriggerIconRoot}
         >
           <Icon
-              name={media.type.selected.icon}
+              src={media.type.selected.iconSrc}
               w={[20, 20, 20]}
               h={[20, 20, 20]}
               className={styles.TriggerIcon}
           />
         </Flex>
-        <Text variant={['caption', 'caption', 'caption']} className={styles.TriggerLabel}>
+        <Text
+            font={['caption', 'caption', 'caption']}
+            className={styles.TriggerLabel}
+        >
           {media.selection.item?.label ?? 'Добавить медиа'}
         </Text>
       </Flex>
@@ -122,7 +132,7 @@ export function MediaTrigger({ media }: { media: Pick<MediaDropDownModel, 'popup
           </button>
         ) : null}
         <Icon
-            name="ui/arrows/arrow-2/arrow"
+            src={assetUrl(chevronDownIcon)}
             w={[16, 16, 16]}
             h={[16, 16, 16]}
             className={styles.Arrow}

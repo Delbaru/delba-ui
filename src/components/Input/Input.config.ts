@@ -1,181 +1,167 @@
-import type { CSSProperties } from 'react';
-import type { WithRef } from '../../core';
+import type { box as BoxContract } from '../../core/layout/box';
+
+import type { WithRef } from '#core';
 
 import {
-  createLayoutClasses,
-  cx,
-  fieldHelperPaddingLeft,
-  fieldLayoutClasses,
-  fieldRootLayoutClasses,
-  resolveFieldLayout,
-  splitBoxLayout,
-  stateProps,
-} from '../../core';
-import { textFont } from '../../core/base/typography';
-import type { InputProps } from './Input.types';
+    createLayoutClasses,
+    classes as cx,
+    fieldHelperPaddingLeft,
+    fieldLayoutClasses,
+    fieldRootLayoutClasses,
+    nativeFieldLayout,
+    splitBoxLayout,
+    stateProps,
+} from '#core';
+import type { Props } from './Input.types';
 import styles from './Input.module.scss';
 
-const classes = createLayoutClasses(styles, { local: { h: 'height' } });
+const classes = createLayoutClasses();
 
 interface FieldState {
-  active: boolean;
-  hasValue: boolean;
-  readOnly: boolean;
-  error?: string;
-  inputType: string;
+    active: boolean;
+    hasValue: boolean;
+    readOnly: boolean;
+    error?: string;
+    inputType: string;
 }
 
 type AppearanceOptions = Pick<
-  InputProps,
-  | 'variant'
-  | 'size'
-  | 'font'
-  | 'color'
-  | 'placeholderColor'
-  | 'label'
-  | 'labelColor'
-  | 'required'
-  | 'className'
-  | 'style'
-  | 'rowClassName'
-  | 'state'
-  | 'linkState'
-  | 'animate'
-  | 'perspective3d'
-  | 'parallax'
-  | 'collapse'
+    Props,
+    | 'font'
+    | 'color'
+    | 'placeholder_color'
+    | 'label'
+    | 'label_color'
+    | 'required'
+    | 'className'
+    | 'style'
+    | 'row_class_name'
+    | 'state'
+    | 'disabled'
+    | 'link_state'
+    | 'frontend'
 > &
-  import('../../core').BoxLayoutProps;
+    BoxContract.Props;
 
 /** Resolves visual state and motion; input value and events stay with the field model. */
 function appearance(props: AppearanceOptions, state: FieldState) {
-  const { box } = splitBoxLayout(props);
-  const layout = resolveFieldLayout({
-    ...box,
-    variant: props.variant,
-    size: props.size,
-    color: props.color,
-    placeholderColor: props.placeholderColor,
-  });
-  const fontStyle: CSSProperties | undefined = props.font
-    ? ({ '--field-font-variant': textFont(props.font) } as CSSProperties)
-    : undefined;
+    const { box } = splitBoxLayout(props);
+    const layout = { ...box, color: props.color, placeholder_color: props.placeholder_color };
 
-  return {
-    helperPadding: fieldHelperPaddingLeft(layout.p, layout.pl),
-    label: props.label
-      ? {
-          text: props.label,
-          color: props.labelColor,
-          required: props.required,
-        }
-      : undefined,
-    root: {
-      className: cx(
-          styles.Input,
-          ...fieldRootLayoutClasses(classes, box),
-          state.inputType,
-          styles[state.inputType],
-          props.className,
-      ),
-      style: props.style,
-      collapse: props.collapse,
-      ...stateProps(state.active && 'active'),
-    },
-    control: {
-      className: cx(
-        props.font && styles.font,
-        ...fieldLayoutClasses(classes, layout),
-        props.rowClassName,
-      ),
-      style: fontStyle,
-      ...stateProps(
-        props.state,
-        state.error && 'error',
-        state.active && 'active',
-        state.hasValue && 'filled',
-        state.readOnly && 'readonly',
-      ),
-    },
-  };
+    return {
+        helperPadding: fieldHelperPaddingLeft(layout.p, layout.pl),
+        label: props.label
+            ? {
+                  text: props.label,
+                  color: props.label_color,
+                  required: props.required,
+              }
+            : undefined,
+        root: {
+            className: cx(
+                styles.Input,
+                ...fieldRootLayoutClasses(classes, { hide: box.hide }),
+                state.inputType,
+                styles[state.inputType],
+                props.className,
+            ),
+            style: props.style,
+            frontend: props.frontend,
+            link_state: props.link_state,
+            ...stateProps(
+                props.state,
+                props.disabled && 'disabled',
+                state.active && 'active',
+                state.error && 'error',
+            ),
+        },
+        control: {
+            'data-ui-preset-field': '',
+            className: cx(...fieldLayoutClasses(classes, nativeFieldLayout(layout)), props.row_class_name),
+            style: undefined,
+            ...stateProps(
+                props.state,
+                props.disabled && 'disabled',
+                state.error && 'error',
+                state.active && 'active',
+                state.hasValue && 'filled',
+                state.readOnly && 'readonly',
+            ),
+        },
+    };
 }
 
 /** Separates public field behavior from layout/decoration and native input attributes. */
-function read(props: WithRef<InputProps, HTMLInputElement>) {
-  const { rest } = splitBoxLayout(props);
-  const {
-    ref,
-    type,
-    value,
-    defaultValue,
-    error,
-    id,
-    disabled,
-    onChange,
-    onValueChange,
-    onFocus,
-    onBlur,
-    onKeyDown,
-    required,
-    emptyMessage,
-    validate,
-    placeholder,
-    seed,
-    length,
-    numberOptions,
-    phone,
-    variant,
-    size,
-    font,
-    color,
-    placeholderColor,
-    label,
-    labelColor,
-    comment,
-    className,
-    style,
-    rowClassName,
-    field,
-    slots,
-    loading,
-    revealable,
-    showNumberControls,
-    errorPlacement,
-    nativeValidation,
-    collapse,
-    state,
-    linkState,
-    animate,
-    perspective3d,
-    parallax,
-    'data-point-events': pointEvents,
-    ...inputProps
-  } = rest;
+function read(props: WithRef<Props, HTMLInputElement>) {
+    const { rest } = splitBoxLayout(props);
+    const {
+        ref,
+        type,
+        value,
+        defaultValue,
+        error,
+        id,
+        disabled,
+        onChange,
+        onValueChange,
+        onFocus,
+        onBlur,
+        onKeyDown,
+        required,
+        emptyMessage,
+        validate,
+        placeholder,
+        seed,
+        length,
+        numberOptions,
+        phone,
+        font,
+        color,
+        placeholder_color,
+        label,
+        label_color,
+        comment,
+        className,
+        style,
+        row_class_name,
+        field,
+        frontend,
+        slots,
+        loading,
+        revealable,
+        showNumberControls,
+        error_placement,
+        nativeValidation,
+        state,
+        link_state,
+        'data-point-events': pointEvents,
+        ...inputProps
+    } = rest;
 
-  return {
-    ref,
-    type,
-    value,
-    defaultValue,
-    error,
-    id,
-    disabled,
-    onChange,
-    onValueChange,
-    onFocus,
-    onBlur,
-    onKeyDown,
-    required,
-    emptyMessage,
-    validate,
-    placeholder,
-    seed,
-    length,
-    numberOptions,
-    phoneFormat: phone,
-    onInvalid: inputProps.onInvalid,
-    inputProps: { ...inputProps, placeholder },
-  };
+    return {
+        ref,
+        type,
+        value,
+        defaultValue,
+        error,
+        id,
+        disabled,
+        onChange,
+        onValueChange,
+        onFocus,
+        onBlur,
+        onKeyDown,
+        required,
+        emptyMessage,
+        validate,
+        placeholder,
+        seed,
+        length,
+        numberOptions,
+        phoneFormat: phone,
+        onInvalid: inputProps.onInvalid,
+        inputProps: { ...inputProps, placeholder },
+    };
 }
 
 export const inputConfig = { read, appearance };

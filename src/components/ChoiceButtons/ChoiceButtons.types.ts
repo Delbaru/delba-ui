@@ -1,13 +1,21 @@
-export interface ChoiceButtonsItem<T extends string = string> {
+import type { Channels as MotionChannels, Options as SurfaceMotionOptions } from '#core/Motion';
+
+export interface Item<T extends string = string> {
     value: T;
     label: string;
     description?: string;
     onSelect?: (value: T) => void;
 }
 
-export interface ChoiceButtonsProps<T extends string = string> {
+export interface Props<T extends string = string>
+    {
+    frontend?: {
+        motion?: Omit<SurfaceMotionOptions, 'animate'> & { animate?: MotionChannels };
+    };
+    /** Motion channels for the visible desktop track or mobile field. */
+
     /** Варианты; `as const` сужает `T` до литералов значений. */
-    items: readonly ChoiceButtonsItem<T>[];
+    items: readonly Item<T>[];
     /** Имя выбранного значения в FormData. */
     name?: string;
     /** ID формы для выбора, расположенного вне её DOM-поддерева. */
@@ -21,11 +29,11 @@ export interface ChoiceButtonsProps<T extends string = string> {
     /** Обозначает обязательный выбор для доступности и проверки состояния внутри Select. */
     required?: boolean;
     /** Зовётся только с выбранным пунктом — значение здесь всегда есть. */
-    onChange?: (value: T, item: ChoiceButtonsItem<T>) => void;
+    onChange?: (value: T, item: Item<T>) => void;
     className?: string;
-    itemClassName?: string;
-    buttonClassName?: string;
-    textClassName?: string;
-    infoClassName?: string;
-    tooltipClassName?: string;
+    item_class_name?: string;
+    button_class_name?: string;
+    text_class_name?: string;
+    info_class_name?: string;
+    tooltip_class_name?: string;
 }

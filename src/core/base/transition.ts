@@ -2,26 +2,26 @@ import { clamp01 } from '../utils';
 import { prefersReducedMotion } from './motion';
 
 /** Чем кончилось движение: доехало само или его прервали (новым движением, `cancel`, уходом узла). */
-export type TransitionStatus = 'finished' | 'interrupted';
+export type Status = 'finished' | 'interrupted';
 
-export interface TransitionResult {
-  status: TransitionStatus;
+export interface Result {
+  status: Status;
 }
 
 /** Отметка внутри хода: миллисекунды от старта, доля хода, его начало или конец. */
-export type TransitionTime = number | `${number}%` | 'start' | 'end';
+export type Time = number | `${number}%` | 'start' | 'end';
 
 /**
  * Один объект на одно движение: его ждут `await`-ом, вешают на него отметки времени, прерывают.
  * `await t` — то же, что `await t.finished`.
  */
-export interface Transition extends PromiseLike<TransitionResult> {
+export interface Transition extends PromiseLike<Result> {
   /** Движение реально пошло: задержка кончилась, первый кадр отрисован. */
   readonly started: Promise<void>;
   /** Итог. НЕ отклоняется: прерванное движение даёт `{ status: 'interrupted' }`. */
-  readonly finished: Promise<TransitionResult>;
+  readonly finished: Promise<Result>;
   /** Выполнить на отметке хода. `'end'` не срабатывает у прерванного движения. */
-  at(time: TransitionTime, run: () => void): Transition;
+  at(time: Time, run: () => void): Transition;
   /** Доля хода 0…1 каждый кадр. Кадровый цикл крутится, только пока есть подписчик. */
   on(event: 'progress', run: (progress: number) => void): Transition;
   cancel(): void;
@@ -29,9 +29,9 @@ export interface Transition extends PromiseLike<TransitionResult> {
 }
 
 /** Шаг последовательности: готовый переход или отложенный — его создадут, когда дойдёт очередь. */
-export type TransitionStep = Transition | (() => Transition);
+export type Step = Transition | (() => Transition);
 
-const FINISHED: TransitionResult = { status: 'finished' };
+const FINISHED: Result = { status: 'finished' };
 
 /** Длительность из CSS-значения токена (`0.3s`, `300ms`, пусто) в миллисекундах. */
 export function parseDurationMs(value: string): number {
@@ -45,7 +45,7 @@ export function parseDurationMs(value: string): number {
 }
 
 /** Доля хода, на которой стоит отметка: `'start'` → 0, `'end'` → 1, проценты и мс — от длительности. */
-export function resolveAtProgress(time: TransitionTime, durationMs: number): number {
+export function resolveAtProgress(time: Time, durationMs: number): number {
   if (time === 'start') return 0;
   if (time === 'end') return 1;
   if (typeof time === 'string') return clamp01(parseFloat(time) / 100);
@@ -55,7 +55,7 @@ export function resolveAtProgress(time: TransitionTime, durationMs: number): num
 }
 
 /** Итог группы: прервали хоть одного участника — прервана вся группа. */
-export function combineStatus(statuses: readonly TransitionStatus[]): TransitionStatus {
+export function combineStatus(statuses: readonly Status[]): Status {
   return statuses.some((status) => status === 'interrupted') ? 'interrupted' : 'finished';
 }
 
@@ -114,7 +114,7 @@ interface TransitionCore {
   delayMs(): number;
   /** Движок принял движение (у WAAPI — `animation.ready`). */
   ready: Promise<void>;
-  finished: Promise<TransitionResult>;
+  finished: Promise<Result>;
   cancel(): void;
   reverse(): void;
 }
@@ -137,7 +137,7 @@ function buildTransition(core: TransitionCore): Transition {
   const marks = new Set<{ threshold: number; run: () => void }>();
   const progressListeners = new Set<(progress: number) => void>();
   let running = false;
-  let settled: TransitionStatus | null = null;
+  let settled: Status | null = null;
 
   const tick = (): void => {
     running = false;
@@ -274,7 +274,7 @@ export function createTransition(animations: readonly Animation[]): Transition {
   const lead = animations[leadAt];
 
   const statuses = animations.map((animation) =>
-    animation.finished.then<TransitionStatus, TransitionStatus>(() => 'finished', () => 'interrupted')
+    animation.finished.then<Status, Status>(() => 'finished', () => 'interrupted')
   );
 
   return buildTransition({
@@ -339,7 +339,7 @@ function together(...children: readonly Transition[]): Transition {
  * По очереди: следующий шаг начинается, когда доехал предыдущий. Прерванный шаг обрывает очередь —
  * остальные не начинаются, иначе прерывание догоняло бы пользователя хвостом чужого движения.
  */
-function sequence(...steps: readonly TransitionStep[]): Transition {
+function sequence(...steps: readonly Step[]): Transition {
   if (steps.length === 0) return doneTransition();
 
   const played: MotionPart[] = [];
@@ -353,8 +353,8 @@ function sequence(...steps: readonly TransitionStep[]): Transition {
     markStarted = resolve;
   });
 
-  const finished = (async (): Promise<TransitionResult> => {
-    const statuses: TransitionStatus[] = [];
+  const finished = (async (): Promise<Result> => {
+    const statuses: Status[] = [];
 
     for (const step of steps) {
       if (cancelled) {

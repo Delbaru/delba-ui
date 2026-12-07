@@ -6,48 +6,26 @@ import { BREAKPOINT } from './breakpoints';
 
 // Доп. правило: `null` внутри массива означает "не трогать этот брейкпоинт"
 // (то есть не генерировать класс/стиль и оставить значение от базового стиля/variant).
-/** Значение на входе помощников ядра: скаляр, короткий или полный кортеж. */
-export type ResponsiveInput<T> = T | [(T | null)?, (T | null)?, (T | null)?];
+/** Scalars broadcast; array-valued entries belong inside an explicit band tuple. */
+export type Responsive<T> = Exclude<T, readonly unknown[]> | readonly [T | null, T | null, T | null];
 
-declare global {
-  /**
-   * Правила проекта. `{ strictTuple: true }` в его глобальной декларации требует полный кортеж
-   * `[desktop, mobile, tablet]` на каждом респонсив-пропе: скаляр и короткий кортеж — ошибка типов.
-   */
-  interface UiRules {}
-}
-
-type StrictTuple = UiRules extends { strictTuple: true } ? true : false;
-
-/** Значение респонсив-пропа. */
-export type ResponsiveValue<T> = StrictTuple extends true ? [T | null, T | null, T | null] : ResponsiveInput<T>;
-
-/**
- * Нормализует ResponsiveValue к тройке [desktop, mobile, tablet].
- *
- * Важно:
- * - `undefined` в массиве = "дырка" (мы стараемся заполнить фоллбэком)
- * - `null` в массиве = "skip" (оставляем null, чтобы потом НЕ генерировать класс/стиль)
- *
- * Примеры:
- * - resolveResponsive(12) -> [12, 12, 12]
- * - resolveResponsive([24, 12]) -> [24, 12, 24]
- * - resolveResponsive([null, 16, 16]) -> [null, 16, 16]  // desktop пропускаем
- */
-export const resolveResponsive = <T,>(value: ResponsiveInput<T>): [T | null, T | null, T | null] => {
-  if (!Array.isArray(value)) return [value, value, value];
-
-  const [d0, m0, t0] = value;
-
-  // Desktop — источник правды: не наследует из мобильного/планшета.
-  const desktop = d0 ?? null;
-
-  // Mobile/Tablet: undefined наследует desktop, null остаётся explicit skip.
-  const mobile = m0 === undefined ? desktop : m0;
-  const tablet = t0 === undefined ? desktop : t0;
-
-  return [desktop, mobile, tablet];
+/** One normalization for authored props and computed values; null never inherits desktop. */
+export const resolveResponsive = <T,>(value: Responsive<T>): [T | null, T | null, T | null] => {
+  if (!Array.isArray(value)) return [value as T, value as T, value as T];
+  if (value.length !== 3 || value[0] === undefined || value[1] === undefined || value[2] === undefined)
+    throw new Error('Responsive values require [desktop, mobile, tablet]; use null to skip');
+  return [value[0] as T | null, value[1] as T | null, value[2] as T | null];
 };
+
+export function resolveResponsiveWithDefaults<T>(
+  value: Responsive<T> | undefined,
+  defaults: Responsive<T>,
+): [T | null, T | null, T | null] {
+  const base = resolveResponsive<T>(defaults);
+  if (value === undefined) return base;
+  const resolved = resolveResponsive<T>(value);
+  return [resolved[0] ?? base[0], resolved[1] ?? base[1], resolved[2] ?? base[2]];
+}
 
 /** Индекс брейкпоинта по ширине окна: 0 — desktop (≥1024), 1 — mobile (≤767), 2 — tablet. */
 export const getBreakpointIndex = (viewportWidth: number): 0 | 1 | 2 => {
@@ -58,12 +36,12 @@ export const getBreakpointIndex = (viewportWidth: number): 0 | 1 | 2 => {
 
 /** Значение на одном брейкпоинте (0 — desktop, 1 — mobile, 2 — tablet) с запасным вариантом. */
 export const resolveResponsiveAtBreakpoint = <T,>(
-  value: ResponsiveInput<T> | undefined,
+  value: Responsive<T> | undefined,
   fallback: T,
   breakpointIndex: 0 | 1 | 2
 ): T => {
   if (value === undefined) return fallback;
 
-  return resolveResponsive(value)[breakpointIndex] ?? fallback;
+  return resolveResponsive<T>(value)[breakpointIndex] ?? fallback;
 };
 

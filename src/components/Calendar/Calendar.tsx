@@ -1,14 +1,14 @@
 'use client';
 
 import { useId } from 'react';
-import { cx } from '../../core';
+import { classes as cx } from '#core';
 import { Flex } from '../Flex';
 import { CalendarDays } from './CalendarDays/CalendarDays';
 import { CalendarHeader } from './CalendarHeader/CalendarHeader';
 import { CalendarMonths } from './CalendarMonths/CalendarMonths';
 import { calendarConfig } from './Calendar.config';
 import { useCalendarModel } from './Calendar.model';
-import type { CalendarComponentProps } from './Calendar.types';
+import type { ComponentProps as CalendarComponentProps } from './Calendar.types';
 import styles from './Calendar.module.scss';
 
 /** An inline date chooser whose value and bounds use local `YYYY-MM-DD` dates. */
@@ -45,7 +45,8 @@ export function Calendar({
     >
       <CalendarHeader
           id={calendarId}
-          month={model.month.current}
+          monthIndex={model.month.index}
+          year={model.year.current}
           disabled={disabled}
           choosingMonth={model.view.choosingMonth}
           changeMonth={model.month.change}
@@ -54,30 +55,31 @@ export function Calendar({
       />
 
       <Flex
-        id={`${calendarId}-calendar-grid`}
-        animate={{
-          when: 'change',
-          effect: 'fade',
-          key: model.view.choosingMonth ? 'months' : 'days',
-          duration: 'fast',
-        }}
-        dir={['column', 'column', 'column']}
-        h={calendarConfig.contentHeight}
+          id={`${calendarId}-calendar-grid`}
+          frontend={{
+              motion: {
+                  animate: {
+                      change: {
+                          effect: 'fade',
+                          key: model.view.choosingMonth ? 'months' : 'days',
+                          duration: 'fast',
+                      },
+                  },
+              },
+          }}
+          dir={['column', 'column', 'column']}
+          h={calendarConfig.contentHeight}
       >
         {model.view.choosingMonth ? (
           <CalendarMonths
-              current={model.month.current.getMonth()}
+              current={model.month.index}
               disabled={disabled}
               pick={model.month.pick}
           />
         ) : (
           <CalendarDays
               id={controlId}
-              month={model.month.current}
-              selected={model.selection.current}
               days={model.days}
-              disabled={disabled}
-              allows={model.selection.allows}
               pick={model.selection.pick}
           />
         )}

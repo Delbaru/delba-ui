@@ -1,1 +1,3 @@
-export { GradientBorder, type GradientBorderProps } from './GradientBorder';
+export { GradientBorder } from './GradientBorder';
+
+export type { Props } from './GradientBorder.types';

@@ -1,2 +1,4 @@
 export { TabTrack } from './TabTrack';
-export type { TabTrackProps, TabTrackThumb } from './TabTrack';
+export type { Thumb } from './TabTrack.types';
+
+export type { Props } from './TabTrack.types';

@@ -32,12 +32,14 @@ export function CalendarMonths({ current, disabled, pick }: CalendarMonthsProps)
               disabled={disabled}
               h={['100%', '100%', '100%']}
               r={[8, 8, 8]}
-              border={calendarConfig.surface.border}
+              border_width={calendarConfig.surface.border_width}
+              border_style={calendarConfig.surface.border_style}
+              border_color={calendarConfig.surface.border_color}
               bg={[background, background, background]}
               onClick={() => pick(index)}
           >
             <Text
-                variant={['caption', 'caption', 'caption']}
+                font={['caption', 'caption', 'caption']}
                 color={selected ? 'var(--white-100)' : undefined}
             >
               {label.slice(0, 3)}

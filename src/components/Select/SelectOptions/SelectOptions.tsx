@@ -1,39 +1,51 @@
 'use client';
-import { assetUrl, stateProps } from '../../../core';
+import { assetUrl, stateProps } from '#core';
 import { Flex } from '../../Flex';
-import { Box } from '../../Box';
 import { Text } from '../../Text';
-import { Icon } from '../../Icon';
+import { Icon } from '../../Icon/Icon';
 import type { SelectController } from '../useSelect';
 import { selectContent } from '../Select.content';
-import checkIcon from '../../../../assets/icons/ui/check/succsess_check_black.svg';
+import checkIcon from '#icons/controls/check.svg';
 import styles from './SelectOptions.module.scss';
+import type { ScrollbarOptions } from '../../ScrollArea/scrollbar';
 export function SelectOptions<T extends string>({
   select,
   multiple,
+  scrollbar,
 }: {
   select: SelectController<T>;
   multiple?: boolean;
+  scrollbar?: ScrollbarOptions;
 }) {
   return (
     <Flex
-      ref={select.popup.ref}
-      dir={['column', 'column', 'column']}
-      id={select.popup.id}
-      role="listbox"
-      scrollFade
-      className={styles.SelectOptions}
-      data-scrolls={select.popup.scrolls || undefined}
-      aria-hidden={!select.popup.open}
-      aria-multiselectable={multiple || undefined}
-      aria-activedescendant={
+        ref={select.popup.ref}
+        dir={['column', 'column', 'column']}
+        id={select.popup.id}
+        role="listbox"
+        frontend={{
+            scroll: {
+                preset: 'default',
+                axis: 'y',
+                fade: false,
+                scrollbar: {
+                    gutter: 'auto',
+                    ...scrollbar,
+                },
+            },
+        }}
+        className={styles.SelectOptions}
+        data-scrolls={select.popup.scrolls || undefined}
+        aria-hidden={!select.popup.open}
+        aria-multiselectable={multiple || undefined}
+        aria-activedescendant={
         select.popup.open && select.focus.index >= 0 && select.popup.options[select.focus.index]
           ? `${select.id}-option-${select.focus.index}`
           : undefined
       }
-      data-smooth-scroll-ignore
-      onWheelCapture={select.popup.events.onWheelCapture}
-      onTouchMoveCapture={select.popup.events.onTouchMoveCapture}
+        data-smooth-scroll-ignore
+        onWheelCapture={select.popup.events.onWheelCapture}
+        onTouchMoveCapture={select.popup.events.onTouchMoveCapture}
     >
       {select.popup.items.map((item) => {
         if (item.type === 'group') {
@@ -41,7 +53,7 @@ export function SelectOptions<T extends string>({
             <Text
                 key={item.key}
                 as="div"
-                variant={['caption', 'caption', 'caption']}
+                font={['caption', 'caption', 'caption']}
                 className={styles.GroupLabel}
                 color="var(--text-muted)"
             >
@@ -81,24 +93,27 @@ export function SelectOptions<T extends string>({
                   className={styles.OptionCheck}
                   align={['center', 'center', 'center']}
                   justify={['center', 'center', 'center']}
-                  w={[24, 24, 24]}
-                  h={[24, 24, 24]}
-                  r={[8, 8, 8]}
+                  w={[16, 16, 16]}
+                  h={[16, 16, 16]}
+                  r={[4, 4, 4]}
               >
                 <Icon
                     aria-hidden
                     src={assetUrl(checkIcon)}
-                    fill="var(--white-100)"
-                    w={[16, 16, 16]}
-                    h={[16, 16, 16]}
+                    fill="currentColor"
+                    w={[12, 12, 12]}
+                    h={[12, 12, 12]}
                     className={styles.OptionCheckIcon}
                 />
               </Flex>
             )}
 
-            <Box className={styles.OptionContent}>
+            <Flex
+                display={['flex', 'flex', 'flex']}
+                className={styles.OptionContent}
+            >
               {selectContent.render(optionContent, styles.OptionLabel)}
-            </Box>
+            </Flex>
           </Flex>
         );
       })}

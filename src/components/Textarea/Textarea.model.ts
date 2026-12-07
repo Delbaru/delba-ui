@@ -1,150 +1,209 @@
 'use client';
 
+import { usePresetProps } from '../../core/Preset/usePresetProps';
 import { useMemo } from 'react';
 import {
-  createLayoutClasses,
-  cx,
-  fieldHelperPaddingLeft,
-  fieldLayoutClasses,
-  fieldRootLayoutClasses,
-  resolveFieldLayout,
-  splitBoxLayout,
-  stateLinkProps,
-  stateProps,
-  type WithRef,
-} from '../../core';
-import { useSharedMotion } from '../../hooks/useSharedMotion';
+    createLayoutClasses,
+    classes as cx,
+    fieldHelperPaddingLeft,
+    fieldLayoutClasses,
+    fieldRootLayoutClasses,
+    nativeFieldLayout,
+    splitBoxLayout,
+    stateProps,
+    type WithRef,
+} from '#core';
+import { useFormField } from '#core/Form';
 import { useField, useFieldFeedback } from '../Field';
+import { useTextareaEditing } from './useTextareaEditing';
 import { textareaConfig } from './Textarea.config';
-import type { TextareaProps } from './Textarea.types';
+import type { Props } from './Textarea.types';
 import styles from './Textarea.module.scss';
 
-const classes = createLayoutClasses(styles, { local: { h: 'height' } });
+const classes = createLayoutClasses();
 
-export function useTextarea(props: WithRef<TextareaProps, HTMLTextAreaElement>) {
-  const { box, rest } = splitBoxLayout(props);
-  const {
-    ref,
-    className,
-    style,
-    variant,
-    size,
-    perspective3d,
-    parallax,
-    animate,
-    color,
-    placeholderColor,
-    seed,
-    loading = false,
-    label,
-    labelColor,
-    comment,
-    rows = 3,
-    length,
-    showCount,
-    countPlacement = 'inside',
-    error,
-    collapse,
-    onChange,
-    onValueChange,
-    onFocus,
-    onBlur,
-    required,
-    emptyMessage,
-    validate,
-    state,
-    linkState,
-    fieldClassName,
-    field: fieldStyle,
-    'data-point-events': pointEvents,
-    ...native
-  } = rest;
-  const policy = useMemo(() => textareaConfig.policy({ length }), [length?.min, length?.max]);
-  const field = useField<HTMLTextAreaElement>({
-    ref,
-    id: native.id,
-    value: native.value,
-    defaultValue: native.defaultValue,
-    inputProps: native,
-    policy,
-    error,
-    seed,
-    required,
-    emptyMessage,
-    validate,
-    disabled: native.disabled,
-    readOnly: native.readOnly,
-    onChange,
-    onValueChange,
-    onFocus,
-    onBlur,
-    onInvalid: native.onInvalid,
-    onKeyDown: native.onKeyDown,
-  });
-  const motion = useSharedMotion({ animate, perspective3d, parallax });
-  const layout = resolveFieldLayout({ ...box, variant, size, color, placeholderColor });
-  const feedback = useFieldFeedback({
-    id: field.id,
-    error: field.validation.message,
-    comment,
-    placement: 'inside',
-    active: field.focus.active,
-    describedBy: native['aria-describedby'],
-    paddingLeft: fieldHelperPaddingLeft(layout.p, layout.pl),
-  });
-  const counter = {
-    visible: showCount ?? length?.max !== undefined,
-    placement: countPlacement,
-    text: field.value.current.length + '/' + (length?.max ?? textareaConfig.counterMaximum),
-  };
-
-  return {
-    layout: {
-      ref: motion.setMotionNode,
-      collapse,
-      className: cx(styles.Textarea, styles.TextareaWrapper, ...fieldRootLayoutClasses(classes, box), className),
-      style: { ...motion.motionStyle, ...style },
-      ...motion.revealAttrs,
-      ...stateLinkProps(linkState, motion.motionHandlers),
-      'data-point-events': pointEvents,
-    },
-    label: label ? { text: label, color: labelColor, htmlFor: field.id, required } : undefined,
-    control: {
-      appearance: {
-        className: cx(
-          ...fieldLayoutClasses(classes, layout),
-          ...classes.value('grow', box.grow),
-          fieldClassName,
-        ),
-        ...stateProps(
-          state,
-          field.validation.message && 'error',
-          field.focus.active && 'active',
-          field.value.hasValue && 'filled',
-        ),
-      },
-      focus: field.focus.request,
-      loading,
-      rows,
-      fieldStyle,
-      counter,
-      feedback: feedback.inline,
-      native: {
-        ...native,
-        ...field.control.props,
-        ...field.events,
-        rows,
-        minLength: length?.min,
-        maxLength: length?.max,
-        'aria-describedby': feedback.describedBy,
-        onBlur(event: React.FocusEvent<HTMLTextAreaElement>) {
-          field.events.onBlur(event);
-          field.focus.leave(false);
+export function useTextarea(rawInput: WithRef<Props, HTMLTextAreaElement>) {
+    const input = usePresetProps(rawInput, {
+        target: 'field',
+        nativeOnly: ['rows'],
+    });
+    const controller = useFormField<string>(input.name);
+    const bound =
+        controller &&
+        input.value === undefined &&
+        input.defaultValue === undefined &&
+        (typeof controller.value === 'string' || controller.value === undefined);
+    const props: typeof input = bound
+        ? {
+              ...input,
+              value: typeof controller.value === 'string' ? controller.value : '',
+              disabled: input.disabled || controller.disabled,
+              error: input.error ?? controller.error,
+              onValueChange: (value, details) => {
+                  controller.change(value);
+                  input.onValueChange?.(value, details);
+              },
+          }
+        : input;
+    const { box, rest } = splitBoxLayout(props);
+    const {
+        ref,
+        className,
+        style,
+        frontend,
+        color,
+        font,
+        placeholder_color,
+        seed,
+        loading = false,
+        label,
+        label_color,
+        comment,
+        rows = 3,
+        auto_grow,
+        autoContinue,
+        slots,
+        layout: fieldLayout = 'column',
+        gap,
+        length,
+        show_count,
+        count_placement = 'inside',
+        error,
+        error_placement = 'inside',
+        onChange,
+        onValueChange,
+        onFocus,
+        onBlur,
+        required,
+        emptyMessage,
+        validate,
+        state,
+        link_state,
+        field_class_name,
+        field: fieldStyle,
+        'data-point-events': pointEvents,
+        ...native
+    } = rest;
+    const policy = useMemo(() => textareaConfig.policy({ length }), [length?.min, length?.max]);
+    const field = useField<HTMLTextAreaElement>({
+        ref,
+        id: native.id,
+        value: native.value,
+        defaultValue: native.defaultValue,
+        inputProps: native,
+        policy,
+        error,
+        seed,
+        required,
+        emptyMessage,
+        validate,
+        disabled: native.disabled,
+        readOnly: native.readOnly,
+        onChange,
+        onValueChange,
+        onFocus,
+        onBlur,
+        onInvalid: native.onInvalid,
+        onKeyDown: native.onKeyDown,
+    });
+    const editing = useTextareaEditing(
+        field.control.target,
+        {
+            auto_grow,
+            autoContinue,
+            rows,
+            loading,
+            disabled: native.disabled,
+            readOnly: native.readOnly,
         },
-      },
-      ref: field.control.ref,
-    },
-    comment: feedback.below.comment,
-    counter,
-  };
+        field.value.current,
+    );
+    const layout = { ...box, color, placeholder_color };
+    const feedback = useFieldFeedback({
+        id: field.id,
+        error: field.validation.message,
+        comment,
+        placement: error_placement,
+        active: field.focus.active,
+        describedBy: native['aria-describedby'],
+        paddingLeft: fieldHelperPaddingLeft(layout.p, layout.pl),
+    });
+    const counter = {
+        visible: show_count ?? length?.max !== undefined,
+        placement: count_placement,
+        text: field.value.current.length + '/' + (length?.max ?? textareaConfig.counterMaximum),
+    };
+
+    return {
+        layout: {
+            className: cx(
+                styles.Textarea,
+                ...fieldRootLayoutClasses(classes, { hide: box.hide }),
+                className,
+            ),
+            style,
+            frontend,
+            link_state,
+            'data-point-events': pointEvents,
+            ...stateProps(
+                state,
+                field.focus.active && 'active',
+                field.validation.message && 'error',
+                native.disabled && 'disabled',
+            ),
+        },
+        label: label ? { text: label, color: label_color, htmlFor: field.id, required } : undefined,
+        control: {
+            appearance: {
+                'data-ui-preset-field': '',
+                className: cx(
+                    ...fieldLayoutClasses(classes, nativeFieldLayout(layout)),
+                    ...classes.value('grow', box.grow),
+                    field_class_name,
+                ),
+                ...stateProps(
+                    state,
+                    native.disabled && 'disabled',
+                    field.validation.message && 'error',
+                    field.focus.active && 'active',
+                    field.value.hasValue && 'filled',
+                ),
+            },
+            focus: field.focus.request,
+            loading,
+            rows,
+            auto_grow,
+            slots,
+            layout: fieldLayout,
+            gap,
+            fieldStyle,
+            counter,
+            feedback: feedback.inline,
+            native: {
+                ...native,
+                ...field.control.props,
+                ...field.events,
+                rows,
+                minLength: length?.min,
+                maxLength: length?.max,
+                'aria-describedby': feedback.describedBy,
+                onInput(event: React.InputEvent<HTMLTextAreaElement>) {
+                    editing.measure();
+                    native.onInput?.(event);
+                },
+                onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+                    field.events.onKeyDown(event);
+                    editing.continueLine(event);
+                },
+                onBlur(event: React.FocusEvent<HTMLTextAreaElement>) {
+                    field.events.onBlur(event);
+                    field.focus.leave(false);
+                },
+            },
+            ref: field.control.ref,
+        },
+        error: feedback.below.error,
+        comment: feedback.below.comment,
+        counter,
+    };
 }

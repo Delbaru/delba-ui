@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 
-import { cx, MOTION_END_BUFFER_MS, prefersReducedMotion } from '../../../../core';
+import { MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';
 import { flattenAnimatableText } from '../flattenText';
 import { useTextSwap, commonAffixes } from './useTextSwap';
 import type { TextAnimationContext } from '../types';
@@ -50,7 +50,7 @@ export function TextReveal({ content, options }: TextAnimationContext<TextReveal
   const stagger = useMotionTime('textReveal', 'stagger', viewportRef, options?.stagger) / 1000;
   const shift = options?.shift ?? motionDefaults.textReveal.shift;
   const maxDuration =
-    useMotionTime('textReveal', 'maxDuration', viewportRef, options?.maxDuration) / 1000;
+    useMotionTime('textReveal', 'maxDuration', viewportRef, options?.max_duration) / 1000;
   const capSpan = (chars: number) =>
     Math.min(Math.max(0, chars - 1) * stagger, Math.max(0, maxDuration - duration));
   const effStagger = text.length > 1 ? capSpan(text.length) / (text.length - 1) : stagger;
@@ -106,7 +106,7 @@ export function TextReveal({ content, options }: TextAnimationContext<TextReveal
     pinnedRef.current = false;
 
     const natural = rect();
-    const words = vp.querySelectorAll<HTMLElement>('[data-reveal-mode="in"] .ui-reveal-word');
+    const words = vp.querySelectorAll<HTMLElement>('[data-reveal-mode="in"] [data-reveal-word]');
     const firstWord = words[0];
     const lastWord = words[words.length - 1];
     const wraps =
@@ -173,7 +173,11 @@ export function TextReveal({ content, options }: TextAnimationContext<TextReveal
   const affixes = previous !== null ? commonAffixes(previous, current) : { prefix: 0, suffix: 0 };
 
   return (
-    <span ref={viewportRef} className={cx(styles.TextReveal, 'ui-reveal')} style={vars}>
+    <span
+        ref={viewportRef}
+        className={styles.TextReveal}
+        style={vars}
+    >
       {previous !== null && (
         <TextRevealLayer
             key={`out-${generation}`}

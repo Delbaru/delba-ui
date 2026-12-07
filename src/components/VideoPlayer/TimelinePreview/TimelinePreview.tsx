@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { type WithRef } from '../../../core';
+import { type WithRef } from '#core';
 import { Text } from '../../Text';
 import { Flex } from '../../Flex';
-import type { VideoPlayerPreviewSource } from '../types';
+import type { PreviewSource as VideoPlayerPreviewSource } from '../VideoPlayer.types';
 import { formatClock } from '../VideoPlayer.config';
 import styles from './TimelinePreview.module.scss';
 
@@ -102,12 +102,16 @@ export function TimelinePreview({ ref, source }: WithRef<{ source?: VideoPlayerP
             /> : null}
 
             <Text
-                variant={['micro', null, null]}
+                font={['micro', null, null]}
                 color='var(--white-100)'
-                whiteSpace={['nowrap', null, null]}
+                white_space={['nowrap', null, null]}
             >{formatClock(sec)}</Text>
 
-            <span ref={caretRef} className={styles.previewCaret} aria-hidden='true' />
+            <span
+                ref={caretRef}
+                className={styles.previewCaret}
+                aria-hidden='true'
+            />
         </Flex>
     );
 }

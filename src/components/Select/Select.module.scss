@@ -1,6 +1,8 @@
+@use 'sass:map' as frontendMap;
+@use 'frontend/responsive-generated' as frontendResponsive;
 @use '../../core/scss-utils' as utils;
 @use '../../core/mixins' as m;
-@use '../../core/field-sizes' as fields;
+@use 'frontend/field-sizes' as fields;
 @layer ui.components {
   .Select {
   }
@@ -31,21 +33,24 @@
   }
   .Dropdown {
     box-sizing: border-box;
-    background: var(--white-100);
+    background: var(--select-panel-background, var(--primary-foreground));
     border: calc(1 * var(--rpx)) solid var(--select-panel-border, var(--line));
-    border-top: none;
+    box-shadow: var(--select-panel-shadow, none);
     border-radius: var(--select-dropdown-radius-top, 0) var(--select-dropdown-radius-top, 0)
       var(--select-dropdown-radius, var(--s-16)) var(--select-dropdown-radius, var(--s-16));
     overflow: hidden;
     width: 100%;
-    max-height: min(
-      calc(var(--select-height) * var(--select-visible-options)),
-      var(--floating-available, 100vh)
-    );
+    // Short lists have intrinsic height, including badges and wrapped labels.
+    max-height: var(--floating-available, 100vh);
+
+    &:has([data-scrolls]) {
+      max-height: min(
+        calc(var(--select-height) * var(--select-visible-options) + 2 * var(--rpx)),
+        var(--floating-available, 100vh)
+      );
+    }
   }
   .SearchDropdown {
-    display: flex;
-    flex-direction: column;
     > * {
       flex-shrink: 0;
     }
@@ -89,35 +94,35 @@
     .#{$p}variant_primary,
     .#{$p}variant_primaryFill {
       --select-option-padding: calc(12 * var(--rpx)) calc(16 * var(--rpx));
-      @media (min-width: 768px) and (max-width: 1023px) {
+      @media #{frontendMap.get(frontendResponsive.$breakpoints, t)} {
         --select-option-padding: calc(16 * var(--rpx));
       }
-      @media (min-width: 1024px) {
+      @media #{frontendMap.get(frontendResponsive.$breakpoints, d)} {
         --select-option-padding: calc(16 * var(--rpx)) calc(24 * var(--rpx));
       }
     }
     .#{$p}variant_primaryFill {
       border: var(--rpx) solid var(--primary);
       background: var(--primary);
-      --select-trigger-color: var(--black);
-      --select-chevron-stroke: var(--black);
+      --select-trigger-color: var(--text);
+      --select-chevron-stroke: var(--text);
       &:hover:not([state~='disabled']),
       &[state~='hover']:not([state~='disabled']),
       &[state~='open']:not([state~='disabled']) {
         border-color: var(--primary);
       }
-      @media (max-width: 767px) {
+      @media #{frontendMap.get(frontendResponsive.$breakpoints, m)} {
         padding: calc(12 * var(--rpx)) calc(16 * var(--rpx));
         padding-right: calc(28 * var(--rpx));
-        --select-trigger-font: #{m.role-font(body, p1)};
+
         --select-trigger-case: uppercase;
         --select-trigger-weight: 700;
       }
-      @media (min-width: 768px) and (max-width: 1023px) {
+      @media #{frontendMap.get(frontendResponsive.$breakpoints, t)} {
         padding: calc(16 * var(--rpx));
         padding-right: calc(32 * var(--rpx));
       }
-      @media (min-width: 1024px) {
+      @media #{frontendMap.get(frontendResponsive.$breakpoints, d)} {
         padding: calc(16 * var(--rpx)) calc(24 * var(--rpx));
       }
     }
