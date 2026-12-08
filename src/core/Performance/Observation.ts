@@ -1,7 +1,7 @@
 /** Narrow measurement port implemented by the canonical DELBA Debug capture.
  * Frontend has no Backend runtime dependency and does not own trace IDs, history,
  * persistence, sampling, transport or authorization. No content/DOM/URL enters it. */
-type Measurement = Readonly<{
+export type FrontendMeasurement = Readonly<{
     outcome: 'completed' | 'failed' | 'cancelled' | 'unknown';
     startedAt?: number | null;
     durationMs?: number | null;
@@ -14,7 +14,7 @@ type Measurement = Readonly<{
 
 export interface FrontendDebugCapture {
     child(operation: Readonly<{ layer: 'frontend'; name: string; version: null }>): {
-        finish(result: Measurement): void;
+        finish(result: FrontendMeasurement): void;
     } | undefined;
 }
 
@@ -24,7 +24,7 @@ export function beginFrontendSpan(capture: FrontendDebugCapture | undefined, nam
         const span = capture.child({ layer: 'frontend', name, version: null });
         if (!span) return undefined;
         let settled = false;
-        return (measurement: Measurement) => {
+        return (measurement: FrontendMeasurement) => {
             if (settled) return;
             settled = true;
             try { span.finish(measurement); } catch { /* Optional observer isolation. */ }
