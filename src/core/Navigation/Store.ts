@@ -1,3 +1,4 @@
+import { beginFrontendSpan, type FrontendDebugCapture } from '../Performance/Observation';
 import { decodeNavigationSearch, encodeNavigationSearch, navigationKeys, validateNavigationPatch, type Definition } from './Definition';
 
 export type Source = 'set' | 'route' | 'revalidate' | 'restore';
@@ -55,6 +56,8 @@ export interface HostOptions<State extends object> {
     /** Observer only: failures do not undo an already accepted transition. */
     readonly onCommit?: (state: Readonly<State>, previous: Readonly<State>, transition: Transition<State>) => void;
     readonly onError?: (error: unknown) => void;
+    /** Optional host-admitted trace parent. Never observes route/state values. */
+    readonly debug?: FrontendDebugCapture;
 }
 
 export interface Instance<State extends object> {
@@ -251,12 +254,14 @@ export function createNavigationInstance<State extends object>(initialOptions: H
 
     function run(patch: Partial<State>, source: Source, replace: boolean) {
         const expectedRevision = revision + 1;
+        const finish = options.debug ? beginFrontendSpan(options.debug, 'navigation.' + source) : undefined;
         const promise = transition(patch, source, replace);
         // A subscriber may synchronously request a newer transition during publication.
         if (revision === expectedRevision) activePromise = promise;
-        void promise.then(() => {
+        void promise.then(outcome => {
             if (activePromise === promise) activePromise = undefined;
-        });
+            finish?.({ outcome: outcome.status === 'committed' ? 'completed' : outcome.status === 'error' ? 'failed' : 'cancelled' });
+        }, () => { finish?.({ outcome: 'failed' }); });
         return promise;
     }
 
