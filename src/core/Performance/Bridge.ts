@@ -5,15 +5,32 @@ export type FrontendObservation = Readonly<{
     measurement: FrontendMeasurement;
 }>;
 
+export type FrontendObservationBatch = Readonly<{ observations: readonly FrontendObservation[]; dropped: number }>;
+
+const metricNames = ['renderMs', 'baseRenderMs', 'commitCount', 'renderCount', 'networkMs', 'transferBytes', 'decodedBytes',
+    'cacheHits', 'cacheMisses', 'httpStatus', 'interactionMs', 'longTaskMs', 'longTaskCount', 'layoutShift'] as const;
+const numeric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+function project(measurement: FrontendMeasurement): FrontendMeasurement {
+    const metrics: Partial<Record<typeof metricNames[number], number | null>> = {};
+    for (const name of metricNames) {
+        const sample = measurement.metrics?.[name];
+        if (sample !== undefined) metrics[name] = numeric(sample);
+    }
+    const outcome = ['completed', 'failed', 'cancelled', 'unknown'].includes(measurement.outcome) ? measurement.outcome : 'unknown';
+    return { outcome, startedAt: numeric(measurement.startedAt), durationMs: numeric(measurement.durationMs), coverage: 'partial', metrics };
+}
+
 /** Opt-in browser adapter for the host's canonical authenticated transport.
  * No generated trace IDs, global recorder, storage, timer or endpoint. The
  * host binds the callback to its admitted trace and owns flush/lifetime. */
 export function createFrontendDebugBridge(options: Readonly<{
     enabled: boolean;
-    send(batch: readonly FrontendObservation[]): Promise<void> | void;
+    send(batch: FrontendObservationBatch): Promise<void> | void;
 }>) {
     if (!options.enabled) return undefined;
     let pending: FrontendObservation[] = [];
+    let dropped = 0;
+    const drop = (count = 1) => { dropped = Math.min(65536, dropped + count); };
     let closed = false;
     let sending = false;
     const capture: FrontendDebugCapture = {
@@ -24,24 +41,24 @@ export function createFrontendDebugBridge(options: Readonly<{
             return { finish(measurement) {
                 if (closed || finished) return;
                 finished = true;
-                if (pending.length >= 128) return;
+                if (pending.length >= 128) { drop(); return; }
                 // This boundary receives only the declared measurement projection,
                 // never a DOM, URL, request, resource state or response.
-                try { pending.push({ name, measurement: structuredClone(measurement) }); } catch { /* Drop unavailable data. */ }
+                try { pending.push({ name, measurement: project(measurement) }); } catch { drop(); }
             } };
         },
     };
     return {
         capture,
         async flush() {
-            if (closed || sending || !pending.length) return;
+            if (closed || sending || (!pending.length && !dropped)) return;
             sending = true;
-            const batch = pending;
-            pending = [];
+            const batch = { observations: pending, dropped };
+            pending = []; dropped = 0;
             try { await options.send(batch); }
-            catch { /* No retry or business failure from diagnostics. */ }
+            catch { if (!closed) drop(batch.observations.length + batch.dropped); }
             finally { sending = false; }
         },
-        dispose() { closed = true; pending = []; },
+        dispose() { closed = true; pending = []; dropped = 0; },
     };
 }
