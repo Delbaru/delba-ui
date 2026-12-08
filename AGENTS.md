@@ -1,72 +1,38 @@
 # @delba/frontend
 
-04.12.2026 владелец поручил принять foundation patch на базе `84d5dcb` и
-завершить архитектурную миграцию DX v2.1 в существующем `work/refactor`.
-Актуальные границы и контракт: [миграция DX v2.1](docs/migration-dx-2.1.md).
-Сначала весь связанный source-пакет, затем независимый source-review и
-исполняемая приёмка по owning gates. Прежние SOURCE ONLY записи ниже не
-запрещают этот финальный этап после готовности исходников. Внешние consumers
-читать, но не менять; Фонд, pins, lockfiles, публикацию и deployment не трогать.
-Использовать установленный Toolkit по его фактическому пути; старые домашние
-пути в родительской документации не являются вторым source Toolkit.
+Единый вход — установленный `delba-workflow`; общий стандарт source/design/review —
+`delba-dx`. Используй фактический Toolkit и реальные exports текущего checkout.
+Frontend владеет общей механикой UI, props/types, CSS/JS-проекциями и Next
+интеграцией. Тема, D-роли и предметные сценарии принадлежат потребителю.
 
-02.12.2026 после SOURCE_PARTIAL владелец передал Codex завершение PERF-20261202
-и локальную QA. Для этой программы ожидание GPT_READY и прежний GPT writer
-заменены явной передачей; завершённые независимые пакеты проверяются адресно,
-общие gates — после интеграции. Выпуск, main/stand и deployment по-прежнему
-не разрешены; exact OS договор остаётся источником границ.
+## Контракты владельца
 
-02.12.2026 — новая согласованная программа PERF-20261202: оптимизация
-производительности DelbaOS по браузерному аудиту, source-реализация отдельным GPT,
-затем локальная приёмка Codex. Договор, baseline и границы:
-https://github.com/Delbaru/delba-os/blob/work/refactor/docs/handoffs/performance-20261202/README.md
-Для этой программы разрешены связанные исходники, потребители, тестовые исходники,
-документация и commit/push в существующую `work/refactor`; опубликованный source
-не означает runtime PASS. Сначала сверить точный входной SHA из задания ведущего.
-Дополнительно 02.12 владелец явно разрешил сохранить весь текущий исходный WIP
-Forms/Navigation/tooling в новом checkpoint той же ветки. Он включён в базу GPT
-как незавершённый, без новой исполняемой приёмки. Сохранить one writer
-до GPT_READY. Новые ветки, main/stand, выпуск пакета и deployment запрещены.
-При сохранении этого checkpoint продуктовые проверки
-не запускаются. Исполняемую приёмку после поставки ведёт Codex по профилям владельцев.
+- [Архитектура](docs/architecture.md) — механизмы, boundaries и композиция.
+- [Компоненты](docs/components.md) — публичный API; сверять с исходниками/типами.
+- [Конфигурация](docs/configuration.md) — theme, RPX, responsive, доставка стилей.
+- [Разработка](docs/development.md) — реальные checks, структура, fixtures.
+- [Миграция DX v2.1](docs/migration-dx-2.1.md) — исторический target/приёмка,
+  не разрешение на текущие изменения.
 
-Поручение владельца от 29.11.2026 для OS-first программы: разрешена реализация
-Navigation/Layout и необходимых общих стыков E1. Все исполняемые проверки
-(tests/types/lint/build/browser/native/validators/CLI gates) отложены до общего
-финала написания кода. После полного source-этапа и независимого source-review
-разрешены один цельный commit и push в существующую `work/refactor`; частичные
-пакеты не коммитить. Это заменяет прежний запрет Git-сохранения ниже, но не
-разрешает main/stand, публикацию пакета или deploy. Runtime-приёмка остаётся открыта.
-
-Frontend — общая UI-библиотека. Продуктовые роли, словари и тема принадлежат
-потребителю. Перед изменениями прочитай [архитектуру](docs/architecture.md)
-и профиль задачи. [README](README.md) даёт карту четырёх документов.
-Публичные props и exports сверяй с текущим кодом.
-
-До изменений UI и перед сдачей пройди [короткую памятку](docs/development.md#короткая-памятка-ui)
-по всему diff, новым файлам и затронутым потребителям.
-В текущем согласованном полном рефакторинге действует один целевой API без legacy
-прокладок; миграция consumers и тестовых исходников — по пункту 9 памятки.
-
-## Навыки
-
-Применяй установленные shared `delba-workflow`, `delba-grilling`,
-`delba-report` и `delba-verify`. Новые задачи сначала согласуй с владельцем.
-Согласованный поднабор выполняй без повторного обсуждения каждого шага.
-Работай в существующем checkout, один writer на файл, сохраняй чужие изменения.
-
-| Работа | Локальный профиль |
+| Изменение | Owning профиль |
 | --- | --- |
-| Компонент, props, SCSS или ядро | [ui-component](.agents/skills/ui-component/SKILL.md) |
-| Переход, collapse, reveal или parallax | [ui-motion](.agents/skills/ui-motion/SKILL.md) |
-| Прокрутка, время кадра или память | [ui-performance](.agents/skills/ui-performance/SKILL.md) |
-| Source review или исполняемая приёмка | [ui-verify](.agents/skills/ui-verify/SKILL.md) |
+| Примитив/props/stylesheet/ядро | [ui-component](.agents/skills/ui-component/SKILL.md) |
+| Motion/Collapse/reveal | [ui-motion](.agents/skills/ui-motion/SKILL.md) |
+| Render/scroll/performance | [ui-performance](.agents/skills/ui-performance/SKILL.md) |
+| Library и consumer gates | [ui-verify](.agents/skills/ui-verify/SKILL.md) |
 
-Перед изменением Next API прочитай соответствующий локальный guide в
-`node_modules/next/dist/docs/`. Потребители используют shared `delba-ui` и свой профиль.
-Новый или изменённый публичный компонент отражай в [каталоге](docs/components.md).
+## Постоянные ограничения
 
-Текущие разрешения, структура файлов, раскладка тестов и приёмка —
-[разработка](docs/development.md). Работа в `work/refactor` остаётся в Changes.
-Stage, commit, push, публикация, новые ветки, worktrees и клоны требуют отдельного
-поручения. Не запускай сервисы и проверки в текущем SOURCE ONLY.
+Используй существующую `work` для разработки и `main` для стабильной
+версии. Не создавай ветки, клоны, worktrees; один writer на файл, не
+перезаписывай чужой WIP. Изменение consumers/pins, публикация и push требуют
+соответствующего поручения. Исторический SOURCE ONLY не является вечным
+запретом: применяй текущий scope/разрешения и актуальные evidence.
+
+При изменении Next API читай релевантный guide установленного Next
+(`node_modules/next/dist/docs/`). Публичные API обновляются вместе с
+[каталогом](docs/components.md) и контрактными тестами. Команды — package.json,
+tools/check и tools/module.mjs; library gate `pnpm --filter @delba/frontend check`,
+consumer gate `delba frontend check` из checkout потребителя. Не путай их
+охват. Для consumer D-роли проверяй его проектный контракт, не переносить
+предметные правила OS/CMS/сайта в общую библиотеку.
