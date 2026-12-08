@@ -413,3 +413,6 @@ export declare namespace toast {
 export declare namespace toast.provider {
     export import Props = ToastProviderContract.Props;
 }
+
+export { beginFrontendSpan, observeNetwork, beginScreenOpening, observeBrowserWindow, reactRenderObserver, PerformanceBoundary, createFrontendDebugBridge } from './client/Frontend';
+export type { FrontendMeasurement, FrontendDebugCapture, FrontendObservation, FrontendObservationBatch } from './client/Frontend';

@@ -600,3 +600,7 @@ the consumer.
 `frontend.action.use({ action, concurrency: 'parallel' })` admits independent commands
 while keeping pending until all active commands settle. Default concurrency is
 `single`; an explicit `admissionKey` remains exclusive in either mode.
+
+## Debug observations
+
+The existing styled root and CSS-free client entry expose the same `frontend.beginFrontendSpan`, `frontend.observeNetwork`, `frontend.beginScreenOpening`, `frontend.observeBrowserWindow`, `frontend.reactRenderObserver`, `frontend.PerformanceBoundary` and `frontend.createFrontendDebugBridge`. The bridge is host-owned and disabled unless configured; it queues bounded browser observations and flushes through the supplied transport. It does not own trace identity, authorization or server measurements.
