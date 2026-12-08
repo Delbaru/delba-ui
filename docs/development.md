@@ -324,6 +324,22 @@ settings выполняются последовательно, после см�
 адаптеров. Аргументы и объём бери из [package.json](../package.json) и
 [module actions](../tools/module.mjs).
 
+## Адресный read-only source gate
+
+`@delba/frontend/source-review` — public owning entry, `reviewSource(root, files)`.
+CLI: `node <frontend>/tools/check/source-review.mjs --root ABS_DIR -- src/...tsx`.
+Принимает 1–100 точных project-relative TSX paths, не сканирует весь проект,
+не загружает project config и не пишет файлы. Использует существующие jsxFormatRule
+и checkDComponentAuthoring; синтаксис проверяет TypeScript parser. Возвращает
+JSON с SHA256 каждого проверенного файла, rule/file/line/column, coverage и
+omitted; exit 0 — покрытые правила прошли, 1 — findings, 2 — недоступная
+приёмка/невалидный scope. DX-N03 checker пропускает отдельные JSX с comments;
+D-authoring применяется к D-role source под src/shared/ui и src/cms/ui.
+Это ограниченный source gate, не полный typecheck, проверка SCSS, actual API
+или semantic/visual acceptance. Общие project/library gates сохраняются.
+Toolkit может вызвать этот публичный интерфейс из явно одобренного owner
+checkout. Не копировать алгоритмы в проекты.
+
 ## Приёмка
 
 Применяй shared delba-verify и текущий scope. Исторический SOURCE ONLY и

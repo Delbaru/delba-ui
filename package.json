@@ -28,6 +28,10 @@
       "types": "./tools/check/verify.d.mts",
       "default": "./tools/check/verify.mjs"
     },
+    "./source-review": {
+      "types": "./tools/check/source-review.d.mts",
+      "default": "./tools/check/source-review.mjs"
+    },
     "./config": "./tools/config.ts",
     "./motion": "./src/motion.ts",
     "./startup": "./src/startup.ts",
