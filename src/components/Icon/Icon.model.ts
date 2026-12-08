@@ -1,7 +1,8 @@
 'use client';
 
 import { usePresetProps } from '../../core/Preset/usePresetProps';
-import type { CSSProperties } from 'react';
+import { resolvePresetValues } from '../../core/Preset/PresetResolver';
+import { useRef, type CSSProperties } from 'react';
 import {
     boxLayout,
     visibilityClasses,
@@ -10,22 +11,31 @@ import {
     splitBoxLayout,
     splitRootDomProps,
     stateProps,
+    useMergedRefs,
     type WithRef,
 } from '#core';
 import { useElement, type Events as ElementEvents } from '#core/Element';
 import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
 import { resolvePopupOptions, usePopup } from '../../core/Popup/Popup';
-import { ICON_FRAME_LAYOUT, iconStyles } from './Icon.config';
+import { ICON_FRAME_LAYOUT, ICON_GLYPH_SIZE_KEYS, ICON_SURFACE_KEYS, ICON_LINK_LAYOUT_KEYS, ICON_NON_LINK_LAYOUT_KEYS, iconStyles } from './Icon.config';
 import type { Props } from './Icon.types';
 import { parseAspectRatio } from './svg';
 import { useIconSources } from './useIconSources';
 import styles from './Icon.module.scss';
+import { useHoverTransform } from '../../hooks/useHoverTransform';
+import { motionTimeCss } from '../../core/base/timing';
 
 const classes = createLayoutClasses();
 type IconVisualNode = HTMLElement | SVGSVGElement;
 
 export function useIcon(input: WithRef<Props, SVGSVGElement>) {
-    const props = usePresetProps(input);
+    const props = resolvePresetValues(input);
+    const sizeInput: WithRef<Props, SVGSVGElement> = {
+        ...input,
+        className: undefined,
+        style: undefined,
+        preset: input.preset ? { ...input.preset, style: undefined } : undefined,
+    };
     const { box, rest } = splitBoxLayout(props);
     const {
         ref,
@@ -40,10 +50,11 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
         id,
         role,
         tabIndex,
-        className,
-        style,
+        className: _className,
+        style: _style,
         rotate,
-        color,
+        flip_y,
+        color: _color,
         fill,
         stroke,
         stroke_width,
@@ -80,25 +91,13 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
     } = rest;
     const collapse = resolveCollapseOptions(frontend?.collapse);
     const motion = frontend?.motion;
-        const animate = motion?.animate;
+    const animate = motion?.animate;
     const {
-        w,
-        min_w,
-        max_w,
-        h,
-        min_h,
-        max_h,
         r,
         tlr,
         trr,
         brr,
         blr,
-        m,
-        mt,
-        mr,
-        mb,
-        ml,
-        grow,
         border,
         border_color,
         border_style,
@@ -107,7 +106,6 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
         border_right,
         border_bottom,
         border_left,
-        ...remainingBox
     } = box;
     const { rootProps, elementProps } = splitRootDomProps(native);
     const sources = useIconSources({
@@ -117,13 +115,6 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
         hover,
         normalizePaint: fill != null || stroke != null || stroke_width != null,
     });
-    const iconRadius = {
-        r,
-        tlr,
-        trr,
-        brr,
-        blr,
-    };
     const frameLayout = {
         w: root_w,
         min_w: root_min_w,
@@ -132,6 +123,15 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
         min_h: root_min_h,
         max_h: root_max_h,
         bg: root_bg,
+        r: root_r,
+        tlr: root_tlr,
+        trr: root_trr,
+        brr: root_brr,
+        blr: root_blr,
+    };
+    // Ordinary decoration is delivered by the surface Preset plan. It can
+    // require a frame without being emitted again as native utility classes.
+    const frameDecoration = {
         border,
         border_color,
         border_style,
@@ -140,13 +140,15 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
         border_right,
         border_bottom,
         border_left,
-        r: root_r ?? r,
-        tlr: root_tlr ?? tlr,
-        trr: root_trr ?? trr,
-        brr: root_brr ?? brr,
-        blr: root_blr ?? blr,
+        r,
+        tlr,
+        trr,
+        brr,
+        blr,
     };
     const hoverEffect = animate?.hover && animate.hover.effect;
+    const slide = animate?.hover && animate.hover.effect === 'slide' ? animate.hover : undefined;
+    const hasStack = sources.hasHover || Boolean(slide);
     const idleEffect = animate?.idle && animate.idle.effect;
     const frameMotion = Boolean(
         animate?.appearance ||
@@ -157,15 +159,30 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
     const hasFrame =
         frameMotion ||
         root_class_name !== undefined ||
-        Object.values(frameLayout).some((value) => value !== undefined);
-    const glyphIsVisual = !hasFrame && !sources.hasHover;
+        Object.values(frameLayout).some((value) => value !== undefined) ||
+        Object.values(frameDecoration).some((value) => value !== undefined);
+    const glyphIsVisual = !hasFrame && !hasStack;
     const hasLink = Boolean(href);
+    // One visual host gets one complete program. Only a real frame separates
+    // surface styling from glyph dimensions; splitting a plain SVG wastes classes.
+    const surface = usePresetProps(input, {
+        nativeOnly: [
+            ...(hasFrame ? ICON_GLYPH_SIZE_KEYS : []),
+            ...(hasLink ? ICON_LINK_LAYOUT_KEYS : []),
+        ],
+    });
+    const glyphSize = usePresetProps(hasFrame ? sizeInput : {}, { nativeOnly: ICON_SURFACE_KEYS });
+    const linkLayout = usePresetProps(hasLink ? sizeInput : {}, { nativeOnly: ICON_NON_LINK_LAYOUT_KEYS });
+    const surfaceClassName = surface.className;
+    const hoverOrigin = useRef<IconVisualNode | null>(null);
+    const linkOrigin = useRef<HTMLElement | null>(null);
+    const slideRef = useHoverTransform(slide ? { effect: 'transform', source: slide.source } : undefined, {
+        ref: hasLink ? linkOrigin : hoverOrigin,
+        key: `${hasFrame}:${hasLink}`,
+    });
     const { paint, rotation, strokeWidths } = iconStyles.resolve({
         rotate,
         stroke_width,
-        // Plain glyphs and stacks receive their color from the compiler.
-        // Frame/link paint remains a separate native surface channel.
-        color: hasFrame || hasLink ? color : undefined,
         fill,
         stroke,
     });
@@ -198,12 +215,12 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
               onBlur: popup.onBlur,
           }
         : {};
-    const visualStyle = { ...strokeWidths, ...rotation, ...style } as CSSProperties;
+    const visualStyle = { ...strokeWidths, ...rotation, ...glyphSize.style } as CSSProperties;
     const element = useElement<IconVisualNode>({
         ref: glyphIsVisual ? ref : undefined,
-        refs: [standalonePopup ? popup.anchor : undefined],
+        refs: [standalonePopup ? popup.anchor : undefined, !hasLink ? hoverOrigin : undefined],
         motion: { ...motion, animate: hasFrame ? animate : undefined },
-        style: hasFrame ? undefined : glyphIsVisual ? { ...paint, ...visualStyle } : visualStyle,
+        style: hasFrame ? surface.style : { ...surface.style, ...paint, ...visualStyle },
         linkState: link_state,
         events: [
             {
@@ -233,71 +250,65 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
         'data-icon-root': 'true',
         style: element.style,
     };
-    // A plain glyph/stack is the compiler destination. Frames and links keep
-    // their separate geometry channels below.
-    const iconLayout = hasFrame || hasLink
-        ? boxLayout(classes, {
-              w,
-              min_w,
-              max_w,
-              h,
-              min_h,
-              max_h,
-              m,
-              mt,
-              mr,
-              mb,
-              ml,
-              ...iconRadius,
-              grow: hasFrame ? undefined : grow,
-          })
-        : visibilityClasses(classes, box.hide);
+    const stackRef = useMergedRefs<IconVisualNode>(!hasFrame ? element.ref : undefined, slideRef);
+    // Surface paint/states and glyph dimensions have independent Preset plans.
+    const visibility = visibilityClasses(classes, box.hide);
     const glyph = {
         ...sources.base,
         fill,
         ref: glyphIsVisual ? element.ref : ref,
-        hiddenUntilReady: sources.hasHover,
-        svgProps: sources.hasHover
+        hiddenUntilReady: hasStack,
+        svgProps: hasStack
             ? {
                   ...elementProps,
                   'data-icon-layer': 'default',
-                  style: paint,
+                  'data-icon-flip-y': flip_y || undefined,
+                  style: { ...paint, ...rotation },
               }
             : {
                   ...elementProps,
                   ...(glyphIsVisual ? visualRoot : stateProps(state)),
                   'data-point-events': pointEvents,
                   'data-icon-root': 'true',
+                  'data-icon-flip-y': flip_y || undefined,
                   style: glyphIsVisual ? element.style : { ...paint, ...visualStyle },
-                  className: cx(...iconLayout, className, glyphIsVisual && element.className),
+                  className: cx(glyphSize.className, !hasFrame && cx(...visibility, surfaceClassName), glyphIsVisual && element.className),
               },
     };
     const aspectRatio = parseAspectRatio(
         sources.base.fetched.viewBox || elementProps.viewBox || sources.hover.fetched.viewBox,
     );
-    const stack = sources.hasHover
+    const stack = hasStack
         ? {
               root: {
                   ...(hasFrame ? stateProps(state) : visualRoot),
                   'data-point-events': pointEvents,
                   'data-icon-root': 'true',
                   'data-icon-stack': 'true',
-                  ref: !hasFrame ? element.ref : undefined,
-                  style: { aspectRatio, ...(hasFrame ? visualStyle : element.style) },
+                  'data-icon-slide': slide ? slide.direction ?? 'up' : undefined,
+                  'data-icon-hover-source': sources.hasHover ? 'true' : undefined,
+                  ref: stackRef,
+                  style: {
+                      aspectRatio,
+                      ...(hasFrame ? visualStyle : element.style),
+                      ...(slide ? { '--icon-slide-duration': slide.duration === undefined ? 'var(--t-d-normal)' : motionTimeCss(slide.duration) } : {}),
+                  } as CSSProperties,
                   className: cx(
                       styles.Icon,
-                      ...iconLayout,
-                      className,
+                      glyphSize.className,
+                      !hasFrame && cx(...visibility),
+                      !hasFrame && surfaceClassName,
                       !hasFrame && element.className,
                   ),
               },
               glyph: {
-                  ...sources.hover,
+                  ...(sources.hasHover ? sources.hover : sources.base),
                   fill,
                   hiddenUntilReady: true,
                   svgProps: {
                       'data-icon-layer': 'hover',
-                      style: paint,
+                      'data-icon-flip-y': flip_y || undefined,
+                      style: { ...paint, ...rotation },
                       'aria-hidden': true as const,
                   },
               },
@@ -309,11 +320,13 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
               ref: element.ref,
               className: cx(
                   styles.Frame,
-                  ...boxLayout(classes, { ...frameLayout, grow }),
+                  ...visibility,
+                  ...boxLayout(classes, frameLayout),
                   ...classes.value('display', ICON_FRAME_LAYOUT.display),
                   ...classes.value('align', ICON_FRAME_LAYOUT.align),
                   ...classes.value('justify', ICON_FRAME_LAYOUT.justify),
                   root_class_name,
+                  surfaceClassName,
                   element.className,
               ),
           }
@@ -321,6 +334,7 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
     const link = href
         ? {
               popup: popupOptions,
+              originRef: linkOrigin,
               root: {
                   ...focusAttrs,
                   href,
@@ -329,7 +343,9 @@ export function useIcon(input: WithRef<Props, SVGSVGElement>) {
                   onBlur,
                   rel: rel ?? (target === '_blank' ? 'noopener noreferrer' : undefined),
                   'data-point-events': pointEvents,
-                  className: cx(...boxLayout(classes, remainingBox)),
+                  ...stateProps(state),
+                  className: linkLayout.className,
+                  style: linkLayout.style,
               },
           }
         : undefined;

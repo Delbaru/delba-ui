@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactNode, RefObject } from 'react';
 import type { Channels as MotionChannels } from '#core/Motion';
 
 import type { CounterOptions } from './counter/types';
@@ -23,7 +23,7 @@ export type AnimationOptions = AnimationOptionsMap[AnimationKey];
 
 type CounterEffect = { effect: 'counter' } & Omit<CounterOptions, 'trigger'>;
 type TextAppearance = TextTimelineAnimate | (CounterEffect & { when: 'in_view' | 'load' });
-type TextHover = { effect: 'text_slide'; when?: never } & Pick<TextSlideOptions, 'duration' | 'hover_color'>;
+type TextHover = { effect: 'text_slide'; when?: never } & Pick<TextSlideOptions, 'duration' | 'hover_color' | 'source'>;
 type TextChange = { when?: never } & (
   | CounterEffect
   | ({ effect: 'text_reveal' } & TextRevealOptions)
@@ -47,6 +47,8 @@ export type TextAnimate = Pick<TextMotion, 'idle'> & (
 export interface TextAnimationContext<O> {
   content: ReactNode;
   options?: O;
+  /** Public Text host, distinct from an effect's private animation layers. */
+  originRef?: RefObject<HTMLElement | null>;
 }
 
 /**

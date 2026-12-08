@@ -1,11 +1,27 @@
 import type { CSSProperties } from 'react';
 import { resolveResponsive, type Responsive } from '../../core/base/responsive';
+import { UTILITIES } from '../../core/utilities/registry';
+import { PRESET_STYLE_PROPERTIES } from '../../core/Preset/Preset.config';
+import type { flow } from '../../core/layout/flow';
+
+/** Glyph dimensions and the surrounding surface are distinct CSS destinations. */
+export const ICON_GLYPH_SIZE_KEYS = ['w', 'min_w', 'max_w', 'h', 'min_h', 'max_h'] as const;
+export const ICON_SURFACE_KEYS = [
+    ...UTILITIES.map(utility => utility.name),
+    ...Object.keys(PRESET_STYLE_PROPERTIES),
+].filter(name => !(ICON_GLYPH_SIZE_KEYS as readonly string[]).includes(name));
+export const ICON_LINK_LAYOUT_KEYS = [
+    'm', 'mt', 'mr', 'mb', 'ml', 'grow', 'shrink', 'align_self',
+    'position', 'top', 'bottom', 'left', 'right', 'z_index',
+] as const;
+export const ICON_NON_LINK_LAYOUT_KEYS = [...ICON_SURFACE_KEYS, ...ICON_GLYPH_SIZE_KEYS]
+    .filter(name => !(ICON_LINK_LAYOUT_KEYS as readonly string[]).includes(name));
 
 export const ICON_FRAME_LAYOUT = {
-    display: ['inline-flex', 'inline-flex', 'inline-flex'],
+    display: ['inline_flex', 'inline_flex', 'inline_flex'],
     align: ['center', 'center', 'center'],
     justify: ['center', 'center', 'center'],
-} as const;
+} as const satisfies Pick<flow.Props, 'display' | 'align' | 'justify'>;
 
 interface IconStyleOptions {
     rotate?: Responsive<number | string>;

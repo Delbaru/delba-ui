@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { createSourceResolver, readGenerationReceipt, readPathAliases, readSource, walk, watchPathAliases, writeGenerationReceipt } from '../../../../tools/utilities/generate';
+import { extractUtilityRules } from '../../../../tools/utilities/extract';
 
 function put(file: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -83,6 +84,70 @@ test('inherited paths without baseUrl resolve relative to their declaring config
   fs.writeFileSync(path.join(project, 'config/base.json'), JSON.stringify({ compilerOptions: { paths: { '@theme/*': ['theme/*'] } } }));
   fs.writeFileSync(path.join(project, 'tsconfig.json'), JSON.stringify({ extends: './config/base.json', files: [] }));
   assert.deepEqual(readPathAliases(project).paths['@theme/*'], [path.join(project, 'config/theme/*')]);
+});
+
+test('nested alias imports match native scanner paths and preserve relative and index resolution', (t) => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-native-alias-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const consumer = path.join(project, 'src/widgets/Help/Help.tsx');
+  const source = path.join(project, 'src/shared/theme/controls.ts');
+  const barrel = path.join(project, 'src/shared/theme/index.ts');
+  put(consumer); put(source); put(barrel);
+  fs.writeFileSync(path.join(project, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: { paths: { '@/*': ['./src/*'] } }, files: [],
+  }));
+  const { paths } = readPathAliases(project);
+  assert.equal(paths['@/*']![0], path.join(project, 'src/*'));
+  const resolve = createSourceResolver(paths, new Set([consumer, source, barrel]));
+  // On Windows the absolute target contains '\\', while the wildcard uses '/'.
+  assert.equal(resolve(consumer, '@/shared/theme/controls'), source);
+  assert.equal(resolve(consumer, '@/shared/./theme/controls'), source);
+  assert.equal(resolve(consumer, '../../shared/theme/controls'), source);
+  assert.equal(resolve(consumer, '@/shared/theme'), barrel);
+  assert.equal(resolve(consumer, '@/shared/theme/outside-scan'), undefined);
+  const slashTarget = paths['@/*']![0]!.replaceAll('\\', '/');
+  const resolveSlashes = createSourceResolver({ '@/*': [slashTarget] }, new Set([source]));
+  assert.equal(resolveSlashes(consumer, '@/shared/theme/controls'), source);
+});
+
+test('aliased constants in an icon slot emit independent native frame size utilities', (t) => {
+  const project = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-icon-frame-alias-'));
+  t.after(() => fs.rmSync(project, { recursive: true, force: true }));
+  const model = path.join(project, 'kit/Icon.model.ts');
+  const icon = path.join(project, 'kit/Icon.tsx');
+  const controls = path.join(project, 'src/shared/theme/controls.ts');
+  const consumer = path.join(project, 'src/widgets/Help/Help.tsx');
+  fs.writeFileSync(path.join(project, 'tsconfig.json'), JSON.stringify({
+    compilerOptions: { paths: { '@/*': ['./src/*'] } }, files: [],
+  }));
+  const sources = [
+    { file: model, text: fs.readFileSync(new URL('../../../../src/components/Icon/Icon.model.ts', import.meta.url), 'utf8') },
+    { file: icon, text: fs.readFileSync(new URL('../../../../src/components/Icon/Icon.tsx', import.meta.url), 'utf8') },
+    { file: controls, text: 'export const controls = { large: [56, 40, 56] };' },
+    { file: consumer, text: `
+      import { Icon } from '../../../kit/Icon';
+      import { controls } from '@/shared/theme/controls';
+      const slots = { icon: {
+        root_w: controls.large, root_h: controls.large,
+        root_min_w: [52, 36, 52], root_max_w: [64, 48, 64],
+        root_min_h: [48, 32, 48], root_max_h: [68, 52, 68],
+      } };
+      export function Help() { return <Icon w={24} h={24} {...slots.icon} />; }
+    ` },
+  ];
+  const { paths } = readPathAliases(project);
+  const resolveModule = createSourceResolver(paths, new Set(sources.map(source => source.file)));
+  const rules = extractUtilityRules(sources, { resolveModule });
+  const declarations = new Map(rules.map(rule => [rule.className, rule.declaration]));
+  for (const [name, property, value] of [
+    ['w_56', 'width', 56], ['h_56', 'height', 56],
+    ['m_w_40', 'width', 40], ['m_h_40', 'height', 40],
+    ['min_w_52', 'min-width', 52], ['max_w_64', 'max-width', 64],
+    ['min_h_48', 'min-height', 48], ['max_h_68', 'max-height', 68],
+    ['w_24', 'width', 24], ['h_24', 'height', 24],
+  ] as const) {
+    assert.equal(declarations.get(name), `${property}: calc(var(--rpx) * ${value})`, name);
+  }
 });
 
 test('watch invalidates the resolver when an inherited JSON config changes', async (t) => {

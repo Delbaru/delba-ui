@@ -1,4 +1,4 @@
-import { TEXT_TRANSFORM, TEXT_ALIGN, WHITE_SPACE } from '../layout/typography';
+import { TEXT_TRANSFORM, TEXT_ALIGN, WHITE_SPACE, OVERFLOW_WRAP, TEXT_WRAP } from '../layout/typography';
 import { query as MEDIA_QUERY } from '../base/breakpoints';
 import {
     ALIGN_CONTENT,
@@ -289,6 +289,10 @@ const utilities = [
       declare: lengthOf('border-width')
   },
   {
+      name: 'outline_offset',
+      declare: lengthOf('outline-offset')
+  },
+  {
       name: 'border_style',
       ...enumOf('border-style', { solid: 'solid', dashed: 'dashed', dotted: 'dotted', double: 'double', none: 'none' })
   },
@@ -420,6 +424,14 @@ const utilities = [
   {
       name: 'white_space',
       ...enumOf('white-space', WHITE_SPACE)
+  },
+  {
+      name: 'overflow_wrap',
+      ...enumOf('overflow-wrap', OVERFLOW_WRAP)
+  },
+  {
+      name: 'text_wrap',
+      ...enumOf('text-wrap', TEXT_WRAP)
   },
 
   {

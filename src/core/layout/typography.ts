@@ -31,3 +31,18 @@ export const WHITE_SPACE = {
     pre_line: 'pre-line',
     break_spaces: 'break-spaces',
 } as const;
+
+export const OVERFLOW_WRAP = {
+    normal: 'normal',
+    break_word: 'break-word',
+    anywhere: 'anywhere',
+} as const;
+
+export const TEXT_WRAP = {
+    wrap: 'wrap',
+    nowrap: 'nowrap',
+    balance: 'balance',
+    pretty: 'pretty',
+    stable: 'stable',
+    auto: 'auto',
+} as const;

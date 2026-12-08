@@ -5,7 +5,7 @@ import type { SizeValue } from '../layout/size';
 import type { ResponsiveSpaceValue, SpaceValue } from '../layout/space';
 import type { Responsive } from './responsive';
 import type { ALIGN_SELF } from '../layout/flow';
-import type { TEXT_ALIGN, TEXT_TRANSFORM, WHITE_SPACE } from '../layout/typography';
+import type { TEXT_ALIGN, TEXT_TRANSFORM, WHITE_SPACE, OVERFLOW_WRAP, TEXT_WRAP } from '../layout/typography';
 
 // ── Prop interfaces ─────────────────────────────────────
 
@@ -154,6 +154,9 @@ export interface TypographyProps {
     text_transform?: Responsive<keyof typeof TEXT_TRANSFORM>;
     text_align?: Responsive<keyof typeof TEXT_ALIGN>;
     white_space?: Responsive<keyof typeof WHITE_SPACE>;
+    text_decoration?: Responsive<string>;
+    overflow_wrap?: Responsive<keyof typeof OVERFLOW_WRAP>;
+    text_wrap?: Responsive<keyof typeof TEXT_WRAP>;
 }
 
 /** Native presentation handled by the preset runtime without generated utilities. */
@@ -165,6 +168,10 @@ export interface VisualProps {
     overflow_y?: Responsive<NonNullable<CSSProperties['overflowY']>>;
     z_index?: Responsive<number | 'auto' | `var(--${string})`>;
     box_shadow?: Responsive<string>;
+    /** Native CSS outline; the project owns its visible focus appearance. */
+    outline?: Responsive<string>;
+    /** Numbers are RPX lengths, including negative inset focus rings. */
+    outline_offset?: Responsive<SpaceValue>;
 }
 
 export const typographyClasses = (c: ClassBuilder, props: TypographyProps): string[] => [

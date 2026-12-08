@@ -385,6 +385,35 @@ delba-verify задаёт общий порядок. Исправляй прич
 
 ## Подтверждённые ошибки
 
+### Windows aliases и размеры native frame — 07.12.2026
+
+Wildcard alias подставлял `/` из import в абсолютный Windows target с `\`.
+Смешанный путь не совпадал с native путями scanner в `known`: импортированные
+`controls.buttonLarge` становились неизвестными, поэтому frame Icon получал
+класс `w_56` без CSS. Это не flex-shrink и не конфликт Preset: реальные native
+root/min/max mappings работали в минимальном fixture с относительным импортом.
+`createSourceResolver` теперь нормализует подставленный target через `path.resolve`
+перед проверкой `known`, сохраняя запрет на источники вне scan.
+
+Регрессии `tests/Tools/unit/utilities/generate.test.ts`: absolute tsconfig target,
+nested alias, slash/dot paths, relative/index imports и actual Icon owner с
+независимыми размерами frame/glyph. Адресный Node harness: 14/14 PASS.
+VSEDOC `site/tests/theme/hero.spec.ts` отдельно проверяет реальный квадратный frame
+56×56 / 40×40; ведущий подтвердил браузерную приёмку: 8/8 PASS.
+
+### Registered transform identity и отражение Icon — 07.12.2026
+
+`--perspective3d-transform` был зарегистрирован с `initial-value: none`.
+Поэтому fallback в `var(...)` не срабатывал, а строка IconGlyph становилась
+`none rotate(...) scaleY(...)`: недопустимый transform отменял и rotate, и flip.
+Неактивный слот теперь содержит единичную матрицу; активный perspective продолжает
+записывать собственный transform, сохраняя композицию функций.
+
+Регрессия VSEDOC `site/tests/theme/hero.spec.ts` проверяет геометрию точки/крючка
+иконки и actual CSS matrix: отражение в покое, сохранение flip при translateX,
+затем композицию с rotate 90deg. Ведущий выполнил браузерный набор Hero: 8/8 PASS,
+включая эту проверку на реальном production CSS.
+
 02.12.2026: `assert.deepEqual(events, [])` в новом layout-read тесте сужал
 изменяемый массив до `never[]`, и последующий callback с `events.push('late')`
 не проходил standalone TypeScript. Assertions теперь сравнивают снимок

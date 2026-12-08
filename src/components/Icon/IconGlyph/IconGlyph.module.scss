@@ -16,7 +16,8 @@
       vertical-align: middle;
       color: inherit;
       transition: var(--transition-btn, var(--t-fast));
-      transform: var(--perspective3d-transform,) rotate(var(--rotate-d, 0deg));
+      transform: var(--perspective3d-transform,) rotate(var(--rotate-d, 0deg)) scaleY(var(--icon-flip-y, 1));
+      &[data-icon-flip-y='true'] { --icon-flip-y: -1; }
       stroke-width: var(--icon-stroke-width, var(--icon-stroke-width-d, inherit));
 
       // Пока SVG ещё грузится, иконка-плейсхолдер уже занимает своё место (без «шифта»),
@@ -42,14 +43,14 @@
   // responsive rotate (order: desktop / mobile / tablet)
   @media #{frontendMap.get(frontendResponsive.$breakpoints, m)} {
       .IconGlyph {
-          transform: var(--perspective3d-transform,) rotate(var(--rotate-m, var(--rotate-d, 0deg)));
+          transform: var(--perspective3d-transform,) rotate(var(--rotate-m, var(--rotate-d, 0deg))) scaleY(var(--icon-flip-y, 1));
           stroke-width: var(--icon-stroke-width-m, var(--icon-stroke-width-d, inherit));
       }
   }
 
   @media #{frontendMap.get(frontendResponsive.$breakpoints, t)} {
       .IconGlyph {
-          transform: var(--perspective3d-transform,) rotate(var(--rotate-t, var(--rotate-d, 0deg)));
+          transform: var(--perspective3d-transform,) rotate(var(--rotate-t, var(--rotate-d, 0deg))) scaleY(var(--icon-flip-y, 1));
           stroke-width: var(--icon-stroke-width-t, var(--icon-stroke-width-d, inherit));
       }
   }

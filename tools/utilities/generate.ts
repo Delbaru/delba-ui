@@ -154,7 +154,9 @@ export function createSourceResolver(paths: Record<string, string[]>, known: Rea
       const suffix = star < 0 ? '' : pattern.slice(star + 1);
       if (star < 0 ? specifier === pattern : specifier.startsWith(prefix) && specifier.endsWith(suffix)) {
         const rest = star < 0 ? '' : specifier.slice(prefix.length, specifier.length - suffix.length);
-        for (const target of targets) bases.push(target.replace('*', rest));
+        // The wildcard comes from an import and uses '/', while absolute
+        // tsconfig targets use native separators. Match the scanner's paths.
+        for (const target of targets) bases.push(path.resolve(target.replace('*', rest)));
       }
     }
     for (const base of bases) for (const file of candidates(base)) if (known.has(file)) return file;

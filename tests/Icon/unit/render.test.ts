@@ -10,6 +10,90 @@ function TestIcon(props: SVGProps<SVGSVGElement>) {
   return createElement('svg', props, createElement('path', { d: 'M0 0h24v24H0z' }));
 }
 
+test('slide duplicates the glyph inside its own clip and keeps the alternate inaccessible', () => {
+  for (const direction of ['up', 'down', 'left', 'right', 'up_left', 'up_right', 'down_left', 'down_right'] as const) {
+    const markup = renderToStaticMarkup(createElement(Icon, {
+      component: TestIcon,
+      color: 'currentColor',
+      flip_y: true,
+      rotate: 45,
+      frontend: { motion: { animate: { hover: { effect: 'slide', source: 'closest', direction, duration: 'fast' } } } },
+    }));
+    assert.ok(markup.includes(`data-icon-slide="${direction}"`), direction);
+    assert.equal(markup.match(/<svg\b/g)?.length, 2);
+    assert.match(markup, /data-icon-layer="hover"[^>]*aria-hidden="true"/);
+    assert.match(markup, /--icon-slide-duration:var\(--t-d-fast\)/);
+    assert.equal(markup.match(/data-icon-flip-y="true"/g)?.length, 2);
+    assert.match(markup, /data-icon-layer="default"[^>]*--rotate-d:45deg/);
+    assert.match(markup, /data-icon-layer="hover"[^>]*--rotate-d:45deg/);
+    assert.doesNotMatch(markup, /data-icon-hover-source/);
+  }
+});
+
+test('framed Icon delivers surface styling and state programs to the frame, keeping glyph dimensions separate', () => {
+  const markup = renderToStaticMarkup(createElement(Icon, {
+    component: TestIcon,
+    root_w: 48,
+    root_h: 48,
+    root_bg: 'var(--frame-rest)',
+    w: 24,
+    h: 24,
+    className: 'public-icon-surface',
+    color: 'var(--frame-color)',
+    states: {
+      hover: { bg: 'var(--frame-hover)', color: 'var(--frame-hover-color)' },
+      focus: { bg: 'var(--frame-focus)' },
+    },
+  }));
+  const frame = markup.match(/^<span\b[^>]*>/)?.[0] ?? '';
+  const glyph = markup.match(/<svg\b[^>]*>/)?.[0] ?? '';
+  assert.match(frame, /public-icon-surface/);
+  assert.match(frame, /var\(--frame-hover\)/);
+  assert.match(frame, /var\(--frame-hover-color\)/);
+  assert.match(frame, /var\(--frame-focus\)/);
+  assert.doesNotMatch(glyph, /public-icon-surface|var\(--frame-hover|var\(--frame-color\)/);
+  assert.match(frame, /w_48/);
+  assert.doesNotMatch(frame, /w_24/);
+});
+
+test('framed Icon applies native surface style once for plain, stacked and linked glyphs', () => {
+  for (const stacked of [false, true]) {
+    for (const linked of [false, true]) {
+      const markup = renderToStaticMarkup(createElement(Icon, {
+        component: TestIcon,
+        root_w: 48,
+        w: 24,
+        m: 26,
+        p: 8,
+        href: linked ? '/details' : undefined,
+        preset: { style: { background: 'tomato', margin: 9 } },
+        style: { opacity: 0.5, padding: 7 },
+        frontend: stacked ? { motion: { animate: { hover: { effect: 'slide' } } } } : undefined,
+      }));
+      assert.equal(markup.match(/opacity:0\.5/g)?.length, 1, 'opacity belongs to one surface');
+      assert.equal(markup.match(/background:tomato/g)?.length, 1, 'preset styles belong to one surface');
+      assert.equal(markup.match(/margin:9px/g)?.length, 1);
+      assert.equal(markup.match(/padding:7px/g)?.length, 1);
+      const glyphTags = markup.match(/<svg\b[^>]*>/g) ?? [];
+      assert.ok(glyphTags.length > 0);
+      for (const glyph of glyphTags) assert.doesNotMatch(glyph, /opacity:|background:|margin:|padding:/);
+    }
+  }
+});
+
+test('slide uses the existing hover source when supplied', () => {
+  register({ 'slide/base': '<svg viewBox="0 0 24 24"><path d="M1 1"/></svg>',
+    'slide/hover': '<svg viewBox="0 0 24 24"><path d="M2 2"/></svg>' });
+  const markup = renderToStaticMarkup(createElement(Icon, {
+    name: 'slide/base',
+    hover: { name: 'slide/hover' },
+    frontend: { motion: { animate: { hover: { effect: 'slide' } } } },
+  }));
+  assert.match(markup, /data-icon-hover-source="true"/);
+  assert.match(markup, /M1 1/);
+  assert.match(markup, /M2 2/);
+});
+
 test('named raw SVG and components render synchronously through the SSR registry', () => {
   register({
     'test/raw': '<svg viewBox="0 0 32 16" fill="none"><path stroke="currentColor" d="M1 1"/></svg>',

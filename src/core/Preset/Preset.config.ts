@@ -15,6 +15,8 @@ export const PRESET_STYLE_PROPERTIES = {
     overflow_y: 'overflow-y',
     z_index: 'z-index',
     box_shadow: 'box-shadow',
+    outline: 'outline',
+    text_decoration: 'text-decoration',
 } as const;
 
 export const PRESET_STYLE_ONLY = Object.keys(PRESET_STYLE_PROPERTIES);
@@ -29,6 +31,7 @@ export const PRESET_NATIVE_VISUAL = [
     'stroke',
     'stroke_width',
     'rotate',
+    'flip_y',
     'field',
     'layout',
     'scroll',
@@ -137,7 +140,12 @@ export const PRESET_PROPERTIES = [
     "overflow-x",
     "overflow-y",
     "z-index",
-    "box-shadow"
+    "box-shadow",
+    "outline",
+    "outline-offset",
+    "text-decoration",
+    "overflow-wrap",
+    "text-wrap"
 ] as const;
 export const PRESET_FIELD_PROPERTIES = [
     "height",
@@ -167,6 +175,8 @@ export const PRESET_FIELD_PROPERTIES = [
     "border-right",
     "border-bottom",
     "border-left",
+    "outline",
+    "outline-offset",
     "font",
     "font-size",
     "font-weight",
@@ -175,5 +185,8 @@ export const PRESET_FIELD_PROPERTIES = [
     "text-transform",
     "letter-spacing",
     "text-align",
-    "white-space"
+    "white-space",
+    "text-decoration",
+    "overflow-wrap",
+    "text-wrap"
 ] as const;

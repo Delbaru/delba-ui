@@ -4,6 +4,26 @@ import { resolve } from '../../../src/core/Preset';
 import { compiledPresetPrograms, compiledPresetSurfaces, compiledPresetBundleEntries, compiledPresetVersion } from '#frontend-generated/Preset/Preset.generated';
 import { PRESET_ROOT_CLASS, PRESET_FIELD_CLASS, compiledPresetClass, compiledPresetId, expandPresetClass, ownsPresetMarker, programSlots, presetMarkerName, presetVariableSlot, presetRootClass } from '../../../src/core/Preset/PresetPrograms';
 import { PRESET_BANDS } from '../../../src/core/Preset/Preset.config';
+import { resolvePresetValues } from '../../../src/core/Preset/PresetResolver';
+
+test('native destination selection shares preset precedence without compiling CSS', () => {
+    const input: Record<string, unknown> = {
+        preset: { root_w: 40, states: { expanded: { root_w: 80, r: 8 } } },
+        state: 'expanded',
+        root_w: 48,
+        w: 16,
+    };
+    const values = resolvePresetValues(input, { defaults: { root_h: 32 } });
+    assert.equal(values.root_w, 48, 'explicit props override custom state and preset values');
+    assert.equal(values.root_h, 32);
+    assert.equal(values.r, 8, 'custom state can determine the native frame destination');
+    assert.equal(values.w, 16);
+    assert.equal(values.state, 'expanded');
+    assert.equal(Object.hasOwn(values, 'className'), false);
+    assert.equal(Object.hasOwn(values, 'style'), false);
+    assert.equal(Object.hasOwn(values, 'preset'), false);
+    assert.equal(Object.hasOwn(values, 'states'), false);
+});
 
 test('align_self presets project onto the root including state and explicit override tiers', () => {
     const result = resolve({
@@ -21,6 +41,41 @@ test('align_self presets project onto the root including state and explicit over
     assert.equal(variables(result)['--preset-m-explicit-align-self'], undefined);
     assert.equal(variables(result)['--preset-t-explicit-align-self'], 'flex-end');
     assert.equal(variables(result)['--preset-d-hover-align-self'], 'end');
+});
+
+test('focus outlines and text wrapping retain native state and responsive override tiers', () => {
+    const preset = {
+        text_decoration: 'none',
+        overflow_wrap: 'anywhere',
+        text_wrap: 'pretty',
+        states: { focus_visible: { outline: '2px solid red', outline_offset: 4 } },
+    };
+    const defaults = variables(resolve({ preset }));
+    for (const band of ['d', 'm', 't']) {
+        assert.equal(defaults[`--preset-${band}-base-text-wrap`], 'pretty');
+        assert.equal(defaults[`--preset-${band}-focus_visible-outline-offset`], 'calc(var(--rpx) * 4)');
+    }
+    const result = resolve({
+        preset,
+        text_wrap: [null, 'wrap', null],
+        states: { focus_visible: { outline_offset: [-2, null, 'var(--s-container)'] } },
+    });
+    const style = variables(result);
+    assert.equal(style['--preset-d-base-text-decoration'], 'none');
+    assert.equal(style['--preset-d-base-overflow-wrap'], 'anywhere');
+    // Explicit props replace each whole preset field; null emits no band slot.
+    for (const band of ['d', 'm', 't'])
+        assert.equal(style[`--preset-${band}-base-text-wrap`], undefined);
+    assert.equal(style['--preset-d-explicit-text-wrap'], undefined);
+    assert.equal(style['--preset-t-explicit-text-wrap'], undefined);
+    assert.equal(style['--preset-m-explicit-text-wrap'], 'wrap');
+    assert.equal(style['--preset-d-focus_visible-outline'], '2px solid red');
+    assert.equal(style['--preset-m-focus_visible-outline-offset'], undefined);
+    assert.equal(style['--preset-m-explicit_focus_visible-outline-offset'], undefined);
+    assert.equal(style['--preset-d-explicit_focus_visible-outline-offset'], 'calc(var(--rpx) * -2)');
+    assert.equal(style['--preset-t-explicit_focus_visible-outline-offset'], 'var(--s-container)');
+    assert.equal('outline' in result, false);
+    assert.equal('text_decoration' in result, false);
 });
 
 /** Inspect both stylesheet-backed slots and dynamic variables. The CSS

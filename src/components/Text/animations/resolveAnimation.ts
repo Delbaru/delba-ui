@@ -34,7 +34,7 @@ function parse(input: TextAnimate | undefined): RendererOptions | undefined {
     };
   }
   if (hover && hover.effect === 'text_slide') {
-    return { key: 'text_slide', options: { duration: hover.duration, hover_color: hover.hover_color } };
+    return { key: 'text_slide', options: { duration: hover.duration, hover_color: hover.hover_color, source: hover.source } };
   }
   if (change?.effect === 'counter') {
     const { to, start, suffix, grouped, duration } = change;

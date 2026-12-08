@@ -187,6 +187,7 @@ test('snake case enum values project to native CSS and reject old duplicate spel
         ['display', 'inline_flex', 'display: inline-flex', 'inline-flex'],
         ['white_space', 'pre_wrap', 'white-space: pre-wrap', 'pre-wrap'],
         ['text_transform', 'full_width', 'text-transform: full-width', 'full-width'],
+        ['overflow_wrap', 'break_word', 'overflow-wrap: break-word', 'break-word'],
     ]) {
         assert.equal(u(name!).declare(canonical!), native);
         assert.equal(u(name!).declare(old!), null);
@@ -194,4 +195,15 @@ test('snake case enum values project to native CSS and reject old duplicate spel
             { band: 'a', tier: 'base', property: native!.split(': ')[0], value: native!.split(': ')[1] },
         ]);
     }
+});
+
+test('outline offsets use signed RPX lengths and reject unsupported length shapes', () => {
+    assert.equal(u('outline_offset').declare(-4), 'outline-offset: calc(var(--rpx) * -4)');
+    assert.equal(u('outline_offset').declare('var(--s-container)'), 'outline-offset: var(--s-container)');
+    for (const invalid of ['auto', Number.NaN, Number.POSITIVE_INFINITY, [2, 4]] as const)
+        assert.equal(u('outline_offset').declare(invalid), null);
+    assert.deepEqual(presetTierSlots('base', { outline_offset: [-4, null, 2] }), [
+        { band: 'd', tier: 'base', property: 'outline-offset', value: 'calc(var(--rpx) * -4)' },
+        { band: 't', tier: 'base', property: 'outline-offset', value: 'calc(var(--rpx) * 2)' },
+    ]);
 });
