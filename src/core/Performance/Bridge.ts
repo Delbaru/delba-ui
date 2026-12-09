@@ -30,6 +30,9 @@ export function createFrontendDebugBridge(options: Readonly<{
 }>) {
     if (!options.enabled) return undefined;
     let pending: FrontendObservation[] = [];
+    // Leave room for batch framing under the host's 32 KiB ingress limit.
+    let pendingBytes = 0;
+    const maxBatchBytes = 28 * 1024;
     let dropped = 0;
     const drop = (count = 1) => { dropped = Math.min(65536, dropped + count); };
     let closed = false;
@@ -45,7 +48,14 @@ export function createFrontendDebugBridge(options: Readonly<{
                 if (pending.length >= 128) { drop(); return; }
                 // This boundary receives only the declared measurement projection,
                 // never a DOM, URL, request, resource state or response.
-                try { pending.push({ name, measurement: project(measurement) }); } catch { drop(); }
+                try {
+                    const observation = { name, measurement: project(measurement) };
+                    // All projected keys, names, outcomes and numeric values are ASCII.
+                    const bytes = JSON.stringify(observation).length + 1;
+                    if (pendingBytes + bytes > maxBatchBytes) { drop(); return; }
+                    pendingBytes += bytes;
+                    pending.push(observation);
+                } catch { drop(); }
             } };
         },
     };
@@ -55,11 +65,11 @@ export function createFrontendDebugBridge(options: Readonly<{
             if (closed || sending || (!pending.length && !dropped)) return;
             sending = true;
             const batch = { observations: pending, dropped };
-            pending = []; dropped = 0;
+            pending = []; pendingBytes = 0; dropped = 0;
             try { await options.send(batch); }
             catch { if (!closed) drop(batch.observations.length + batch.dropped); }
             finally { sending = false; }
         },
-        dispose() { closed = true; pending = []; dropped = 0; },
+        dispose() { closed = true; pending = []; pendingBytes = 0; dropped = 0; },
     };
 }
