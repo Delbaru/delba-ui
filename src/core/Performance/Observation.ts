@@ -9,7 +9,8 @@ export type FrontendMeasurement = Readonly<{
     metrics?: Readonly<Partial<Record<
         'renderMs' | 'baseRenderMs' | 'commitCount' | 'renderCount' | 'networkMs' | 'transferBytes'
         | 'decodedBytes' | 'cacheHits' | 'cacheMisses' | 'httpStatus' | 'interactionMs'
-        | 'longTaskMs' | 'longTaskCount' | 'layoutShift', number | null>>>;
+        | 'longTaskMs' | 'longTaskCount' | 'layoutShift' | 'encodedBytes' | 'responseHeadersMs'
+        | 'domContentLoadedMs' | 'loadEventMs' | 'firstPaintMs' | 'firstContentfulPaintMs' | 'resourceCount' | 'firstVisibleMs', number | null>>>;
 }>;
 
 export interface FrontendDebugCapture {

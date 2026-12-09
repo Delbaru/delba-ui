@@ -81,7 +81,7 @@ export declare namespace navigation {
 
 export { beginFrontendSpan } from '../core/Performance/Observation';
 export type { FrontendMeasurement, FrontendDebugCapture } from '../core/Performance/Observation';
-export { observeNetwork, beginScreenOpening, observeBrowserWindow } from '../core/Performance/Browser';
+export { observeNetwork, uniqueResourceTiming, observeDocumentNavigation, beginScreenOpening, observeBrowserWindow } from '../core/Performance/Browser';
 export { reactRenderObserver, PerformanceBoundary } from '../core/Performance/React';
 export { createFrontendDebugBridge } from '../core/Performance/Bridge';
 export type { FrontendObservation, FrontendObservationBatch } from '../core/Performance/Bridge';

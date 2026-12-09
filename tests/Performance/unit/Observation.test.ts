@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { beginFrontendSpan, type FrontendDebugCapture } from '../../../src/core/Performance/Observation';
-import { beginScreenOpening, observeBrowserWindow, observeNetwork } from '../../../src/core/Performance/Browser';
+import { beginScreenOpening, observeBrowserWindow, observeNetwork, uniqueResourceTiming, observeDocumentNavigation } from '../../../src/core/Performance/Browser';
 import { defineNavigation } from '../../../src/core/Navigation/Definition';
 import { createNavigationInstance } from '../../../src/core/Navigation/Store';
 
@@ -61,4 +61,23 @@ test('canonical navigation reports committed, cancelled, error and superseded ou
     assert.deepEqual(values.map(value => value.result.outcome).sort(), ['cancelled', 'cancelled', 'completed', 'completed', 'failed']);
     assert.doesNotMatch(JSON.stringify(values), /PRIVATE|session|scope/);
     navigation.dispose();
+});
+
+test('unique resource timing rejects ambiguous and out-of-window entries', () => {
+    const entry = { initiatorType: 'fetch', startTime: 10, responseEnd: 20 } as PerformanceResourceTiming;
+    assert.equal(uniqueResourceTiming([entry], 9, 21), entry);
+    assert.equal(uniqueResourceTiming([entry, {...entry}], 9, 21), undefined);
+    assert.equal(uniqueResourceTiming([entry], 11, 21), undefined);
+    assert.equal(uniqueResourceTiming([entry], 9, 19), undefined);
+    assert.equal(uniqueResourceTiming([{...entry,initiatorType:'img'}], 9, 21), undefined);
+});
+test('document loading observes real milestones; missing paint and unfinished load remain unknown', () => {
+    const {capture,values}=observed();
+    observeDocumentNavigation(capture,'crm-window',{startTime:0,duration:0,responseStart:5,domContentLoadedEventEnd:20,loadEventEnd:0,type:'navigate'},[{name:'first-paint',startTime:15}]);
+    assert.equal(values[0].operation,'document.crm-window.navigate');
+    assert.equal(values[0].result.durationMs,null);
+    assert.equal(values[0].result.metrics?.responseHeadersMs,5);
+    assert.equal(values[0].result.metrics?.firstPaintMs,15);
+    assert.equal(values[0].result.metrics?.firstContentfulPaintMs,null);
+    assert.equal(values[0].result.metrics?.loadEventMs,null);
 });

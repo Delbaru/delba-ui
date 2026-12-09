@@ -8,7 +8,8 @@ export type FrontendObservation = Readonly<{
 export type FrontendObservationBatch = Readonly<{ observations: readonly FrontendObservation[]; dropped: number }>;
 
 const metricNames = ['renderMs', 'baseRenderMs', 'commitCount', 'renderCount', 'networkMs', 'transferBytes', 'decodedBytes',
-    'cacheHits', 'cacheMisses', 'httpStatus', 'interactionMs', 'longTaskMs', 'longTaskCount', 'layoutShift'] as const;
+    'cacheHits', 'cacheMisses', 'httpStatus', 'interactionMs', 'longTaskMs', 'longTaskCount', 'layoutShift', 'encodedBytes', 'responseHeadersMs',
+    'domContentLoadedMs', 'loadEventMs', 'firstPaintMs', 'firstContentfulPaintMs', 'resourceCount', 'firstVisibleMs'] as const;
 const numeric = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 function project(measurement: FrontendMeasurement): FrontendMeasurement {
     const metrics: Partial<Record<typeof metricNames[number], number | null>> = {};
