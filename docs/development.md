@@ -340,6 +340,14 @@ D-authoring применяется к D-role source под src/shared/ui и src/
 Toolkit может вызвать этот публичный интерфейс из явно одобренного owner
 checkout. Не копировать алгоритмы в проекты.
 
+Тот же Node-only entry предоставляет `await readDesignContract()` для Design review.
+Это неизменяемая проекция фактических публичных component exports, native preset
+states и общей RPX-нормы (`spacingStepRpx`); `spacingValuesRpx` — наблюдаемое
+использование в исходниках библиотеки, не закрытый перечень допустимых размеров.
+Вызывать при подготовке проверки, не на каждый Figma node. Consumer привязывает
+свой подтверждённый revision и собственную тему отдельно. API не запускает сборку,
+не читает host config и не экспортируется из browser entrypoints.
+
 ## Приёмка
 
 Применяй shared delba-verify и текущий scope. Исторический SOURCE ONLY и

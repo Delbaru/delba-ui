@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/** The source scanner and theme renderer share the numeric RPX rule. */
+export const SPACING_STEP_RPX = 4;
+export const isSpacingValue = (value: number): boolean =>
+    Number.isSafeInteger(value) && value >= 0 && value % SPACING_STEP_RPX === 0;
+
 type SpacingFile = { mtime: number; ctime: number; size: number; values: readonly number[] };
 type SpacingCache = Map<string, SpacingFile>;
 
@@ -10,7 +15,7 @@ export function collectSpacingValues(sourceRoots: readonly string[], settings?: 
     const collect = (source: string, target = values) => {
         for (const match of source.matchAll(/\bvar\(\s*--s-(\d+)(?=[\s,)])/g)) {
             const value = Number(match[1]);
-            if (!Number.isSafeInteger(value) || value % 4 !== 0 || String(value) !== match[1]) {
+            if (!isSpacingValue(value) || String(value) !== match[1]) {
                 throw new Error(`Spacing token --s-${match[1]} must be a multiple of four RPX`);
             }
             target.add(value);

@@ -5,6 +5,28 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { jsxFormatRule } from './rules/jsx-format.mjs';
 import { checkDComponentAuthoring } from './rules/component-anatomy.mjs';
+import { publicComponents } from './component-catalog.mjs';
+import { registerFrontendSources } from '../registration.mjs';
+
+const libraryRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+/** Read-only snapshot of this installed Frontend's actual public source contract.
+ * No host config, project paths, source text, generated files or browser imports.
+ * Call on explicit trusted review preparation, not per component or Figma node. */
+export async function readDesignContract() {
+  await registerFrontendSources();
+  const [{ PRESET_STATE_SELECTORS }, { SPACING_STEP_RPX, collectSpacingValues }] = await Promise.all([
+    import('../../src/core/Preset/PresetStates.ts'),
+    import('../visual/spacing.ts'),
+  ]);
+  return Object.freeze({
+    components: Object.freeze(publicComponents(libraryRoot).map(item => item.name)),
+    states: Object.freeze(Object.keys(PRESET_STATE_SELECTORS)),
+    spacingStepRpx: SPACING_STEP_RPX,
+    // Observed source usage only, not a closed catalogue of permitted values.
+    spacingValuesRpx: Object.freeze(collectSpacingValues([path.join(libraryRoot, 'src')])),
+  });
+}
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const valid = file => typeof file === 'string' && /^src\/(?:[^/]+\/)*[^/]+\.tsx$/.test(file)

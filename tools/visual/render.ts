@@ -2,6 +2,7 @@ import { TYPOGRAPHY_PROPERTIES, TEXT_TRANSFORM } from '../../src/core/layout/typ
 import type { FrontendConfig } from '../config';
 import { responsiveMedia, responsiveScaleCss } from '../../src/core/base/responsive-definition';
 import { renderSkinAxes } from '../skin-axes';
+import { isSpacingValue } from './spacing';
 
 export const tokenName = (name: string): string =>
     name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`).replaceAll('_', '-');
@@ -71,7 +72,7 @@ export function renderFrontendTheme(config: FrontendConfig, spacingValues: reado
             set(`${prefix}-${tokenName(role)}`, rpx(value));
     }
     for (const value of spacingValues) {
-        if (!Number.isSafeInteger(value) || value < 0 || value % 4 !== 0)
+        if (!isSpacingValue(value))
             throw new Error('Spacing tokens require nonnegative multiples of four RPX');
         set(`s-${value}`, rpx(value));
     }

@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { reviewSource } from '../../../../tools/check/source-review.mjs';
+import { readDesignContract, reviewSource } from '../../../../tools/check/source-review.mjs';
 
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'frontend-review-'));
@@ -45,4 +45,20 @@ test('CLI uses exit 1 for findings, 2 for invalid scope, and never modifies sour
   assert.equal(JSON.parse(bad.stdout).ok, false);
   assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), source);
   assert.equal(spawnSync(process.execPath, [cli, '--root', root, '--'], { encoding: 'utf8' }).status, 2);
+});
+
+test('public design contract projects the owning catalogue, states and spacing without a host configuration', async () => {
+  const contract = await readDesignContract();
+  const { PRESET_STATE_SELECTORS } = await import('../../../../src/core/Preset/PresetStates.ts');
+  const { SPACING_STEP_RPX, isSpacingValue, collectSpacingValues } = await import('../../../../tools/visual/spacing.ts');
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  assert.ok(contract.components.includes('NativeCarousel'));
+  assert.ok(contract.components.includes('ModalProvider'));
+  assert.deepEqual(contract.states, Object.keys(PRESET_STATE_SELECTORS));
+  assert.equal(contract.spacingStepRpx, SPACING_STEP_RPX);
+  assert.deepEqual(contract.spacingValuesRpx, collectSpacingValues([path.join(root, 'src')]));
+  assert.ok(contract.spacingValuesRpx.every(isSpacingValue));
+  assert.ok(Object.isFrozen(contract) && Object.isFrozen(contract.components) &&
+    Object.isFrozen(contract.states) && Object.isFrozen(contract.spacingValuesRpx));
+  assert.doesNotMatch(JSON.stringify(contract), /(?:[A-Za-z]:\\\\|\/src\/components\/)/);
 });
