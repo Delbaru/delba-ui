@@ -14,13 +14,22 @@ import type { Tooltip } from '../../core/Popup/Popup';
 import type * as collapse from '../../core/Collapse/Collapse';
 import type { Component, Source } from './svg';
 import type { IconChangeAnimate } from './swap';
+import type { HoverTransformOptions } from '../../core/base/hover-motion';
 
 // `r` у SVG — радиус окружности; у Icon это радиус коробки (кортежем), поэтому родной убран.
 type IconBaseSvgProps = Omit<
     SVGProps<SVGSVGElement>,
     'width' | 'height' | 'color' | 'rotate' | 'strokeWidth' | 'r' | keyof DOMAttributes<Element>
 > & Omit<DOMAttributes<Element>, 'onFocus' | 'onBlur'>;
-export type Animate = motion.Channels<{ change: IconChangeAnimate }>;
+export interface SlideHover {
+    effect: 'slide';
+    /** Direction in which the current glyph leaves; the next enters from the opposite side. */
+    direction?: 'up' | 'down' | 'left' | 'right' | 'up_left' | 'up_right' | 'down_left' | 'down_right';
+    source?: HoverTransformOptions['source'];
+    duration?: HoverTransformOptions['duration'];
+}
+
+export type Animate = motion.Channels<{ change: IconChangeAnimate; hover: SlideHover }>;
 
 type IconRootSizeProps = {
     root_w?: Responsive<SizeValue>;
@@ -83,6 +92,8 @@ export interface Props
 
     // rotation (in degrees). Example: rotate={-135} or rotate={[-135, null, null]}
     rotate?: Responsive<number | string>;
+    /** Reflects glyphs vertically, composed with rotation and motion. */
+    flip_y?: boolean;
 
     // layout props (tokens)
 

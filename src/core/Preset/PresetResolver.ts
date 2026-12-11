@@ -139,14 +139,7 @@ function mergeStates(preset: Props, instance: Props): Record<string, Props> {
     return result;
 }
 
-/** Pure and SSR-safe: props remain available to native models before layout/field extraction. */
-function resolvePreset<P extends object>(
-    input: P,
-    options: Options,
-    styles: Styles,
-    component: boolean,
-    derivedState?: ComponentStateValue,
-): { props: P & { className: string; style: CSSProperties }; resource?: PresetSurfaceResource } {
+function presetValues(input: object, options: Options, derivedState?: ComponentStateValue) {
     const instance = definedProps(input);
     const authored = isObject(instance.preset) ? instance.preset : {};
     const preset = { ...visualProps(options.defaults ?? {}), ...definedProps(visualProps(authored)) };
@@ -161,6 +154,24 @@ function resolvePreset<P extends object>(
     if (flags.size) merged.state = normalizeComponentState([...flags]);
     delete merged.preset;
     delete merged.states;
+
+    return { instance, authored, preset, states, custom, merged };
+}
+
+/** Internal native models can select their DOM destinations without compiling or acquiring CSS. */
+export function resolvePresetValues<P extends object>(input: P, options: Options = {}, derivedState?: ComponentStateValue): P {
+    return presetValues(input, options, derivedState).merged as P;
+}
+
+/** Pure and SSR-safe: props remain available to native models before layout/field extraction. */
+function resolvePreset<P extends object>(
+    input: P,
+    options: Options,
+    styles: Styles,
+    component: boolean,
+    derivedState?: ComponentStateValue,
+): { props: P & { className: string; style: CSSProperties }; resource?: PresetSurfaceResource } {
+    const { instance, authored, preset, states, custom, merged } = presetValues(input, options, derivedState);
 
     const target = options.target ?? 'root';
     const incoming = typeof instance.className === 'string'

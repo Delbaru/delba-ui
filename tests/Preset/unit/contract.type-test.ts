@@ -41,3 +41,24 @@ export const layoutAndPaint = {
 export const presetContent = { children: 'Unrelated content' } satisfies Style<frontend.button.Props>;
 // @ts-expect-error Native events remain outside visual states.
 export const stateBehavior = { states: { hover: { onClick: () => undefined } } } satisfies Style<frontend.button.Props>;
+
+export const focusAndWrapping = {
+    outline: 'none',
+    text_decoration: 'none',
+    overflow_wrap: 'break_word',
+    text_wrap: ['pretty', 'wrap', null],
+    states: {
+        focus_visible: {
+            outline: 'var(--s-container) solid var(--primary)',
+            outline_offset: [4, -2, 'var(--s-container)'],
+            text_decoration: 'underline',
+            overflow_wrap: 'anywhere',
+            text_wrap: 'balance',
+        },
+    },
+} satisfies Style<frontend.button.Props>;
+
+// @ts-expect-error Visual enum values use the canonical snake_case grammar.
+export const legacyOverflowWrap = { overflow_wrap: 'break-word' } satisfies Style<frontend.text.Props>;
+// @ts-expect-error Outline offsets are lengths rather than CSS side shorthands.
+export const outlineSides = { outline_offset: [[2, 4], null, null] } satisfies Style<frontend.flex.Props>;

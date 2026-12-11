@@ -5,4 +5,5 @@
 @property --perspective3d-translate-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --perspective3d-translate-z { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --perspective3d-scale { syntax: '<number>'; inherits: false; initial-value: 1; }
-@property --perspective3d-transform { syntax: '*'; inherits: false; initial-value: none; }
+// This slot composes with rotate/flip transforms; `none` is not a list item.
+@property --perspective3d-transform { syntax: '*'; inherits: false; initial-value: matrix(1, 0, 0, 1, 0, 0); }

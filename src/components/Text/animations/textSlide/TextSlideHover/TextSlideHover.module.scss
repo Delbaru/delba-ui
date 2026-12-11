@@ -1,7 +1,7 @@
 @use '../../../../../core/mixins' as m;
 
 @layer ui.components {
-  // Hover-слайд: корень-вьюпорт со стеком из двух слоёв; :hover/:focus разъезжает их по вертикали.
+  // The shared interaction owner activates both layers from the configured source.
   .TextSlideHover {
     display: inline-block;
 
@@ -17,7 +17,6 @@
       transition:
         transform var(--text-slide-duration, var(--t-m-text-slide-hover-duration)) var(--t-t-f-ease),
         color var(--text-slide-duration, var(--t-m-text-slide-hover-duration)) var(--t-t-f-ease);
-      will-change: transform;
     }
 
     .Base {
@@ -29,21 +28,20 @@
       color: var(--text-slide-hover-color, var(--primary));
     }
 
-    &:hover .Base,
-    &:focus-visible .Base,
-    &:focus-within .Base {
-      transform: translateY(-100%);
-    }
-
-    &:hover .Alternate,
-    &:focus-visible .Alternate,
-    &:focus-within .Alternate {
-      transform: translateY(0);
+    &[data-hover-active] {
+      .Base { transform: translateY(-100%); }
+      .Alternate { transform: translateY(0); }
     }
   }
 
 
   @include m.reduced-motion {
-    .TextSlideHover .Layer { transition: none; }
+    .TextSlideHover {
+      .Layer { transition: none; }
+      &[data-hover-active] {
+        .Base { transform: none; color: var(--text-slide-hover-color, var(--primary)); }
+        .Alternate { visibility: hidden; }
+      }
+    }
   }
 }

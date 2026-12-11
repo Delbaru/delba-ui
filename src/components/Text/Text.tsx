@@ -1,7 +1,8 @@
 'use client';
 'use no memo';
 
-import type { WithRef } from '#core';
+import { useMergedRefs, type WithRef } from '#core';
+import { useRef } from 'react';
 import { ElementFrame } from '#core/Element';
 import { MotionLayers } from '#core/Motion';
 import { CounterValue } from './animations/counter/Counter';
@@ -16,6 +17,8 @@ export function Text(props: WithRef<Props, HTMLElement>) {
     host: Host, root, collapse, popup, effects, visible,
     content, nativeText, timelineCounter, Inner, animationOptions,
   } = useText(props);
+  const originRef = useRef<HTMLElement | null>(null);
+  const hostRef = useMergedRefs(root.ref, originRef);
   if (!visible && !collapse) return null;
 
   return (
@@ -24,9 +27,15 @@ export function Text(props: WithRef<Props, HTMLElement>) {
         popup={visible ? popup : undefined}
     >
       {visible && (nativeText !== undefined ? (
-        <Host {...root}>{nativeText}</Host>
+        <Host
+            {...root}
+            ref={hostRef}
+        >{nativeText}</Host>
       ) : (
-        <Host {...root}>
+        <Host
+            {...root}
+            ref={hostRef}
+        >
           {effects.glow && <MotionLayers effects={effects} />}
           {timelineCounter ? (
             <CounterValue
@@ -37,6 +46,7 @@ export function Text(props: WithRef<Props, HTMLElement>) {
             <Inner
                 content={content}
                 options={animationOptions}
+                originRef={originRef}
             />
           ) : bindTextContent(content)}
         </Host>

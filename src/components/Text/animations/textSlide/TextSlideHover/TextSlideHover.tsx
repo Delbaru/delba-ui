@@ -5,12 +5,14 @@ import { type CSSProperties } from 'react';
 
 import { classes as cx } from '#core';
 import { motionTimeCss } from '../../../../../core/base/timing';
+import { useHoverTransform } from '../../../../../hooks/useHoverTransform';
 import type { TextAnimationContext } from '../../types';
 import type { TextSlideOptions } from '../types';
 
 import styles from './TextSlideHover.module.scss';
 
-export function TextSlideHover({ content, options }: TextAnimationContext<TextSlideOptions>) {
+export function TextSlideHover({ content, options, originRef }: TextAnimationContext<TextSlideOptions>) {
+  const hoverRef = useHoverTransform({ effect: 'transform', source: options?.source }, originRef ? { ref: originRef } : undefined);
   const hoverStyle = {
     '--text-slide-duration':
       options?.duration !== undefined
@@ -21,6 +23,7 @@ export function TextSlideHover({ content, options }: TextAnimationContext<TextSl
 
   return (
     <span
+        ref={hoverRef}
         className={styles.TextSlideHover}
         style={hoverStyle}
     >

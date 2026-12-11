@@ -175,6 +175,19 @@ Modal/Backdrop продолжают использовать существую�
 Это общий root prop, включая Checkbox и поле вместе с подписью/подсказкой,
 а не выравнивание его control surface. Доступен в presets/states и Grid `items`.
 
+Общие визуальные props поддерживают `outline` (строка нативного CSS),
+`outline_offset` (число RPX, в том числе отрицательное, либо CSS-длина),
+`text_decoration` (строка нативного CSS), `overflow_wrap`
+(`normal | break_word | anywhere`) и `text_wrap`
+(`wrap | nowrap | balance | pretty | stable | auto`). Каждый принимает scalar
+или `[desktop, mobile, tablet]` с `null` для пропущенной полосы, доступен в
+`preset` и `states`, например `focus_visible: { outline: 'var(--border-focus) solid var(--primary)', outline_offset: -2 }`.
+Outline не навязывает проектный focus skin. При его отключении проект сохраняет
+различимый клавиатурный фокус другим оформлением. У полей с отдельным
+`data-ui-preset-field` эти свойства оформляют control surface; у остальных
+примитивов — root. `white_space` применяется раньше `text_wrap`, чтобы его
+шорткат не сбрасывал явное управление переносом.
+
 Нейтральный контейнер после удаления Box — `Flex` с
 `display={['block', 'block', 'block']}`. Прокрутка по оси `x` или `y`
 задаётся через `frontend.scroll` на том же DOM-узле. Ограничь viewport через layout props или размеры
@@ -379,6 +392,34 @@ isChecked, onChange })` возвращает `captureProps` для контей�
 | Flex | `change` использует ключ содержимого. На одном корневом узле применяй `appearance` или `change`. К каждому можно добавить hover и idle. |
 | Grid | `change.effect: 'layout'` перестраивает элементы по стабильным ключам. |
 | Icon и Img | `change` задаёт смену значка или изображения. Например, `swap` у Icon и `fade` у Img. |
+
+Text принимает `frontend.motion.animate.hover: { effect: 'text_slide', source: 'closest', hover_color: 'currentColor', duration: 'normal' }`.
+Два слоя подписи и клип принадлежат Text: исходный текст уходит вверх, копия входит снизу.
+Icon принимает `frontend.motion.animate.hover: { effect: 'slide', source: 'closest', direction: 'right', duration: 'normal' }`.
+Направление `up` (по умолчанию), `down`, `left`, `right`, `up_left`, `up_right`,
+`down_left` или `down_right` задаёт выход исходного glyph; копия входит с противоположной
+стороны. Например, `up_right` выводит исходный glyph вверх-вправо, а копия входит
+снизу-слева. Перемещение по каждой выбранной оси равно размеру glyph.
+`Icon.flip_y` отражает оба glyph по вертикали,
+сохраняя `rotate` и slide. Проп `Icon.hover` по-прежнему задаёт второй glyph;
+при его отсутствии используется копия исходного. SVG paint, включая `currentColor`, сохраняется.
+Оба эффекта используют общий interaction executor: `source` — `self` по умолчанию,
+`parent` или `closest` (ближайший родительский motion scope, ссылка или button).
+Отсчёт начинается от публичного host Text или визуального корня Icon (для href —
+от ссылки), а внутренние слои остаются только целью анимации.
+Keyboard focus активирует тот же эффект; disabled, aria-disabled и inert его подавляют,
+touch pointer не включает hover, отмена pointer и unmount освобождают состояние/подписки.
+При reduced motion Text меняет цвет без перемещения, Icon с одним источником оставляет
+видимый исходный glyph, а с `hover` переключает glyph без перехода.
+
+У Icon `w`/`h` и их min/max задают размер glyph, `root_w`/`root_h` — окружающей
+рамки, `root_bg` — её исходный фон. При наличии рамки обычные `bg`, `color`,
+`border`, `states={{ hover: { bg, color }, focus: { bg, color } }}` и `className`
+доставляются на рамку; glyph наследует её цвет. `link_state` применяется к тому же
+корню. Программы размеров glyph и оформления корня разрешает общий Preset executor
+с обычным приоритетом defaults → preset → явные props; отдельного root-states API нет.
+Для `href` внешняя ссылка единолично получает margin, grow/shrink, align_self,
+position, offsets и z_index; paint и native style остаются на визуальной поверхности.
 | Img и Video | Поддержанный hover на рамке медиа — `transform`. |
 | GradientBorder | `idle: { effect: 'trace', duration }` управляет бликом контура. |
 | Modal и Dropdown | `appearance: { when: 'open', effect: 'fade' }` привязывает эффект к открытию. Modal принимает его в `frontend.motion.animate`, Dropdown — в `panel.frontend.motion.animate`. |
@@ -559,3 +600,7 @@ the consumer.
 `frontend.action.use({ action, concurrency: 'parallel' })` admits independent commands
 while keeping pending until all active commands settle. Default concurrency is
 `single`; an explicit `admissionKey` remains exclusive in either mode.
+
+## Debug observations
+
+The existing styled root and CSS-free client entry expose the same `frontend.beginFrontendSpan`, `frontend.observeNetwork`, `frontend.uniqueResourceTiming`, `frontend.observeDocumentNavigation`, `frontend.beginScreenOpening`, `frontend.observeBrowserWindow`, `frontend.reactRenderObserver`, `frontend.PerformanceBoundary` and `frontend.createFrontendDebugBridge`. The bridge is host-owned and disabled unless configured; it queues bounded browser observations and flushes through the supplied transport. It does not own trace identity, authorization or server measurements. Unique completed fetch timing is partial browser evidence; ambiguous matches are omitted. Document navigation reports actual loading and paint milestones without URLs or claiming SPA/data readiness.

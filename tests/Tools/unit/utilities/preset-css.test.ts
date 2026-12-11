@@ -177,3 +177,47 @@ test('native state dictionary projects snake case tokens without inherited or le
     for (const old of ['focusWithin', 'focusVisible', 'constructor', 'toString', '__proto__'])
         assert.equal(presetStateSelector(old), '');
 });
+
+test('focus and wrapping props compile into real CSS for root and control surfaces', () => {
+    const compiler = createPresetCompiler();
+    compiler.collect({
+        tiers: ['base', 'explicit'],
+        props: {
+            white_space: 'normal',
+            text_wrap: 'pretty',
+            overflow_wrap: 'break_word',
+            text_decoration: 'none',
+            states: {
+                focus_visible: {
+                    outline: '2px solid red',
+                    outline_offset: [-4, null, 2],
+                },
+            },
+        },
+    });
+    const output = compiler.render(starterFrontend.responsive);
+    const css = output.css + output.canonicalCss;
+    for (const declaration of [
+        'text-wrap:pretty;',
+        'overflow-wrap:break-word;',
+        'text-decoration:none;',
+        'outline:2px solid red;',
+        'outline-offset:calc(var(--rpx) * -4);',
+        'outline-offset:calc(var(--rpx) * 2);',
+    ]) assert.ok(css.includes(declaration), declaration);
+    assert.ok(css.includes(':focus-visible'));
+    const phases = presetPropertyPhases();
+    assert.ok(
+        phases.findIndex(phase => phase.includes('white-space')) <
+            phases.findIndex(phase => phase.includes('text-wrap')),
+        'white-space shorthand must precede text-wrap even after compiler phase grouping',
+    );
+    const field = emitPresetBlock('.field', 'field', new Map([
+        ['outline', '2px solid red'],
+        ['outline-offset', 'calc(var(--rpx) * -4)'],
+        ['text-decoration', 'none'],
+        ['overflow-wrap', 'anywhere'],
+        ['text-wrap', 'pretty'],
+    ]), new Map());
+    assert.equal(field, '.field > :where([data-ui-preset-field]){outline:2px solid red;outline-offset:calc(var(--rpx) * -4);text-decoration:none;overflow-wrap:anywhere;text-wrap:pretty;}\n');
+});

@@ -1,3 +1,5 @@
+@use '../../core/mixins' as m;
+
 @layer ui.components {
   .Icon {
       position: relative;
@@ -33,15 +35,46 @@
           opacity: 0;
       }
 
-      &:hover,
-      &[state~='hover'],
-      &[state~='active'] {
+      &:not([data-icon-slide]) {
+        &:hover,
+        &[state~='hover'],
+        &[state~='active'] {
           [data-icon-layer='default'] {
               opacity: 0;
           }
 
           [data-icon-layer='hover'] {
               opacity: 1;
+          }
+        }
+      }
+
+      &[data-icon-slide] {
+          overflow: hidden;
+          --icon-slide-x: 0%;
+          --icon-slide-y: -100%;
+
+          &[data-icon-slide='down'] { --icon-slide-y: 100%; }
+          &[data-icon-slide='left'] { --icon-slide-x: -100%; --icon-slide-y: 0%; }
+          &[data-icon-slide='right'] { --icon-slide-x: 100%; --icon-slide-y: 0%; }
+          &[data-icon-slide='up_left'] { --icon-slide-x: -100%; --icon-slide-y: -100%; }
+          &[data-icon-slide='up_right'] { --icon-slide-x: 100%; --icon-slide-y: -100%; }
+          &[data-icon-slide='down_left'] { --icon-slide-x: -100%; --icon-slide-y: 100%; }
+          &[data-icon-slide='down_right'] { --icon-slide-x: 100%; --icon-slide-y: 100%; }
+
+          [data-icon-layer] {
+              opacity: 1;
+              transition: translate var(--icon-slide-duration) var(--t-t-f-ease);
+          }
+
+          [data-icon-layer='default'] { translate: 0 0; }
+          [data-icon-layer='hover'] {
+              translate: calc(-1 * var(--icon-slide-x)) calc(-1 * var(--icon-slide-y));
+          }
+
+          &[data-hover-active] {
+              [data-icon-layer='default'] { translate: var(--icon-slide-x) var(--icon-slide-y); }
+              [data-icon-layer='hover'] { translate: 0 0; }
           }
       }
   }
@@ -53,5 +86,15 @@
 
   .Frame[data-ui-popup-trigger] {
       vertical-align: middle;
+  }
+
+  @include m.reduced-motion {
+      .Icon[data-icon-slide] {
+          [data-icon-layer] { transition: none; }
+          &:not([data-icon-hover-source]) {
+              [data-icon-layer='default'] { translate: none; }
+              [data-icon-layer='hover'] { visibility: hidden; }
+          }
+      }
   }
 }

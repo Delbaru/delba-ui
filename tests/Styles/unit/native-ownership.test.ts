@@ -139,6 +139,6 @@ test('plain icon delegates its glyph box while framed icons retain independent g
     const glyph = framed.match(/<svg\b[^>]*>/)?.[0] ?? '';
     assert.match(frame, /\bw_40\b/);
     assert.match(frame, /\bh_44\b/);
-    assert.match(glyph, /\bw_16\b/);
-    assert.match(glyph, /\bh_16\b/);
+    assert.ok(hasPresetDeclaration(glyph, 'root', 'explicit', 'width', 'calc(var(--rpx) * 16)'));
+    assert.ok(hasPresetDeclaration(glyph, 'root', 'explicit', 'height', 'calc(var(--rpx) * 16)'));
 });

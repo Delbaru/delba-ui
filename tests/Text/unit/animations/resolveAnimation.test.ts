@@ -74,9 +74,9 @@ test('change step sequences pass selection and timing to the renderer', () => {
 test('text hover works alongside host appearance', () => {
   const hover = resolveAnimation({
     appearance: { when: 'in_view', effect: 'fade' },
-    hover: { effect: 'text_slide', duration: 'fast', hover_color: 'var(--primary)' },
+    hover: { effect: 'text_slide', source: 'closest', duration: 'fast', hover_color: 'var(--primary)' },
   }, 'Read');
-  assert.deepEqual(hover.options, { duration: 'fast', hover_color: 'var(--primary)' });
+  assert.deepEqual(hover.options, { source: 'closest', duration: 'fast', hover_color: 'var(--primary)' });
 });
 
 test('text reveal receives change timing and character options', () => {

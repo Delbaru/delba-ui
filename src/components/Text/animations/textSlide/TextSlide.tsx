@@ -7,7 +7,7 @@ import { TextSlideHover } from './TextSlideHover/TextSlideHover';
 import { TextSlideSwap } from './TextSlideSwap/TextSlideSwap';
 
 /** Chooses the renderer; each mode owns its own lifecycle and DOM root. */
-export function TextSlide({ content, options }: TextAnimationContext<TextSlideOptions>) {
+export function TextSlide({ content, options, originRef }: TextAnimationContext<TextSlideOptions>) {
   if (options?.steps && typeof options.current_step === 'number') {
     return (
       <TextSlideSequence
@@ -24,5 +24,6 @@ export function TextSlide({ content, options }: TextAnimationContext<TextSlideOp
   return <TextSlideHover
       content={content}
       options={options}
+      originRef={originRef}
   />;
 }

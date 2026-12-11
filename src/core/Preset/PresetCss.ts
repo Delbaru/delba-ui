@@ -73,6 +73,7 @@ export const PRESET_CASCADE_EDGES: readonly (readonly [Property, Property])[] = 
     ['border', 'border-top'], ['border', 'border-right'], ['border', 'border-bottom'], ['border', 'border-left'],
     ['font', 'font-size'], ['font', 'font-weight'], ['font', 'line-height'], ['font', 'font-family'],
     ['overflow', 'overflow-x'], ['overflow', 'overflow-y'],
+    ['white-space', 'text-wrap'],
 ];
 const independent = [
     'display', 'width', 'min-width', 'max-width', 'height', 'min-height', 'max-height',
@@ -80,8 +81,9 @@ const independent = [
     'flex-direction', 'flex-wrap', 'align-items', 'align-self', 'justify-content', 'justify-items',
     'align-content', 'grid-auto-flow', 'grid-template-columns', 'grid-template-rows',
     'grid-column-end', 'grid-row-end', 'grid-column-start', 'grid-row-start',
-    'text-transform', 'letter-spacing', 'text-align', 'white-space', 'object-fit', 'object-position',
+    'text-transform', 'letter-spacing', 'text-align', 'object-fit', 'object-position',
     'flex-grow', 'flex-shrink', 'aspect-ratio', 'opacity', 'cursor', 'z-index', 'box-shadow',
+    'outline', 'outline-offset', 'text-decoration', 'overflow-wrap',
 ] as const satisfies readonly Property[];
 
 /** A new property or reordered dependency must be reviewed before sharing
