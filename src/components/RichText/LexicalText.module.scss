@@ -126,10 +126,10 @@
     @media #{frontendMap.get(frontendResponsive.$breakpoints, m)} {
       &.default {
         @include rich-preset((
-          body: title,
+          body: body,
           paragraph-gap: var(--rich-text-gap, var(--s-8)),
           list-gap: var(--rich-text-gap, var(--s-8)),
-          quote-font: title,
+          quote-font: body,
           quote-gap: var(--rich-text-gap, var(--s-8)),
           quote-padding: var(--s-8),
           quote-left: var(--s-12),
@@ -169,12 +169,12 @@
     @media #{frontendMap.get(frontendResponsive.$breakpoints, t)} {
       &.default {
         @include rich-preset((
-          body: title,
+          body: body,
           paragraph-gap: var(--s-12),
           list-indent: var(--s-32),
           list-gap: var(--s-12),
           item-gap: var(--rich-text-gap, var(--s-8)),
-          quote-font: title,
+          quote-font: body,
           quote-gap: var(--s-12),
           quote-padding: var(--s-12),
           quote-left: var(--s-16),
@@ -215,11 +215,11 @@
     @media #{frontendMap.get(frontendResponsive.$breakpoints, d)} {
       &.default {
         @include rich-preset((
-          body: title,
+          body: body,
           paragraph-gap: var(--rich-text-gap, var(--s-8)),
           list-indent: var(--s-40),
           item-gap: var(--rich-text-gap, var(--s-8)),
-          quote-font: title,
+          quote-font: body,
         ));
       }
 
