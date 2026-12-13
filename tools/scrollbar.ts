@@ -11,7 +11,7 @@ export function validateScrollbar(value?: ScrollbarOptions): void {
     if (value === undefined) return;
     if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('scrollbar must be an object');
     for (const key of Object.keys(value)) {
-        if (!(key in SCROLLBAR_DEFAULTS)) throw new Error(`scrollbar.${key} is not allowed`);
+        if (!Object.hasOwn(SCROLLBAR_DEFAULTS, key)) throw new Error(`scrollbar.${key} is not allowed`);
     }
     for (const key of ['width', 'inset', 'hideDelay', 'showDuration', 'fadeDuration'] as const) {
         const number = value[key];
@@ -26,14 +26,18 @@ export function validateScrollbar(value?: ScrollbarOptions): void {
     if (value.gutter !== undefined && value.gutter !== 'auto' && value.gutter !== 'stable') throw new Error('scrollbar.gutter must be auto or stable');
 }
 
-export function scrollbarTs(options?: ScrollbarOptions): string {
+export function resolveScrollbarSettings(options?: Readonly<ScrollbarOptions>): Required<ScrollbarOptions> {
     validateScrollbar(options);
-    return `// AUTO-GENERATED: tools/scrollbar.ts. Do not edit.\nexport const SCROLLBAR_CONFIG = ${JSON.stringify({ ...SCROLLBAR_DEFAULTS, ...options })} as const;\n`;
+    const defined = Object.fromEntries(Object.entries(options ?? {}).filter(([, value]) => value !== undefined));
+    return { ...SCROLLBAR_DEFAULTS, ...defined };
+}
+
+export function scrollbarTs(options?: ScrollbarOptions): string {
+    return `// AUTO-GENERATED: tools/scrollbar.ts. Do not edit.\nexport const SCROLLBAR_CONFIG = ${JSON.stringify(resolveScrollbarSettings(options))} as const;\n`;
 }
 
 export function scrollbarCss(options?: ScrollbarOptions): string {
-    validateScrollbar(options);
-    const variables = scrollbarStyle({ ...SCROLLBAR_DEFAULTS, ...options });
+    const variables = scrollbarStyle(resolveScrollbarSettings(options));
     return `// AUTO-GENERATED: tools/scrollbar.ts. Do not edit.\n:root {\n${Object.entries(variables).filter(([key]) => key.startsWith('--')).map(([key, value]) => `  ${key}: ${value};`).join('\n')}\n}\n`;
 }
 

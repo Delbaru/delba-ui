@@ -2,11 +2,14 @@
 
 Актуальный breaking-контракт и границы текущей поставки — [DX v2.1](migration-dx-2.1.md).
 
-Приложение передаёт один полный `FrontendConfig` из `@delba/frontend/config`.
+Приложение передаёт авторский `FrontendSettings` из `@delba/frontend/config`.
 Toolkit загружает корневой config и выбранное окружение. Frontend получает
-свою секцию и явный `root`. Полный [starterFrontend](../tools/visual/starter.ts)
-служит самостоятельным примером и fixture библиотеки. Конфиг приложения
-содержит собственные значения и не дополняется стартером.
+свою секцию и явный `root`. Приложение задаёт полную тему и собственные
+визуальные роли. [starterFrontend](../tools/visual/starter.ts) служит отдельным
+примером и fixture библиотеки. У motion и scrollbar можно опустить как всю
+секцию, так и неизменённые поля внутри неё. Один resolver владельца
+заполняет общие defaults, проверяет ключи и возвращает полный `FrontendConfig`
+для Next, Toolkit и генераторов. Авторские значения сохраняются.
 
 ```ts
 import { withFrontend } from '@delba/frontend/next';
@@ -15,8 +18,8 @@ import { delbaFrontendConfig } from './configs/delbaFrontend';
 export default withFrontend({}, { settings: delbaFrontendConfig });
 ```
 
-При использовании Toolkit та же ссылка указывается в `delba.config.ts` как
-`delbaFrontend: delbaFrontendConfig`. Секция содержит все обязательные поля.
+В Toolkit та же ссылка указывается в `delba.config.ts` как
+`delbaFrontend: delbaFrontendConfig`.
 
 | Поле | Авторские данные |
 | --- | --- |
@@ -26,9 +29,9 @@ export default withFrontend({}, { settings: delbaFrontendConfig });
 | `gradients` | Именованные CSS-градиенты. Допустим пустой словарь. |
 | `typography` | body/caption/micro/title и дополнительные роли. Каждая содержит font_family/font_size/font_weight/line_height/letter_spacing/text_transform. |
 | `geometry` | Именованные dimensions, positions, radii, padding, lines и shadows. `spaces` — необязательный словарь семантических отступов. |
-| `motion` | Полный timing/defaults/carousel/easing/visibility/inView/scroll/distance. |
+| `motion` | Необязательные overrides timing/defaults/carousel/easing/visibility/inView/scroll/distance. Именованные timing и distance можно дополнять. |
 | `variables` | Дополнительные CSS-переменные. Строка, RPX-число или строгая адаптивная тройка. |
-| `scrollbar` | Все width/color/trackColor/inset/gutter/autoHide/hideDelay/showDuration/fadeDuration. |
+| `scrollbar` | Необязательные overrides width/color/trackColor/inset/gutter/autoHide/hideDelay/showDuration/fadeDuration. |
 | `images`, `messages` | Необязательные политики изображений и текстов UI. |
 | `navigation` | Декларации workspace navigation. Уникальные id, начальные скалярные значения, URL whitelist и validation metadata. Экземпляр создаёт host, а не config. |
 | `presetDelivery` | Необязательный выбор `canonical` (по умолчанию) или `surface` для доставки оформления компонентов; условия ниже. |
@@ -77,7 +80,7 @@ export const broadcasts = frontend.navigation.define<{
     fields: { tab: frontend.navigation.field.enum(['live', 'history']) },
 });
 
-// В единственном FrontendConfig:
+// В единственном FrontendSettings:
 // navigation: [broadcasts]
 ```
 

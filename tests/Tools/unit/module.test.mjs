@@ -20,9 +20,56 @@ test('module declares only its own section and no browser ENV', async () => {
     const result = await resolveFrontendConfiguration(settings, { PRIVATE_VALUE: 'secret' }, {
         operation: 'build', environment: 'local',
     });
-    assert.equal(result.settings, settings);
+    assert.notEqual(result.settings, settings);
+    assert.deepEqual(result.settings, settings);
     assert.deepEqual(result.environment, {});
     assert.deepEqual(result.public, {});
+});
+
+test('owner resolves omitted and nested motion/scrollbar settings without modifying author values', async () => {
+    const { motion, scrollbar, ...theme } = starterFrontend;
+    const minimal = await resolveFrontendConfiguration(theme);
+    assert.deepEqual(minimal.settings.motion, motion);
+    assert.deepEqual(minimal.settings.scrollbar, scrollbar);
+
+    const settings = Object.freeze({
+        ...theme,
+        motion: Object.freeze({
+            timing: Object.freeze({ fast: 0, later: 1.2 }),
+            defaults: Object.freeze({ carousel: Object.freeze({ duration: 'later' }) }),
+            inView: Object.freeze({ threshold: 0.4 }),
+            scroll: Object.freeze({ offset: 0 }),
+        }),
+        scrollbar: Object.freeze({ width: 0, autoHide: false }),
+    });
+    const first = await resolveFrontendConfiguration(settings);
+    const second = await resolveFrontendConfiguration(settings);
+    assert.equal(first.settings.motion.timing.fast, 0);
+    assert.equal(first.settings.motion.timing.normal, motion.timing.normal);
+    assert.equal(first.settings.motion.defaults.carousel.duration, 'later');
+    assert.equal(first.settings.motion.defaults.carousel.dragThreshold, motion.defaults.carousel.dragThreshold);
+    assert.deepEqual(first.settings.motion.inView, { rootMargin: '0px', threshold: 0.4 });
+    assert.equal(first.settings.scrollbar.width, 0);
+    assert.equal(first.settings.scrollbar.autoHide, false);
+    assert.equal(first.settings.scrollbar.color, scrollbar.color);
+    assert.notEqual(first.settings.motion.defaults.carousel, settings.motion.defaults.carousel);
+    assert.deepEqual(first, second);
+
+    const next = await withFrontend({}, { settings })('phase-production-server', {});
+    assert.ok(next.transpilePackages.includes('@delba/frontend'));
+});
+
+test('owner rejects malformed override groups and unknown keys before generation', async () => {
+    const { motion, scrollbar, ...theme } = starterFrontend;
+    for (const [invalid, expected] of [
+        [{ motion: { defaults: { reveal: { durration: 2 } } } }, /motion.defaults.reveal.durration/],
+        [{ motion: { inView: { threshhold: 0.3 } } }, /motion.inView.threshhold/],
+        [{ motion: { timing: [] } }, /motion.timing must be an object/],
+        [{ motion: { visibility: null } }, /motion.visibility must be an object/],
+        [{ motion: { scroll: { minDuration: 2 } } }, /motion.scroll.minDuration/],
+        [{ scrollbar: { widths: 4 } }, /scrollbar.widths/],
+        [{ responsive: { ...theme.responsive, mobilee: {} } }, /responsive.mobilee/],
+    ]) await assert.rejects(resolveFrontendConfiguration({ ...theme, ...invalid }), expected);
 });
 
 test('own schema rejects legacy fields and malformed own values', async () => {
@@ -157,6 +204,34 @@ test('source preparation coalesces in-flight work and never discovers project co
     const repeated = prepareFrontendSources(context);
     assert.notEqual(repeated, first);
     assert.equal(await repeated, true);
+});
+
+test('partial and full author settings produce identical owned source projections', async t => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'frontend-settings-parity-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const files = ['_motion.scss', 'motion-config.ts', '_scrollbar-policy.scss', 'scrollbar-config.ts'];
+    const readOutputs = () => files.map(file => readFileSync(path.join(root, '.delba/frontend', file), 'utf8'));
+    const { motion, scrollbar, ...theme } = starterFrontend;
+    const full = {
+        ...theme,
+        motion: {
+            ...motion,
+            timing: { ...motion.timing, fast: 0.13 },
+            defaults: { ...motion.defaults, pageTransition: { ...motion.defaults.pageTransition, duration: 0.13 } },
+        },
+        scrollbar: { ...scrollbar, width: 3 },
+    };
+    await prepareFrontendSources({ root, settings: full });
+    const baseline = readOutputs();
+    await prepareFrontendSources({
+        root,
+        settings: {
+            ...theme,
+            motion: { timing: { fast: 0.13 }, defaults: { pageTransition: { duration: 0.13 } } },
+            scrollbar: { width: 3 },
+        },
+    });
+    assert.deepEqual(readOutputs(), baseline);
 });
 
 test('Frontend module exposes quality checks without a formatter action', () => {

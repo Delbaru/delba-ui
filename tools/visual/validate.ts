@@ -1,9 +1,9 @@
 import { TYPOGRAPHY_PROPERTIES, TEXT_TRANSFORM } from '../../src/core/layout/typography';
-import type { FrontendConfig } from '../config';
-import { validateMotion } from '../motion';
+import type { FrontendConfig, FrontendSettings } from '../config';
+import { resolveMotionSettings, validateMotion } from '../motion';
 import { validateImages } from '../images';
 import { validateMessages } from '../messages';
-import { validateScrollbar } from '../scrollbar';
+import { resolveScrollbarSettings, validateScrollbar } from '../scrollbar';
 import { MOTION_DEFAULTS, MOTION_TIMING_DEFAULTS, CAROUSEL_BEHAVIOR_DEFAULTS, SCROLL_DEFAULTS } from '../../src/core/base/motion-defaults';
 import { DEFAULT_EASING_ROLES } from '../../src/core/base/easing';
 import { SCROLLBAR_DEFAULTS } from '../../src/core/base/scrollbar';
@@ -34,6 +34,9 @@ function required(value: unknown, keys: readonly string[], path: string): assert
     object(value, path);
     for (const key of keys) if (value[key] === undefined) fail(`${path}.${key}`, 'is required');
 }
+function onlyKeys(value: Dictionary, keys: readonly string[], path: string): void {
+    for (const key of Object.keys(value)) if (!keys.includes(key)) fail(`${path}.${key}`, 'is unsupported');
+}
 function complete(value: unknown, template: Dictionary, path: string): void {
     required(value, Object.keys(template), path);
     for (const [key, child] of Object.entries(template)) {
@@ -46,7 +49,7 @@ function tuple(value: unknown, path: string, validate: (entry: unknown, path: st
     for (const [index, entry] of (value as unknown[]).entries()) if (entry !== null) validate(entry, `${path}[${index}]`);
 }
 
-/** Complete visual author contract. There is deliberately no merge with a starter theme. */
+/** Validate the complete resolved visual contract. Product themes are never merged with the starter. */
 export function validateFrontend(value: unknown): asserts value is FrontendConfig {
     const sections = ['responsive', 'fonts', 'colors', 'gradients', 'typography', 'geometry', 'motion', 'variables', 'scrollbar'];
     required(value, sections, '');
@@ -57,6 +60,7 @@ export function validateFrontend(value: unknown): asserts value is FrontendConfi
 
     required(value.responsive, ['mobile', 'tablet', 'desktop'], 'responsive');
     const responsive = value.responsive;
+    onlyKeys(responsive, ['mobile', 'tablet', 'desktop'], 'responsive');
     for (const band of ['mobile', 'tablet', 'desktop']) {
         const properties = band === 'desktop' ? ['minWidth', 'designWidth', 'scale', 'scaleLimit'] : ['minWidth', 'designWidth', 'scale'];
         const definition = responsive[band];
@@ -64,7 +68,7 @@ export function validateFrontend(value: unknown): asserts value is FrontendConfi
         for (const key of properties.filter(key => key !== 'scale')) number(definition[key], `responsive.${band}.${key}`);
         if (!['fixed', 'fluid'].includes(String(definition.scale))) fail(`responsive.${band}.scale`, 'must be fixed or fluid');
         if ((definition.designWidth as number) <= 0) fail(`responsive.${band}.designWidth`, 'must be positive');
-        for (const key of Object.keys(definition)) if (!properties.includes(key)) fail(`responsive.${band}.${key}`, 'is unsupported');
+        onlyKeys(definition, properties, `responsive.${band}`);
     }
     const mobile = responsive.mobile as Dictionary;
     const tablet = responsive.tablet as Dictionary;
@@ -78,11 +82,13 @@ export function validateFrontend(value: unknown): asserts value is FrontendConfi
     for (const [name, font] of Object.entries(value.fonts)) {
         const path = `fonts.${name}`;
         required(font, ['family', 'fallback', 'faces'], path);
+        onlyKeys(font, ['family', 'fallback', 'faces'], path);
         text(font.family, `${path}.family`);
         text(font.fallback, `${path}.fallback`);
         if (!Array.isArray(font.faces)) fail(`${path}.faces`, 'must be an array (empty for system fonts)');
         for (const [index, face] of (font.faces as unknown[]).entries()) {
             required(face, ['src', 'weight', 'style', 'display'], `${path}.faces[${index}]`);
+            onlyKeys(face, ['src', 'weight', 'style', 'display', 'unicodeRange'], `${path}.faces[${index}]`);
             text(face.src, `${path}.faces[${index}].src`);
             if (face.unicodeRange !== undefined) text(face.unicodeRange, `${path}.faces[${index}].unicodeRange`);
             if (typeof face.weight !== 'number') text(face.weight, `${path}.faces[${index}].weight`);
@@ -177,4 +183,16 @@ export function validateFrontend(value: unknown): asserts value is FrontendConfi
     validateMessages(value.messages as FrontendConfig['messages']);
     // Detect colliding generated names before any output is written.
     renderFrontendTheme(value as unknown as FrontendConfig);
+}
+
+/** Extend only Frontend-owned behavior settings, then validate the exact complete contract. */
+export function resolveFrontendSettings(input: unknown): FrontendConfig {
+    object(input, '');
+    const settings = {
+        ...input,
+        motion: resolveMotionSettings(input.motion as FrontendSettings['motion']),
+        scrollbar: resolveScrollbarSettings(input.scrollbar as FrontendSettings['scrollbar']),
+    };
+    validateFrontend(settings);
+    return settings;
 }

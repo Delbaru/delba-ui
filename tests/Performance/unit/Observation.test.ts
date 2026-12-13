@@ -24,12 +24,16 @@ test('resource timing never equates unexposed sizes with cache hits', () => {
     const timing = { startTime: 1, duration: 12, transferSize: 0, decodedBodySize: 0, name: 'PRIVATE_URL' };
     observeNetwork(capture, 'resource.read', timing, { status: 200 });
     observeNetwork(capture, 'resource.read', timing, { status: 200, sizesExposed: true, cache: 'hit' });
-    assert.equal(values[0].result.metrics?.transferBytes, null);
-    assert.equal(values[0].result.metrics?.cacheHits, null);
-    assert.equal(values[0].result.coverage, 'partial');
-    assert.equal(values[1].result.metrics?.transferBytes, 0);
-    assert.equal(values[1].result.metrics?.cacheHits, 1);
-    assert.equal(values[1].result.coverage, 'measured');
+    const [partial, measured] = values;
+    assert.equal(values.length, 2);
+    assert.ok(partial);
+    assert.ok(measured);
+    assert.equal(partial.result.metrics?.transferBytes, null);
+    assert.equal(partial.result.metrics?.cacheHits, null);
+    assert.equal(partial.result.coverage, 'partial');
+    assert.equal(measured.result.metrics?.transferBytes, 0);
+    assert.equal(measured.result.metrics?.cacheHits, 1);
+    assert.equal(measured.result.coverage, 'measured');
     assert.doesNotMatch(JSON.stringify(values), /PRIVATE_URL/);
 });
 
@@ -74,10 +78,13 @@ test('unique resource timing rejects ambiguous and out-of-window entries', () =>
 test('document loading observes real milestones; missing paint and unfinished load remain unknown', () => {
     const {capture,values}=observed();
     observeDocumentNavigation(capture,'crm-window',{startTime:0,duration:0,responseStart:5,domContentLoadedEventEnd:20,loadEventEnd:0,type:'navigate'},[{name:'first-paint',startTime:15}]);
-    assert.equal(values[0].operation,'document.crm-window.navigate');
-    assert.equal(values[0].result.durationMs,null);
-    assert.equal(values[0].result.metrics?.responseHeadersMs,5);
-    assert.equal(values[0].result.metrics?.firstPaintMs,15);
-    assert.equal(values[0].result.metrics?.firstContentfulPaintMs,null);
-    assert.equal(values[0].result.metrics?.loadEventMs,null);
+    const [navigation] = values;
+    assert.equal(values.length, 1);
+    assert.ok(navigation);
+    assert.equal(navigation.operation, 'document.crm-window.navigate');
+    assert.equal(navigation.result.durationMs, null);
+    assert.equal(navigation.result.metrics?.responseHeadersMs, 5);
+    assert.equal(navigation.result.metrics?.firstPaintMs, 15);
+    assert.equal(navigation.result.metrics?.firstContentfulPaintMs, null);
+    assert.equal(navigation.result.metrics?.loadEventMs, null);
 });

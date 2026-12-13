@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compileString } from 'sass';
 import { scrollbarProps } from '../../../src/components/ScrollArea/scrollbar';
-import { SCROLLBAR_CONFIG } from '../../../src/core/scrollbar-config';
+import { SCROLLBAR_CONFIG } from '#frontend-generated/scrollbar-config';
 import { scrollbarCss, scrollbarTs, generateScrollbar, validateScrollbar } from '../../../tools/scrollbar';
 
 test('scrollbar config defaults, opt-out and zero timings reach SSR styles and generated CSS', () => {

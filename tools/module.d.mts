@@ -1,7 +1,7 @@
-import type { FrontendConfig } from './config';
+import type { FrontendConfig, FrontendSettings } from './config';
 export interface FrontendActionContext {
     root: string;
-    settings: FrontendConfig;
+    settings: FrontendSettings;
     env?: Record<string, string | undefined>;
     args?: readonly string[];
 }
@@ -13,7 +13,7 @@ export declare function registerFrontendRuntime(root: string): () => void;
 export declare function vendorEmojiAssets(options: {
     root: string; emojis: readonly string[]; directory: string; manifest: string;
 }): Promise<number>;
-export declare function resolveFrontendConfiguration(settings: FrontendConfig, rawEnv?: Record<string, string | undefined>,
+export declare function resolveFrontendConfiguration(settings: FrontendSettings, rawEnv?: Record<string, string | undefined>,
     context?: { operation: string; environment: string }): Promise<{
         settings: FrontendConfig; environment: Record<string, never>; public: Record<string, never>;
     }>;

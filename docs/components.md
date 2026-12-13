@@ -13,7 +13,7 @@
 проверки отложены владельцем до общего финала; примеры не являются runtime PASS.
 
 `frontend.navigation.define<State>` создаёт чистую декларацию. Её регистрируют один раз
-в `FrontendConfig.navigation`; вход для config без React/CSS —
+в `FrontendSettings.navigation`; вход для config без React/CSS —
 `@delba/frontend/navigation`. Enum alternatives задают через `field.enum`.
 Существующий `frontend.navigation.use` продолжает обслуживать keyboard traversal.
 

@@ -110,7 +110,7 @@ export interface FrontendGeometry {
     readonly shadows: Readonly<Record<string, string>>;
 }
 
-/** Every shared behavior is an explicit author choice in the complete module contract. */
+/** Complete owner-resolved motion settings for rendering and generation. */
 export interface FrontendMotion extends UiMotion {
     readonly distance: MotionDistances;
     readonly defaults: MotionDefaults<string | number>;
@@ -129,7 +129,7 @@ export interface FrontendMotion extends UiMotion {
     };
 }
 
-/** One complete visual contract per application. Paths belong to its explicit host root. */
+/** One complete resolved visual contract per application. Paths belong to its explicit host root. */
 export interface FrontendConfig {
     /** Default canonical delivery preserves the native helper's stylesheet contract.
      * Surface delivery additionally requires the Next resource owner and a certified CSS inventory. */
@@ -154,6 +154,19 @@ export interface FrontendConfig {
     readonly images?: UiImages;
     readonly messages?: UiMessageOverrides;
 }
+
+/** Overrides for the shared motion policies. Visual theme roles remain explicit. */
+export type FrontendMotionSettings = Omit<UiMotion, 'timing' | 'visibility' | 'inView'> & {
+    readonly timing?: MotionTiming;
+    readonly visibility?: Partial<NonNullable<UiMotion['visibility']>>;
+    readonly inView?: Partial<NonNullable<UiMotion['inView']>>;
+};
+
+/** Application choices. The Frontend owner resolves omitted motion and scrollbar settings. */
+export type FrontendSettings = Omit<FrontendConfig, 'motion' | 'scrollbar'> & {
+    readonly motion?: FrontendMotionSettings;
+    readonly scrollbar?: Readonly<ScrollbarOptions>;
+};
 
 export { defaultMotion } from './visual/default-motion';
 // Author settings must load before any application projections exist.

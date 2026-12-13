@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import { motionTokenDuplicates, readContract } from '../../../tools/check-tokens.mjs';
@@ -19,4 +22,20 @@ test('generated motion scale and easing roles are kit-owned, while colors remain
   // Scrollbar config may refer to a consumer-only color, just like generated skins.
   assert.equal(contract.tokens.has('--scrollbar-thumb'), false);
   assert.equal([...contract.attributes.keys()].some((name) => name.startsWith('data-hide-')), false);
+});
+
+test('consumer-generated styles and legacy projections do not define the library contract', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'frontend-token-source-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const source = path.join(root, 'src', 'core', 'Preset');
+  const output = path.join(root, '.delba', 'frontend');
+  mkdirSync(source, { recursive: true });
+  mkdirSync(output, { recursive: true });
+  writeFileSync(path.join(source, 'Authored.scss'), '.title { color: var(--theme-input); }');
+  writeFileSync(path.join(source, 'Preset.generated.ts'), 'export const color = "var(--legacy-project-color)";');
+  writeFileSync(path.join(source, '_preset-generated.scss'), '.title { color: var(--legacy-project-skin); }');
+  writeFileSync(path.join(output, 'ComponentStyles.generated.ts'), 'export const color = "var(--generated-project-color)";');
+
+  assert.deepEqual([...readContract(root).tokens.keys()], ['--theme-input']);
 });

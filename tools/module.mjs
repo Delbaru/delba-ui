@@ -81,26 +81,28 @@ export async function prepareFrontend(context) {
 
 /** Watch supplied settings; the host owns config reload and must recreate this watcher on edits. */
 export async function watchFrontend(context) {
-    await prepareFrontendSources(context);
+    const { settings } = await resolveFrontendConfiguration(context.settings);
+    const resolved = { ...context, settings };
+    await prepareFrontendSources(resolved);
     const { watchUtilities } = await import('./utilities/watch-worker.mjs');
     const disposers = [];
     const [{ watchSpacingValues }, { generateFrontendTheme }] = await Promise.all([
         import('./visual/spacing.ts'), import('./visual/generate.ts'),
     ]);
-    const utilities = await watchUtilities(context.root, frontendUtilityOptions(context.root, context.settings));
+    const utilities = await watchUtilities(context.root, frontendUtilityOptions(context.root, settings));
     let closed = false;
     let pending = Promise.resolve();
     disposers.push(() => utilities.close());
     try {
         disposers.push(watchSpacingValues(
             [context.root, path.join(KIT, 'src')],
-            context.settings,
-            values => { generateFrontendTheme(context.settings, values, frontendGeneratedDirectory(context.root)); void utilities.restart(); },
+            settings,
+            values => { generateFrontendTheme(settings, values, frontendGeneratedDirectory(context.root)); void utilities.restart(); },
         ));
         const rebuild = () => {
             pending = pending.then(async () => {
                 if (closed) return;
-                await prepareFrontendSources(context);
+                await prepareFrontendSources(resolved);
                 await utilities.restart();
             }).catch(error => console.error(error));
         };
@@ -129,7 +131,7 @@ export async function checkFrontend(context) {
     if (reportIndex >= 0 && (!report || report.startsWith('--'))) throw new Error('--report requires a path');
     const { settings } = await resolveFrontendConfiguration(context.settings);
     const [{ projectSteps }, { runSteps }] = await Promise.all([import('./check/index.mjs'), import('./check/run.mjs')]);
-    await prepareFrontend(context);
+    await prepareFrontend({ ...context, settings });
     return runSteps(projectSteps(context.root, settings, {
         environment: context.env, fix: args.includes('--fix'),
     }), {

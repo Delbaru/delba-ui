@@ -10,8 +10,10 @@ test('bridge sends bounded batches only when explicitly flushed and disposes sco
     for (let index = 0; index < 140; index++) beginFrontendSpan(bridge.capture, 'navigation.set')?.({ outcome: 'completed', durationMs: index });
     assert.equal(batches.length, 0);
     await bridge.flush();
-    assert.equal(batches[0].observations.length, 128);
-    assert.equal(batches[0].dropped, 12);
+    const [batch] = batches;
+    assert.ok(batch);
+    assert.equal(batch.observations.length, 128);
+    assert.equal(batch.dropped, 12);
     bridge.dispose();
     assert.equal(beginFrontendSpan(bridge.capture, 'navigation.set'), undefined);
     await bridge.flush();
@@ -30,8 +32,10 @@ test('batch stays below the host byte limit even with large numeric projections'
             firstPaintMs:35,firstContentfulPaintMs:40,resourceCount:20,firstVisibleMs:35},
     });
     await bridge.flush();
-    assert.ok(Buffer.byteLength(JSON.stringify(batches[0]))<32768);
-    assert.ok(batches[0].dropped>0);
-    assert.equal(batches[0].observations.length+batches[0].dropped,128);
+    const [batch] = batches;
+    assert.ok(batch);
+    assert.ok(Buffer.byteLength(JSON.stringify(batch)) < 32768);
+    assert.ok(batch.dropped > 0);
+    assert.equal(batch.observations.length + batch.dropped, 128);
     bridge.dispose();
 });

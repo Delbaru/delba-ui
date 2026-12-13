@@ -21,7 +21,7 @@ export function withFrontend(nextConfig, options = {}) {
     if (typeof root !== 'string') throw new Error('Frontend root must be a path');
     root = path.resolve(root);
     return async (phase, context) => {
-        await resolveFrontendConfiguration(settings);
+        const { settings: resolved } = await resolveFrontendConfiguration(settings);
         const publicEnvironment = prepareNextEnvironment();
         const config = typeof nextConfig === 'function' ? await nextConfig(phase, context) : (nextConfig ?? {});
         if (config.env && Object.keys(config.env).some(name => !Object.hasOwn(publicEnvironment, name)))
@@ -29,9 +29,9 @@ export function withFrontend(nextConfig, options = {}) {
         if (['phase-development-server', 'phase-production-build'].includes(phase) &&
             process.env.DELBA_FRONTEND_OWNER !== root) {
             if (phase === 'phase-development-server') {
-                const watcher = await watchFrontend({ root, settings, env: process.env });
+                const watcher = await watchFrontend({ root, settings: resolved, env: process.env });
                 process.once('exit', () => watcher.close());
-            } else await prepareFrontend({ root, settings, env: process.env });
+            } else await prepareFrontend({ root, settings: resolved, env: process.env });
         }
         const transpilePackages = [...new Set([...(config.transpilePackages ?? []), '@delba/frontend'])];
         const sanitizerTranspiled = transpilePackages.includes('isomorphic-dompurify') ||

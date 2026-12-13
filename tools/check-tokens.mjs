@@ -23,7 +23,12 @@ import { fileURLToPath } from 'node:url';
 import { reportLegacy } from './check-migration.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GENERATED = new Set(['_utilities.scss', '_field-sizes.scss', '_scale.scss', '_motion.scss', '_scrollbar-policy.scss', 'scrollbar-config.ts', 'theme.css', 'theme.generated.ts', '_responsive-generated.scss', '_typography-generated.scss']);
+const GENERATED = new Set([
+  '_utilities.scss', '_field-sizes.scss', '_scale.scss', '_motion.scss',
+  '_scrollbar-policy.scss', 'scrollbar-config.ts', 'theme.css', 'theme.generated.ts',
+  '_responsive-generated.scss', '_typography-generated.scss',
+  'Preset.generated.ts', 'ComponentStyles.generated.ts', '_preset-generated.scss',
+]);
 // Генераты шкур несут токены ПРОЕКТА из его словарей — в договор кита они не входят.
 const GENERATED_SKIN = new Set(['_tokens.scss', '_classes.scss'].map((name) => path.join(ROOT, 'src', 'skin', name)));
 // Заглушки в тестах — не потребители темы: их значения в договор токенов не идут.
@@ -96,7 +101,7 @@ function fallbackTokens(code) {
   return out;
 }
 
-export function readContract() {
+export function readContract(root = ROOT) {
   const required = new Map();
   const families = new Map();
   const attributes = new Map();
@@ -106,9 +111,11 @@ export function readContract() {
   // their finite indexed names are not inputs that a consumer theme must declare.
   const internalPrefixes = new Set(['--t-d-', '--t-m-', '--t-t-f-', '--ui_pm2_f', '--ui_pm2_r']);
 
-  for (const file of walk(ROOT, /\.(ts|tsx|scss)$/)) {
+  // Generated application projections exist outside src today. Legacy outputs
+  // can still be present under src and do not define the library's theme contract.
+  for (const file of walk(path.join(root, 'src'), /\.(ts|tsx|scss)$/)) {
     const code = stripComments(fs.readFileSync(file, 'utf8'));
-    const user = path.relative(ROOT, file).split(path.sep)[0];
+    const user = path.relative(root, file).split(path.sep)[0];
 
     const fallbacks = fallbackTokens(code);
     for (const m of code.matchAll(/var\(\s*(--[A-Za-z0-9_-]+)(#\{|\$\{)?\s*(,)?/g)) {

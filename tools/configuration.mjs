@@ -5,9 +5,8 @@ import { frontendGeneratedDirectory } from './generated.mjs';
 
 export async function resolveFrontendConfiguration(settings, _rawEnv, _context) {
     await registerFrontendSources();
-    const { validateFrontend } = await import('./visual/validate.ts');
-    validateFrontend(settings);
-    return { settings, environment: {}, public: {} };
+    const { resolveFrontendSettings } = await import('./visual/validate.ts');
+    return { settings: resolveFrontendSettings(settings), environment: {}, public: {} };
 }
 
 export function frontendUtilityOptions(root, settings) {

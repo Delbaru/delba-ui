@@ -7,7 +7,7 @@ import {
 import { DEFAULT_EASING_ROLES } from '../../src/core/base/easing';
 import type { FrontendMotion } from '../config';
 
-/** Explicit author preset. The module never inserts it into an incomplete configuration. */
+/** Shared motion defaults used when author settings omit an override. */
 export const defaultMotion = {
     timing: { ...MOTION_TIMING_DEFAULTS },
     distance: {},

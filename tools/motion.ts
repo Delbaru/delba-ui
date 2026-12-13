@@ -8,12 +8,12 @@ import {
     motionDistanceVariable,
     normalizeMotionDistance,
 } from '../src/core/base/distance';
-import type { UiMotion } from './config';
+import type { FrontendMotion, FrontendMotionSettings, UiMotion } from './config';
+import { defaultMotion } from './visual/default-motion';
 import { normalizeObserverMargin } from '../src/core/base/observer-margin';
 import {
     MOTION_DEFAULTS,
     SCROLL_DEFAULTS,
-    MOTION_TIMING_DEFAULTS,
     isDefaultTime,
     motionDefaultVariable,
     resolveMotionDefaults,
@@ -202,21 +202,45 @@ export function validateMotion(value: unknown): asserts value is UiMotion | unde
     }
 }
 
-/** Render the kit defaults and project overrides from the same source as runtime defaults. */
-export function motionScss(motion?: UiMotion): string {
+function mergeSection<T extends object>(defaults: T, input: Partial<T> | undefined, path: string): T {
+    if (input !== undefined && !isRecord(input)) throw new Error(`${path} must be an object`);
+    return { ...defaults, ...input };
+}
+
+/** Resolve shared defaults once through the same author rules used by CSS and runtime. */
+export function resolveMotionSettings(settings: FrontendMotionSettings | undefined): FrontendMotion {
+    if (settings !== undefined && !isRecord(settings)) throw new Error('motion must be an object');
+    const base: FrontendMotion = defaultMotion;
+    const motion = {
+        ...settings,
+        timing: mergeSection(base.timing, settings?.timing, 'motion.timing'),
+        visibility: mergeSection(base.visibility, settings?.visibility, 'motion.visibility'),
+        inView: mergeSection(base.inView, settings?.inView, 'motion.inView'),
+    };
     validateMotion(motion);
-    const declarations = Object.entries({ ...MOTION_TIMING_DEFAULTS, ...motion?.timing }).map(
+    return {
+        ...motion,
+        distance: { ...motion.distance },
+        defaults: resolveMotionDefaults(motion.defaults),
+        carousel: resolveCarouselBehavior(motion.carousel),
+        easing: { ...base.easing, ...motion.easing },
+        scroll: { ...base.scroll, ...motion.scroll },
+    };
+}
+
+function renderMotionScss(motion: FrontendMotion): string {
+    const declarations = Object.entries(motion.timing).map(
         ([name, seconds]) => `  ${motionTimingVariable(name)}: ${seconds}s;`,
     );
     declarations.push(
-        `  --t-m-visibility-root-margin: ${normalizeObserverMargin(motion?.visibility?.rootMargin ?? { top: '100px', right: '100px', bottom: '100px', left: '100px' })};`,
+        `  --t-m-visibility-root-margin: ${normalizeObserverMargin(motion.visibility.rootMargin)};`,
     );
-    for (const [name, value] of Object.entries(motion?.distance ?? {})) {
+    for (const [name, value] of Object.entries(motion.distance)) {
         declarations.push(
             `  ${motionDistanceVariable(name)}: ${typeof value === 'number' ? `calc(var(--rpx) * ${value})` : value};`,
         );
     }
-    for (const [group, values] of Object.entries(resolveMotionDefaults(motion?.defaults))) {
+    for (const [group, values] of Object.entries(motion.defaults)) {
         for (const [key, value] of Object.entries(values)) {
             const css = isDefaultTime(key)
                 ? typeof value === 'number'
@@ -233,36 +257,33 @@ export function motionScss(motion?: UiMotion): string {
     return `// AUTO-GENERATED: tools/motion.ts (delba.config.ts → delbaFrontend). Do not edit.\n:root {\n${declarations.join('\n')}\n}\n`;
 }
 
-function resolveEasing(motion?: UiMotion): Record<MotionEasingRole, SerializedEasing> {
-    return {
-        ...DEFAULT_EASING_ROLES,
-        ...Object.fromEntries(
-            Object.entries(motion?.easing ?? {}).map(([role, value]) => [
-                role,
-                easingPresetName(value),
-            ]),
-        ),
-    } as Record<MotionEasingRole, SerializedEasing>;
+function resolveEasing(motion: FrontendMotion): Record<MotionEasingRole, SerializedEasing> {
+    return Object.fromEntries(
+        Object.entries(motion.easing).map(([role, value]) => [role, easingPresetName(value)]),
+    ) as Record<MotionEasingRole, SerializedEasing>;
 }
 
-export function motionTs(motion?: UiMotion): string {
-    validateMotion(motion);
+function renderMotionTs(motion: FrontendMotion): string {
     const runtime = {
-        timing: { ...MOTION_TIMING_DEFAULTS, ...motion?.timing },
-        defaults: resolveMotionDefaults(motion?.defaults),
-        carousel: resolveCarouselBehavior(motion?.carousel),
+        timing: motion.timing,
+        defaults: motion.defaults,
+        carousel: motion.carousel,
         easing: resolveEasing(motion),
         inView: {
-            rootMargin: normalizeObserverMargin(motion?.inView?.rootMargin ?? '0px'),
-            threshold: motion?.inView?.threshold ?? 0,
+            rootMargin: normalizeObserverMargin(motion.inView.rootMargin),
+            threshold: motion.inView.threshold,
         },
-        scroll: {
-            ...SCROLL_DEFAULTS,
-            ...motion?.scroll,
-            easing: easingPresetName(motion?.scroll?.easing) ?? SCROLL_DEFAULTS.easing,
-        },
+        scroll: { ...motion.scroll, easing: easingPresetName(motion.scroll.easing) },
     };
     return `// AUTO-GENERATED: tools/motion.ts. Do not edit.\nimport type { RuntimeMotionConfig } from './base/motion-defaults';\nexport const MOTION_CONFIG: RuntimeMotionConfig = ${JSON.stringify(runtime)};\n`;
+}
+
+export function motionScss(motion?: FrontendMotionSettings): string {
+    return renderMotionScss(resolveMotionSettings(motion));
+}
+
+export function motionTs(motion?: FrontendMotionSettings): string {
+    return renderMotionTs(resolveMotionSettings(motion));
 }
 
 function writeIfChanged(file: string, content: string): boolean {
@@ -272,9 +293,9 @@ function writeIfChanged(file: string, content: string): boolean {
 }
 
 /** Write the kit-owned partial only when its generated contents changed. */
-export function generateMotion(motion?: UiMotion, output = OUTPUT, runtimeOutput = OUTPUT_TS): boolean {
-    const css = motionScss(motion);
-    const runtime = motionTs(motion).replace("'./base/motion-defaults'", "'@delba/frontend/generated-types'");
+export function generateMotion(motion: FrontendMotion, output = OUTPUT, runtimeOutput = OUTPUT_TS): boolean {
+    const css = renderMotionScss(motion);
+    const runtime = renderMotionTs(motion).replace("'./base/motion-defaults'", "'@delba/frontend/generated-types'");
     fs.mkdirSync(path.dirname(output), { recursive: true });
     fs.mkdirSync(path.dirname(runtimeOutput), { recursive: true });
     return [writeIfChanged(output, css), writeIfChanged(runtimeOutput, runtime)].some(Boolean);

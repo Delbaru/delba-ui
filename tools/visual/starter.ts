@@ -1,5 +1,6 @@
 import type { FrontendConfig, FrontendTypography } from '../config';
 import { defaultMotion } from './default-motion';
+import { SCROLLBAR_DEFAULTS } from '../../src/core/base/scrollbar';
 
 const body = {
     font_family: ['primary', 'primary', 'primary'],
@@ -10,7 +11,7 @@ const body = {
     text_transform: ['none', 'none', 'none'],
 } as const satisfies FrontendTypography;
 
-/** Complete standalone fixture. Consumers supply their own complete configuration. */
+/** Standalone fixture with an explicit theme and the shared behavior defaults. */
 export const starterFrontend = {
     responsive: {
         mobile: { minWidth: 0, designWidth: 320, scale: 'fluid' },
@@ -68,8 +69,5 @@ export const starterFrontend = {
         'select-trigger-font': 'inherit',
         'disable-filter-for-icon': 'grayscale(1)',
     },
-    scrollbar: {
-        width: 6, color: 'currentColor', trackColor: 'transparent', inset: 4, gutter: 'stable',
-        autoHide: true, hideDelay: 0.3, showDuration: 0.15, fadeDuration: 0.2,
-    },
+    scrollbar: { ...SCROLLBAR_DEFAULTS },
 } as const satisfies FrontendConfig;
