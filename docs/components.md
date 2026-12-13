@@ -9,6 +9,14 @@
 
 ## Workspace Navigation и Layout
 
+`frontend.layout.windows` (включая вход `@delba/frontend/layout`) — чистые операции
+для групп вкладок и плавающих окон. Host передаёт `WindowLayout` с собственными
+полями и `WindowMetrics` для предметных размеров. `layoutRects`, `clampWindow`,
+`dropTarget`, `dockEntry`, `floatEntry`, `resizeColumns`, `resizeGroups` и `nextTab`
+не создают store, не читают DOM и не выполняют navigation. Host принимает переход,
+проверяет dirty/ACL policy, хранит scope и отображает подписи. Операции копируют
+геометрию, группы и entries, сохраняя дополнительные поля host.
+
 В E1 от 29.11.2026 эти механизмы реализованы в исходниках. Все исполняемые
 проверки отложены владельцем до общего финала; примеры не являются runtime PASS.
 
