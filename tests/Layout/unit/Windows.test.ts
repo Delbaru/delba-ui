@@ -29,12 +29,15 @@ test('grouped windows preserve host identity and do not mutate the accepted layo
     assert.equal(split.entries[1]?.domain.key, 'b');
     assert.equal(split.groups.length, 2);
     const rects = layoutRects(split, 1600, 800, metrics);
-    const first = rects.groups.get(split.groups[0].id)!;
-    const second = rects.groups.get(split.groups[1].id)!;
+    const [upper, lower] = split.groups;
+    assert.ok(upper && lower);
+    const first = rects.groups.get(upper.id);
+    const second = rects.groups.get(lower.id);
+    assert.ok(first && second);
     assert.equal(first.height + metrics.divider, second.y);
     assert.equal(rects.content.x + rects.content.width + metrics.divider, first.x);
-    const larger = resizeGroups(split, split.groups[0].id, split.groups[1].id, 0.7, metrics);
-    assert.ok(layoutRects(larger, 1600, 800, metrics).groups.get(split.groups[0].id)!.height > first.height);
+    const larger = resizeGroups(split, upper.id, lower.id, 0.7, metrics);
+    assert.ok(layoutRects(larger, 1600, 800, metrics).groups.get(upper.id)!.height > first.height);
     const floating = floatEntry(split, 'b', { x: 1800, y: -4 });
     assert.deepEqual(layoutRects(floating, 500, 300, metrics).entries.get('b'), {
         x: 100, y: 0, width: 400, height: 300, mode: 'floating',

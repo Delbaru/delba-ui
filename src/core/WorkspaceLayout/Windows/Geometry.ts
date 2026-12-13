@@ -25,13 +25,15 @@ export function layoutRects(state: WindowLayout, width: number, height: number, 
         const tools = state.groups.filter(
             (group) => group.side !== 'center' && visibleTabs(state, group).length,
         );
-        const preferred = tools.map((group) =>
-            Math.min(
+        const preferred = tools.map(group => ({
+            group,
+            width: Math.min(
                 metrics.classicMaxWidth,
                 state.entries.find((entry) => entry.id === activeTab(state, group))?.geometry
                     .width ?? metrics.classicFallbackWidth,
-            ));
-        const total = preferred.reduce((sum, value) => sum + value, 0),
+            ),
+        }));
+        const total = preferred.reduce((sum, value) => sum + value.width, 0),
             available = Math.max(
                 0,
                 width - Math.min(metrics.contentMinWidth, width * metrics.classicContentFraction) - tools.length * metrics.divider,
@@ -41,8 +43,8 @@ export function layoutRects(state: WindowLayout, width: number, height: number, 
             left: 0,
             right: 0,
         };
-        for (const [index, group] of tools.entries())
-            widths[group.side as LateralSide] += preferred[index] * scale + metrics.divider;
+        for (const { group, width } of preferred)
+            widths[group.side as LateralSide] += width * scale + metrics.divider;
         const content = {
             x: widths.left,
             y: 0,
@@ -51,8 +53,8 @@ export function layoutRects(state: WindowLayout, width: number, height: number, 
         };
         let left = 0,
             right = content.x + content.width;
-        for (const [index, group] of tools.entries()) {
-            const w = preferred[index] * scale,
+        for (const { group, width } of preferred) {
+            const w = width * scale,
                 rect = {
                     x: group.side === 'left' ? left : right + metrics.divider,
                     y: 0,
