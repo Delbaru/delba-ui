@@ -10,6 +10,7 @@ import { resolveResponsive } from '../base/responsive';
 import * as LayoutContract from './Types';
 import * as RegistryContract from '../../layout';
 import * as WindowContract from './Windows';
+import * as GuideContract from './Guide';
 
 const LayoutContext = createContext<ReadonlyMap<string, LayoutStore>>(new Map());
 
@@ -110,6 +111,7 @@ export namespace layout {
     export const define = defineLayout;
     export const resolve = resolveResponsive;
     export import windows = WindowContract;
+    export import guide = GuideContract;
     export interface Binding<Id extends string> {
         /** Read the closest instance. There is no fallback to another window or a global controller. */
         use(): LayoutController<RegisteredAreas<Id>>;
