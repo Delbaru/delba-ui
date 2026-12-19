@@ -31,6 +31,17 @@ test('cancel restores the entry value and does not persist', () => {
     assert.deepEqual(writes, []);
 });
 
+test('cancel after an external refresh displays the latest persisted value', () => {
+    const options = { value: 'Original', onCommit: async () => {} };
+    const editor = new EditSession(options);
+    editor.start();
+    editor.change('Draft');
+    editor.sync({ ...options, value: 'Refreshed' });
+    assert.equal(editor.getSnapshot().value, 'Draft');
+    editor.cancel();
+    assert.equal(editor.getSnapshot().value, 'Refreshed');
+});
+
 test('a rejected save retains the draft and permits retry without an unhandled rejection', async () => {
     const writes: string[] = [];
     const failure = { message: 'Version conflict' };

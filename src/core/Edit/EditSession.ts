@@ -91,7 +91,8 @@ export class EditSession {
     cancel = () => {
         if (this.state.pending) return;
         if (!this.options.onCommit) this.options.onChange?.(this.before);
-        this.patch({ value: this.before, dirty: false, hasError: false, error: undefined });
+        const value = this.options.onCommit ? this.options.value : this.before;
+        this.patch({ value, dirty: false, hasError: false, error: undefined });
         this.setEditing(false);
     };
 
