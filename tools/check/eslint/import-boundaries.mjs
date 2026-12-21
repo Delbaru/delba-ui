@@ -105,6 +105,17 @@ export function importBoundaryViolation(filename, specifier, typeOnly = false, o
     const from = location(source);
     const target = resolveImport(filename, specifier);
     if (!target) return null;
+    // Consumer-supplied boundaries keep project ownership outside the shared rule.
+    const within = (value, roots) => (roots ?? []).some(root => value === root || value.startsWith(root + '/'));
+    if (!typeOnly && within(source, options.browserRoots) && within(target, options.serverRoots)) {
+        const plain = target.replace(/\.[cm]?[jt]sx?$/, '');
+        const allowed = options.browserProjections?.[source] ?? [];
+        if (!allowed.includes(plain))
+            return 'Client runtime cannot import server implementations; expose an explicit browser-safe contract.';
+    }
+    if (!typeOnly && options.client && within(target, options.serverRoots))
+        return 'Server implementation is not a frontend dependency; use the public SDK.';
+
     if (!typeOnly && options.client && /\/index\.server(?:\.[cm]?[jt]sx?)?$/.test(target))
         return 'Client runtime cannot import server public entries.';
     const plainTarget = target.replace(/\.[cm]?[jt]sx?$/, '');
@@ -153,7 +164,15 @@ export function importBoundaryViolation(filename, specifier, typeOnly = false, o
 }
 
 export const importBoundariesRule = {
-    meta: { type: 'problem', schema: [], messages: { violation: '{{reason}}' } },
+    meta: { type: 'problem', schema: [{
+        type: 'object',
+        properties: {
+            browserRoots: { type: 'array', items: { type: 'string' } },
+            serverRoots: { type: 'array', items: { type: 'string' } },
+            browserProjections: { type: 'object', additionalProperties: { type: 'array', items: { type: 'string' } } },
+        },
+        additionalProperties: false,
+    }], messages: { violation: '{{reason}}' } },
     create(context) {
         const filename = context.filename ?? context.getFilename();
         let client = false;
@@ -165,7 +184,7 @@ export const importBoundariesRule = {
         };
         function check(node, source, typeOnly = false) {
             if (typeof source?.value !== 'string') return;
-            const reason = importBoundaryViolation(filename, source.value, typeOnly, { client });
+            const reason = importBoundaryViolation(filename, source.value, typeOnly, { ...context.options?.[0], client });
             if (reason) context.report({ node, messageId: 'violation', data: { reason } });
         }
         return {

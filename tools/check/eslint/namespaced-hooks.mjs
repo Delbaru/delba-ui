@@ -100,7 +100,14 @@ export const namespacedHooksRule = {
   meta: {
     type: 'problem',
     docs: { description: 'Enforce React hook placement for the public frontend/os namespace hooks (binding-aware)' },
-    schema: [],
+    schema: [{
+      type: 'object',
+      properties: {
+        publicModules: { type: 'array', items: { type: 'string' }, uniqueItems: true },
+        privateModules: { type: 'array', items: { type: 'string' }, uniqueItems: true },
+      },
+      additionalProperties: false,
+    }],
     messages: {
       context: 'Namespaced use is a React hook: call it only inside a component or custom hook.',
       conditional: 'Namespaced use cannot run conditionally, in a loop, through optional chaining, or within try/catch.',
@@ -111,6 +118,10 @@ export const namespacedHooksRule = {
   create(context) {
     const source = context.sourceCode;
     const visitorKeys = source.visitorKeys;
+    const options = context.options[0] ?? {};
+    const matchesModule = (resolved, configured, fallback) => configured
+      ? configured.includes(resolved.replace(/\.[cm]?[jt]sx?$/, ''))
+      : fallback.test(resolved);
 
     function lookup(identifier) {
       let scope = source.getScope(identifier);
@@ -129,11 +140,11 @@ export const namespacedHooksRule = {
       if (path === '@delba/frontend' && def.node.type === 'ImportNamespaceSpecifier') return 'frontend-module';
       if (path === '@delba/frontend' && def.node.type === 'ImportSpecifier' && (def.node.imported.name ?? def.node.imported.value) === 'frontend') return 'namespace';
       const resolved = resolveImport(context.filename ?? context.getFilename(), path) ?? '';
-      if (PUBLIC_MODULES.test(resolved)) {
+      if (matchesModule(resolved, options.publicModules, PUBLIC_MODULES)) {
         if (def.node.type === 'ImportNamespaceSpecifier') return 'module';
         if (def.node.type === 'ImportSpecifier' && (def.node.imported.name ?? def.node.imported.value) === 'os') return 'os';
       }
-      if (PRIVATE_MODULES.test(resolved)) {
+      if (matchesModule(resolved, options.privateModules, PRIVATE_MODULES)) {
         if (def.node.type === 'ImportNamespaceSpecifier') return 'private-module';
         if (def.node.type === 'ImportSpecifier' && PRIVATE_FACTORIES.has(def.node.imported.name ?? def.node.imported.value)) return 'factory';
       }
