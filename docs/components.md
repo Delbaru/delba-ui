@@ -549,6 +549,12 @@ collapse lifecycle, hidden/inert и связь ARIA. `animated` также до�
 этого collapse. `open`, control ref и browser-find принадлежат Disclosure;
 прикладной код не дублирует expanded/id/ARIA панели. По умолчанию анимация сохранена.
 
+По умолчанию об ошибке действия или отправки формы сообщает провайдер.
+Для формы, которая сама показывает и адресные, и общие ошибки, укажи
+`errorDisplay: 'inline'`. Пока форма открыта, провайдер не дублирует сообщение.
+Результат остаётся `failed`, а ошибка доступна через `form.error`.
+При размонтировании доставка провайдеру остаётся привязана к исходной сессии.
+
 ActionInvocationProvider владеет собственным admission pool. Одинаковые
 `admissionKey` внутри одной provider scope/identity разделяют pending до settlement,
 включая unmount вызывающего контрола. Разные provider instances изолированы даже

@@ -213,6 +213,7 @@ export function useForm<T extends object, R>(options: Options<T, R>): Controller
     identity: scope,
     admissionKey,
     onCancel: options.onCancel,
+    errorDisplay: options.errorDisplay,
     action: async () => {
       if (!canEdit()) return;
       if (storageKey) readStored(false);

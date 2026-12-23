@@ -1,4 +1,4 @@
-import type { Binding, Controller as ActionInvocationController } from '../../hooks/useActionInvocation';
+import type { Binding, Controller as ActionInvocationController, Options as ActionOptions } from '../../hooks/useActionInvocation';
 export type { Binding } from '../../hooks/useActionInvocation';
 import type { FieldName, FieldEquality, Conflicts } from './Draft';
 
@@ -17,6 +17,8 @@ export type Options<T extends object, R> = {
   /** Stable owner identity supplied by the consumer. Never infer a user or session. */
   scope: string;
   preset: 'default' | 'message';
+  /** Choose inline only when the form renders unaddressed errors as well. */
+  errorDisplay?: ActionOptions<[]>['errorDisplay'];
   initial: T;
   /** Latest confirmed data, separate from reset/clear defaults. */
   refresh?: T;

@@ -10,7 +10,7 @@ export { type Result, type FailureContext, type FailureHandler, type Cancellatio
 
 /** One hook instance can be invoked from both keyboard and pointer triggers. */
 export function useActionInvocation<A extends readonly unknown[] = []>({
-  action, onSettled, actionName, identity, admissionKey, onSuccess, onCancel, concurrency = 'single',
+  action, onSettled, actionName, errorDisplay, identity, admissionKey, onSuccess, onCancel, concurrency = 'single',
 }: Options<A>): Controller<A> {
   const surfaceAdmission = useSurfaceAdmission();
   const surface = useRef(surfaceAdmission);
@@ -24,7 +24,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     localAdmission.current = createActionAdmission();
   const admission = services?.admission ?? localAdmission.current;
   const onSettledRef = useRef(onSettled);
-  const committed = useRef({ action, onSuccess, onCancel, actionName, services, admissionKey, concurrency });
+  const committed = useRef({ action, onSuccess, onCancel, actionName, errorDisplay, services, admissionKey, concurrency });
   const cancellation = useRef<(() => boolean) | null>(null);
   const mounted = useRef(false);
   const currentScope = useRef(services?.scopeKey);
@@ -53,7 +53,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
 
   useLayoutEffect(() => {
     onSettledRef.current = onSettled;
-    committed.current = { action, onSuccess, onCancel, actionName, services, admissionKey, concurrency };
+    committed.current = { action, onSuccess, onCancel, actionName, errorDisplay, services, admissionKey, concurrency };
     if (currentAdmissionKey.current !== admissionKey) {
       currentAdmissionKey.current = admissionKey;
       // Preserve the ticket through a form's room change, but never deliver its
@@ -74,7 +74,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
     activeTickets.current.clear();
     cancellation.current = null;
     setPending(false);
-  }, [services, identity, onSettled, action, onSuccess, onCancel, actionName, admissionKey, concurrency]);
+  }, [services, identity, onSettled, action, onSuccess, onCancel, actionName, errorDisplay, admissionKey, concurrency]);
 
   const invoke = (...args: A): Promise<Result> | undefined => {
     const invocation = committed.current;
@@ -125,6 +125,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
           startedDelivery !== deliveryGeneration.current
       ) return;
       if (!currentSession()) return;
+      if (mounted.current && invocation.errorDisplay === 'inline') return;
       reportFailure(error, invocation.actionName, services?.failureRef.current);
     };
     const classify = (error: unknown): Result => {

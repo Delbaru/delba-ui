@@ -7,6 +7,8 @@ export interface Options<A extends readonly unknown[]> {
   concurrency?: 'single' | 'parallel';
   onSettled?: (result: Result) => void;
   actionName?: string;
+  /** A mounted inline owner renders the failure itself. The result remains failed. */
+  errorDisplay?: 'provider' | 'inline';
   onSuccess?: () => void;
   /** Requests cancellation; the admission remains held until settlement. */
   onCancel?: () => void;

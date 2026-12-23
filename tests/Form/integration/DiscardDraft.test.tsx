@@ -55,6 +55,7 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
     onSuccess?: Options<Values, Result>['onSuccess'];
     validate?: Options<Values, Result>['validate'];
     errorsFrom?: Options<Values, Result>['errorsFrom'];
+    errorDisplay?: Options<Values, Result>['errorDisplay'];
     onFailure?: (error: unknown) => void;
 } = {}) {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost' });
@@ -84,6 +85,7 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
             onSuccess: options.onSuccess,
             validate: options.validate,
             errorsFrom: options.errorsFrom,
+            errorDisplay: options.errorDisplay,
         });
         return options.validate ? (
             <form data-ui-form-scope {...formSurfaceEvents(current, true)}>
@@ -161,6 +163,28 @@ test('client field errors follow edits and submit attempts, then reset after suc
         await act(async () => h.form.clear());
         assert.equal(textField.textContent, '');
     } finally { await h.close(); }
+});
+
+test('inline display reports rejection to the form without a second provider message', async () => {
+    const failure = new Error('Rejected');
+    const failures: unknown[] = [];
+    const h = await mountForm(() => { throw failure; }, {
+        preset: 'default',
+        errorDisplay: 'inline',
+        onFailure: error => failures.push(error),
+    });
+    try {
+        await h.show('A', storageFixture().storage);
+        await act(async () => h.form.set('text', 'Ready'));
+        await act(async () => {
+            assert.deepEqual(await h.form.submit(), { status: 'failed', error: failure });
+        });
+        assert.equal(h.form.error, failure);
+        assert.equal(h.form.loading, false);
+        assert.deepEqual(failures, []);
+    } finally {
+        await h.close();
+    }
 });
 
 test('addressed server errors appear on both edited and untouched fields', async () => {
