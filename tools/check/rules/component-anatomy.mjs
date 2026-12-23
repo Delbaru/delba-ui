@@ -28,6 +28,7 @@ export const publicComponentScaffolds = [
 ].map(configuredScaffold).concat([
   { directory: 'RichText', name: 'LexicalText', configuration: 'required' },
   { directory: 'RichTextarea', name: 'LexicalTextarea', configuration: 'required' },
+  { directory: 'ClipShape', name: 'ClipShape', configuration: 'none' },
   { directory: 'Flex', name: 'Flex', configuration: 'none' },
   { directory: 'Grid', name: 'Grid', configuration: 'none' },
   { directory: 'Grid/GridItem', name: 'GridItem', configuration: 'none' },

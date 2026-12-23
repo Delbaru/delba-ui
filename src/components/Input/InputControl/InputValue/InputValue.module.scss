@@ -29,6 +29,7 @@
     padding: 0;
     margin: 0;
     border: none;
+    outline: none;
     background: transparent;
     color: var(--input-value-color, inherit);
     -webkit-text-fill-color: var(--input-value-color, currentColor);
@@ -71,11 +72,5 @@
   .InputValue {
     height: 100%;
     cursor: inherit;
-  }
-}
-@layer ui.states {
-  .InputValue:focus::placeholder {
-    color: transparent;
-    -webkit-text-fill-color: transparent;
   }
 }

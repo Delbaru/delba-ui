@@ -6,6 +6,8 @@ export { Button } from './components/Button';
 export { Calendar } from './components/Calendar';
 export { Carousel } from './components/Carousel';
 export { Checkbox } from './components/Checkbox';
+export { ClipShape, clipArc } from './components/ClipShape';
+export type { ClipShapeMove, ClipShapePoint, ClipShapeProps } from './components/ClipShape';
 export { ChoiceButtons } from './components/ChoiceButtons';
 export { ColorPicker } from './components/ColorPicker';
 export { Dropdown } from './components/Dropdown';

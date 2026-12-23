@@ -76,7 +76,7 @@ test('configuration-free geometry primitives retain mandatory types and styled o
         }
         assert.deepEqual(checkComponentScaffolds(root), []);
         assert.deepEqual(publicComponentScaffolds.filter(owner => owner.configuration === 'none').map(owner => owner.directory),
-            ['Flex', 'Grid', 'Grid/GridItem']);
+            ['ClipShape', 'Flex', 'Grid', 'Grid/GridItem']);
 
         fs.unlinkSync(path.join(root, 'src/components/Button/Button.config.ts'));
         fs.unlinkSync(path.join(root, 'src/components/Flex/Flex.types.ts'));

@@ -68,7 +68,7 @@ export function InputControl({ control, decoration, start, end, children }: Inpu
                 className={styles.fieldSlot}
                 position="relative"
                 min_w={0}
-                align="center"
+                align="stretch"
             >
                 {decoration.phone && decoration.empty && !control.loading && (
                     <InputPhoneMask format={decoration.phone} />
@@ -87,6 +87,7 @@ export function InputControl({ control, decoration, start, end, children }: Inpu
                         },
                     }}
                     w="100%"
+                    align="stretch"
                 >
                     <InputValue
                         control={control}

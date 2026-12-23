@@ -7,6 +7,25 @@
 [выделенным entrypoints](architecture.md#границы-импорта). Проектные экраны
 сначала используют свои D-роли и пресеты. Указанные примеры описывают публичный API.
 
+## ClipShape
+
+`ClipShape` рисует фигурный фон под контентом. Импортируйте компонент, `clipArc`
+и тип `ClipShapeMove` из `@delba/frontend`. Фигура задаётся стартом `start` и
+массивом ходов `moves`. Ортогональные ходы `h` и `v` принимают длину и радиус
+угла, диагональный ход `d` принимает пару смещений и необязательный радиус.
+`clipArc` возвращает последовательность фиксированных диагональных ходов.
+
+Помечайте `flex: true` парные рёбра в противоположных направлениях, чтобы они
+подстраивались под ширину и высоту блока, а вырезы сохраняли размеры. Для
+геометрии ниже desktop-брейкпоинта темы задайте `movesBelow` и при необходимости
+`startBelow`. `scaleWithRpx` масштабирует координаты и радиусы в единицах темы.
+
+`background` принимает SVG-заливку, в том числе цвет темы, а
+`backgroundSlot` принимает декоративное медиа или градиент. `stroke` и
+`strokeWidth` задают внутреннюю обводку. Контур применяется только к декоративному
+слою и не ограничивает раскладку, взаимодействие и фокус потомков.
+Содержимое присутствует при SSR, фон рассчитывается при первом замере в браузере.
+
 ## Workspace Navigation и Layout
 
 `frontend.layout.windows` (включая вход `@delba/frontend/layout`) — чистые операции
@@ -171,6 +190,7 @@ Modal/Backdrop продолжают использовать существую�
 | Grid | Двумерная сетка с адаптивной раскладкой, layout animation и keyed детьми. |
 | GridItem | Размещает ячейку Grid, задаёт её область и span. |
 | Section | Композиция `Flex as="section"`; по умолчанию block flow, общие layout и UI props. |
+| ClipShape | Фигурный фон по контуру `moves`, масштабирование RPX и отдельный контур ниже desktop. [API](#clipshape) |
 | ScrollArea | Ограниченный по размеру viewport с `axis`, `fade` и `scrollbar`. Ref указывает на сам viewport. Неподвижные части располагаются снаружи. |
 | ScrollbarActivity | Добавляет наблюдение активности на имеющейся scroll-поверхности без DOM-обёртки. |
 | LayoutScope | Владеет адаптивными областями одного workspace. Доступен через `@delba/frontend/layout`. |
@@ -281,7 +301,7 @@ export function ScrollPanel({ children }: { children: ReactNode }) {
 | --- | --- |
 | Button | Действие или переход. Сохраняет нативный тип кнопки/ссылки, ref, disabled/pending, подсказку и popup. `font` выбирает именованную типографику, `text_align` — выравнивание текста по полосам, `dir` — направление и порядок частей. |
 | Calendar | Оформленный выбор локальной даты `YYYY-MM-DD`. `minValue` и `maxValue` включены в диапазон. Calendar и поле даты Input используют общее ядро. |
-| Input | Нативное однострочное поле, date и маски, validation, error/feedback и действия. Обновление значения и встроенные действия используют его полевой controller. |
+| Input | Нативное однострочное поле, date и маски, validation, error/feedback и действия. Значение занимает доступную высоту строки, рамка и индикатор фокуса принадлежат её поверхности. Placeholder сохраняется в фокусе до ввода значения. |
 | DurationPicker | Выбор длительности в часах и минутах. |
 | ColorPicker | Компактный swatch opener и dialog-popover на existing Dropdown. Controlled `value: string \| null` — `#RRGGBB` или default; `onChange` вызывается только после выбора палитры, Apply валидного HEX или сброса. `allowClear={false}` убирает reset/default action и не допускает nullable commit; по умолчанию true. `ariaLabel`, `disabled`, optional `palette`, localized `labels` (включая `empty` для незаданного цвета), visual `button`/`swatch`/`input`/`action` и `panel`. Escape/Cancel/outside dismiss отменяют черновик; невалидный HEX не изменяет value. |
 | Textarea | Нативное многострочное поле с layout и состояниями ввода. |

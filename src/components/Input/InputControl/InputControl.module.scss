@@ -2,7 +2,11 @@
   .InputControl {
     .fieldSlot {
       flex: 1;
+      align-self: stretch;
       overflow: hidden;
+    }
+    &:has(.fieldSlot input:focus-visible) {
+      outline: auto;
     }
     .phonePrefix {
       flex-shrink: 0;
@@ -13,9 +17,6 @@
       --input-value-color: transparent;
       --input-placeholder-color: transparent;
       --input-mask-opacity: 0;
-    }
-    &[data-phone-prefix='true'] .fieldSlot {
-      align-self: stretch;
     }
     &[state~='readonly'] {
       cursor: default;
