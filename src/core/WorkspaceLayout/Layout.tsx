@@ -8,7 +8,6 @@ import * as FlowContract from '../layout/flow';
 import * as ResponsiveContract from '../base/responsive';
 import { resolveResponsive } from '../base/responsive';
 import * as LayoutContract from './Types';
-import * as RegistryContract from '../../layout';
 import * as WindowContract from './Windows';
 import * as GuideContract from './Guide';
 
@@ -135,5 +134,5 @@ export declare namespace layout {
     export import Length = LayoutContract.Length;
     export import Storage = LayoutContract.Storage;
     export import ResizeBinding = LayoutContract.ResizeBinding;
-    export import Registry = RegistryContract.Registry;
+    export type Registry = LayoutRegistry;
 }

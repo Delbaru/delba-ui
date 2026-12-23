@@ -1,6 +1,6 @@
 'use client';
 
-import { usePresetProps } from '../../core/Preset/usePresetProps';
+import { useTextareaBinding } from './Textarea.binding';
 import { useMemo } from 'react';
 import {
     createLayoutClasses,
@@ -13,7 +13,6 @@ import {
     stateProps,
     type WithRef,
 } from '#core';
-import { useFormField } from '#core/Form';
 import { useField, useFieldFeedback } from '../Field';
 import { useTextareaEditing } from './useTextareaEditing';
 import { textareaConfig } from './Textarea.config';
@@ -23,28 +22,7 @@ import styles from './Textarea.module.scss';
 const classes = createLayoutClasses();
 
 export function useTextarea(rawInput: WithRef<Props, HTMLTextAreaElement>) {
-    const input = usePresetProps(rawInput, {
-        target: 'field',
-        nativeOnly: ['rows'],
-    });
-    const controller = useFormField<string>(input.name);
-    const bound =
-        controller &&
-        input.value === undefined &&
-        input.defaultValue === undefined &&
-        (typeof controller.value === 'string' || controller.value === undefined);
-    const props: typeof input = bound
-        ? {
-              ...input,
-              value: typeof controller.value === 'string' ? controller.value : '',
-              disabled: input.disabled || controller.disabled,
-              error: input.error ?? controller.error,
-              onValueChange: (value, details) => {
-                  controller.change(value);
-                  input.onValueChange?.(value, details);
-              },
-          }
-        : input;
+    const props = useTextareaBinding(rawInput);
     const { box, rest } = splitBoxLayout(props);
     const {
         ref,

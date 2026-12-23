@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { CalendarMonths } from '../../../src/components/Calendar/CalendarMonths/CalendarMonths';
 import { Calendar } from '../../../src/components/Calendar';
 import { hasPresetDeclaration } from '../../Styles/unit/preset-program';
 
@@ -19,4 +20,10 @@ test('calendar fits its parent and all six weeks use flexible day columns', () =
         assert.ok(hasPresetDeclaration(day, 'root', 'explicit', 'width', '100%'));
         assert.ok(hasPresetDeclaration(day, 'root', 'explicit', 'min-width', 'calc(var(--rpx) * 0)'));
     }
+});
+
+test('the month grid exposes its selected month to assistive technology', () => {
+    const html = renderToStaticMarkup(createElement(CalendarMonths, { current: 6, disabled: false, pick() {} }));
+    const states = [...html.matchAll(/<button\b[^>]*aria-pressed="(true|false)"/g)].map(match => match[1]);
+    assert.deepEqual(states, Array.from({ length: 12 }, (_, index) => String(index === 6)));
 });

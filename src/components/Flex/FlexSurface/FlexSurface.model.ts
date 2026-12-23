@@ -1,6 +1,6 @@
 'use client';
 
-import { usePresetProps } from '../../core/Preset/usePresetProps';
+import { usePresetProps } from '../../../core/Preset/usePresetProps';
 import { useRef } from 'react';
 import {
     boxLayout,
@@ -13,21 +13,20 @@ import {
     stateProps,
     type WithRef,
 } from '#core';
-import { useInteractiveElement } from '#core/Element';
-import { useAsyncContent } from '../../core/Async/Async';
-import { formSurfaceEvents } from '../../core/Form/Surface';
+import { useInteractiveElement, type PopupBinding } from '#core/Element';
+import { useAsyncContent } from '../../../core/Async/Async';
+import { formSurfaceEvents } from '../../../core/Form/Surface';
 import { useScrollSurface } from '#core/Scroll';
-import { scrollFadeClass } from '../../core/Scroll/ScrollFade';
-import { resolvePopupOptions } from '../../core/Popup/Popup';
-import { resolveContentAnimate } from '../../hooks/contentMotion';
-import { useContentMotion } from '../../hooks/useContentMotion';
-import { resolveCollapseOptions } from '../../core/Collapse/Collapse';
-import type { Props } from './Flex.types';
-import styles from './Flex.module.scss';
+import { scrollFadeClass } from '../../../core/Scroll/ScrollFade';
+import { resolveContentAnimate } from '../../../hooks/contentMotion';
+import { useContentMotion } from '../../../hooks/useContentMotion';
+import { resolveCollapseOptions } from '../../../core/Collapse/Collapse';
+import type { Props } from '../Flex.types';
+import styles from './FlexSurface.module.scss';
 
 const c = createLayoutClasses();
 
-export function useFlex(input: WithRef<Props, HTMLElement>) {
+export function useFlexSurface(input: WithRef<Props, HTMLElement>, popup?: PopupBinding) {
     const {
         ref,
         as = 'div',
@@ -63,7 +62,6 @@ export function useFlex(input: WithRef<Props, HTMLElement>) {
         Object.entries(scroll.layout).filter(([key]) => !Object.hasOwn(box, key)),
     );
     const collapseOptions = resolveCollapseOptions(frontend?.collapse);
-    const popup = resolvePopupOptions(collapseOptions?.open === false ? undefined : frontend?.popup);
     const asyncContent = useAsyncContent(frontend?.async, children);
     const contentMotion = useContentMotion({
         ...resolveContentAnimate(animate?.change),
@@ -84,7 +82,7 @@ export function useFlex(input: WithRef<Props, HTMLElement>) {
         style: scroll?.style,
         tailStyle: contentMotion.style,
         className: cx(
-            styles.Flex,
+            styles.FlexSurface,
             containerClass(container),
             ...(scrollLayout ? boxLayout(c, scrollLayout) : []),
             ...visibilityClasses(c, box.hide),
@@ -101,7 +99,7 @@ export function useFlex(input: WithRef<Props, HTMLElement>) {
             onAnimationEnd: contentMotion.onAnimationEnd,
             tabIndex:
                 rest.tabIndex ??
-                (selectable || (popup && popup.preset !== 'tooltip') ? 0 : undefined),
+                (selectable || (popup && popup.input.preset !== 'tooltip') ? 0 : undefined),
             'aria-busy': rest['aria-busy'] ?? asyncContent.busy,
             'aria-selected': rest['aria-selected'] ?? selectable?.checked,
         },

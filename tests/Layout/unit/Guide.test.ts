@@ -11,6 +11,9 @@ test('spotlight clips the measured target and retains the host-provided border s
         ['4px', '50%', '4px', '4px'],
         8,
     ), { left: 4, top: 12, width: 44, height: 56, radius: '12px 50% 12px 12px' });
+    const square = { left: 20, top: 20, right: 40, bottom: 40 };
+    assert.equal(spotlight(square, viewport, ['0px', '0', '50%', '4px'], 0).radius, '0px 0px 50% 4px');
+    assert.equal(spotlight(square, viewport, ['0px'], 8).radius, '8px');
     const outside = spotlight({ left: 900, top: 700, right: 940, bottom: 740 }, viewport, [], 0);
     assert.deepEqual({ left: outside.left, top: outside.top, width: outside.width, height: outside.height },
         { left: 796, top: 596, width: 0, height: 0 });

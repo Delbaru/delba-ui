@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useForm } from '../../../src/core/Form/Form';
+import { ActionInvocationProvider } from '../../../src/hooks/ActionInvocationProvider';
 import { SurfaceScope } from '../../../src/core/Surface';
 import type { Storage as DraftStorage, Controller, Options } from '../../../src/core/Form/Form.types';
 import { formSurfaceEvents } from '../../../src/core/Form/Surface';
@@ -54,6 +55,7 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
     onSuccess?: Options<Values, Result>['onSuccess'];
     validate?: Options<Values, Result>['validate'];
     errorsFrom?: Options<Values, Result>['errorsFrom'];
+    onFailure?: (error: unknown) => void;
 } = {}) {
     const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost' });
     const globals = {
@@ -94,7 +96,14 @@ async function mountForm(submit: Submit = async () => ({ id: 'saved' }), options
         get form() { return current; },
         document: dom.window.document,
         async show(draftKey: string, storage: DraftStorage, disabled = false, scope = 'actor-one', active = true) {
-            await act(async () => { root.render(createElement(SurfaceScope, { active, children: createElement(Host, { scope, draftKey, disabled, storage }) })); });
+            const children = createElement(SurfaceScope, {
+                active, children: createElement(Host, { scope, draftKey, disabled, storage }),
+            });
+            await act(async () => {
+                root.render(options.onFailure
+                    ? createElement(ActionInvocationProvider, { onFailure: options.onFailure, children })
+                    : children);
+            });
         },
         async close() {
             if (closed) return;
@@ -156,8 +165,10 @@ test('client field errors follow edits and submit attempts, then reset after suc
 
 test('addressed server errors appear on both edited and untouched fields', async () => {
     const failure = new Error('Invalid upload');
+    const failures: unknown[] = [];
     const h = await mountForm(() => { throw failure; }, {
         validate: ({ text }) => ({ text: text ? undefined : 'Enter text', files: undefined }),
+        onFailure: error => failures.push(error),
         errorsFrom: error => error === failure ? { text: 'Text rejected', files: 'Upload rejected' } : {},
     });
     try {
@@ -165,6 +176,7 @@ test('addressed server errors appear on both edited and untouched fields', async
         await act(async () => h.form.set('text', 'Ready'));
         assert.equal(h.form.valid, true);
         await act(async () => { await h.form.submit(); });
+        assert.deepEqual(failures, [failure]);
         assert.equal(h.form.fieldError('text'), 'Text rejected');
         assert.equal(h.form.fieldError('files'), 'Upload rejected');
         assert.equal(h.form.errors.text, 'Text rejected');

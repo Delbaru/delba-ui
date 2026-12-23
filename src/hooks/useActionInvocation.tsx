@@ -1,110 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useInsertionEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useContext, useInsertionEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createActionAdmission } from './ActionAdmission';
-import { isAbortActionError } from './action-invocation.model';
+import { type Options, type Controller, reportFailure, classifyFailure, isThenable } from './action-invocation.model';
 import { useSurfaceAdmission } from '../core/Surface/Admission';
-
-/** A result is never implicitly treated as an exception by the controller. */
-export type Result =
-  | { status: 'success' }
-  | { status: 'cancelled'; reason: unknown }
-  | { status: 'failed'; error: unknown };
-
-export interface FailureContext { actionName?: string }
-export type FailureHandler = (error: unknown, context: FailureContext) => void;
-export type CancellationPredicate = (error: unknown) => boolean;
-
-interface ActionInvocationServices {
-  admission: ReturnType<typeof createActionAdmission>;
-  failureRef: { current: FailureHandler | undefined };
-  cancelledRef: { current: CancellationPredicate | undefined };
-  scopeKey?: string | number;
-  alive: { current: boolean };
-  currentScope: { current: string | number | undefined };
-  epoch: { current: number };
-}
-
-const InvocationContext = createContext<ActionInvocationServices | null>(null);
-const noPending = () => false;
-
-/** A client session boundary owns errors; the kit never imports a CRM service. */
-export function ActionInvocationProvider({
-  children, onFailure, isCancelled, scopeKey,
-}: {
-  children: ReactNode;
-  onFailure?: FailureHandler;
-  isCancelled?: CancellationPredicate;
-  /** Change on logout/account change to suppress stale cross-session delivery. */
-  scopeKey?: string | number;
-}) {
-  const alive = useRef(false);
-  const failureRef = useRef(onFailure);
-  const cancelledRef = useRef(isCancelled);
-  const currentScope = useRef(scopeKey);
-  const epoch = useRef(0);
-  const [admission] = useState(createActionAdmission);
-  useLayoutEffect(() => {
-    failureRef.current = onFailure;
-    cancelledRef.current = isCancelled;
-    if (currentScope.current !== scopeKey) epoch.current++;
-    currentScope.current = scopeKey;
-  }, [onFailure, isCancelled, scopeKey]);
-  useLayoutEffect(() => {
-    alive.current = true;
-    return () => { alive.current = false; };
-  }, []);
-  return (
-    <InvocationContext.Provider value={{
-          admission,
-          failureRef,
-          cancelledRef,
-          scopeKey,
-          alive,
-          currentScope,
-          epoch,
-        }}>
-      {children}
-    </InvocationContext.Provider>
-  );
-}
-
-export type Command<A extends readonly unknown[]> = (...args: A) => unknown;
-export interface Options<A extends readonly unknown[]> {
-  action?: Command<A>;
-  /** Independent row commands may overlap; shared admissionKey remains exclusive. */
-  concurrency?: 'single' | 'parallel';
-  onSettled?: (result: Result) => void;
-  actionName?: string;
-  onSuccess?: () => void;
-  /** Requests cancellation; the admission remains held until settlement. */
-  onCancel?: () => void;
-  /** Optional local identity (form/record) in addition to the provider scope. */
-  identity?: string;
-  /** Explicitly shared operation identity; remains held through unmount until settlement. */
-  admissionKey?: string;
-}
-export interface Controller<A extends readonly unknown[]> {
-  pending: boolean;
-  cancel?: () => boolean;
-  /** Returns undefined for no action/reentry, otherwise a handled settlement. */
-  invoke: (...args: A) => Promise<Result> | undefined;
-}
-
-export type Binding =
-  | (Omit<Options<[]>, 'action'> & {
-      preset: 'default';
-      run: () => unknown;
-      controller?: never;
-      disabled?: boolean;
-    })
-  | { preset: 'default'; controller: Controller<[]>; run?: never; disabled?: boolean };
-
-
-function isThenable(value: unknown): value is PromiseLike<unknown> {
-  return value !== null && (typeof value === 'object' || typeof value === 'function') &&
-    typeof (value as { then?: unknown }).then === 'function';
-}
+import { type Result, InvocationContext, noPending } from './ActionInvocationProvider';
+export type { Command, Options, Controller, Binding } from './action-invocation.model';
+export { type Result, type FailureContext, type FailureHandler, type CancellationPredicate, ActionInvocationProvider } from './ActionInvocationProvider';
 
 /** One hook instance can be invoked from both keyboard and pointer triggers. */
 export function useActionInvocation<A extends readonly unknown[] = []>({
@@ -151,15 +53,7 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
 
   useLayoutEffect(() => {
     onSettledRef.current = onSettled;
-    committed.current = {
-        action,
-        onSuccess,
-        onCancel,
-        actionName,
-        services,
-        admissionKey,
-        concurrency,
-    };
+    committed.current = { action, onSuccess, onCancel, actionName, services, admissionKey, concurrency };
     if (currentAdmissionKey.current !== admissionKey) {
       currentAdmissionKey.current = admissionKey;
       // Preserve the ticket through a form's room change, but never deliver its
@@ -230,30 +124,15 @@ export function useActionInvocation<A extends readonly unknown[] = []>({
           startedIdentity !== currentIdentity.current ||
           startedDelivery !== deliveryGeneration.current
       ) return;
-      if (!services) {
-        console.error('Unhandled UI action failure', error);
-        return;
-      }
       if (!currentSession()) return;
-      const handler = services.failureRef.current;
-      if (!handler) {
-        console.error('Unhandled UI action failure', error);
-        return;
-      }
-      try { handler(error, { actionName: invocation.actionName }); }
-      catch (reportError) { console.error('UI action error reporter failed', reportError); }
+      reportFailure(error, invocation.actionName, services?.failureRef.current);
     };
     const classify = (error: unknown): Result => {
-      let cancelled = isAbortActionError(error);
       const predicate = currentSession() &&
           startedGeneration === generation.current &&
           startedDelivery === deliveryGeneration.current
         ? services?.cancelledRef.current : undefined;
-      if (predicate) {
-        try { cancelled = predicate(error) || cancelled; }
-        catch (predicateError) { console.error('UI action cancellation predicate failed', predicateError); }
-      }
-      return cancelled ? { status: 'cancelled', reason: error } : { status: 'failed', error };
+      return classifyFailure(error, predicate);
     };
     const settle = (result: Result): Result => {
       // Provider delivery intentionally survives child unmount, but NOT a session change.

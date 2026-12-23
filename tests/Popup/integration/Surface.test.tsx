@@ -3,6 +3,7 @@ import test from 'node:test';
 import React, { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
+import { Flex } from '../../../src';
 import { SurfaceScope } from '../../../src/core/Surface';
 import { usePopup, TooltipScope, type Options } from '../../../src/core/Popup/Popup';
 import { PresetStyles } from '../../../src/next-styles';
@@ -32,6 +33,40 @@ function setup() {
         }
     } };
 }
+
+test('public Flex attaches a menu to the native host and restores focus on Escape', async () => {
+    const fixture = setup();
+    const doc = fixture.dom.window.document;
+    const trigger = React.createRef<HTMLElement>();
+    try {
+        await act(async () => fixture.root.render(
+            <PresetStyles>
+                <Flex
+                    as="section"
+                    ref={trigger}
+                    frontend={{ popup: { preset: 'menu', label: 'Actions', children: <button role="menuitem">Archive</button> } }}
+                >Actions</Flex>
+            </PresetStyles>,
+        ));
+        const opener = trigger.current!;
+        assert.equal(opener.tagName, 'SECTION');
+        assert.equal(opener.getAttribute('aria-haspopup'), 'menu');
+        assert.equal(opener.getAttribute('aria-expanded'), 'false');
+        opener.focus();
+        await act(async () => opener.click());
+
+        const menu = doc.getElementById(opener.getAttribute('aria-controls')!);
+        assert.ok(menu);
+        assert.equal(menu.getAttribute('role'), 'menu');
+        assert.equal(menu.getAttribute('aria-label'), 'Actions');
+        assert.equal(opener.contains(menu), false, 'the menu uses its own portal surface');
+        const item = menu.querySelector<HTMLButtonElement>('[role="menuitem"]')!;
+        item.focus();
+        await act(async () => item.dispatchEvent(new fixture.dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+        assert.equal(opener.getAttribute('aria-expanded'), 'false');
+        assert.equal(doc.activeElement, opener);
+    } finally { await fixture.dispose(); }
+});
 
 test('35 closed configured popup owners render only once per Surface edge', async () => {
     const fixture = setup();

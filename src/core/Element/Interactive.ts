@@ -6,7 +6,7 @@ import { useLinkPrefetch, type LinkPrefetchProps } from '../../hooks/useLinkPref
 import { resolveLinkProps, shouldUseNextLink } from '../base/link-utils';
 import { classes as cx } from '../base/cn';
 import type { StateLinkInput } from '../component-state';
-import { resolvePopupOptions, usePopup, type Options as PopupOptions } from '../Popup/Popup';
+import type { Options as PopupOptions, usePopup } from '../Popup/Popup';
 import type { Options as SurfaceMotionOptions } from '../Motion';
 import { useSurfaceAdmission } from '../Surface/Admission';
 import { useElement } from './Element';
@@ -22,13 +22,18 @@ export interface RootProps extends HTMLAttributes<HTMLElement>, LinkPrefetchProp
     noreferrer?: boolean;
 }
 
+export interface PopupBinding {
+    input: PopupOptions;
+    state: ReturnType<typeof usePopup>;
+}
+
 export interface Options {
     root: RootProps;
     as?: ElementType;
     ref?: Ref<HTMLElement>;
     refs?: readonly (Ref<HTMLElement> | undefined)[];
     motion?: SurfaceMotionOptions;
-    popup?: PopupOptions;
+    popup?: PopupBinding;
     disabled?: boolean;
     linkState?: StateLinkInput;
     style?: CSSProperties;
@@ -39,7 +44,7 @@ export interface Options {
 }
 
 export function useInteractiveElement({
-    root, as = 'div', ref, refs = [], motion, popup: popupOptions,
+    root, as = 'div', ref, refs = [], motion, popup: binding,
     disabled = false, linkState, style, tailStyle, className, events = [], afterEvents = [],
 }: Options) {
     const admission = useSurfaceAdmission();
@@ -47,12 +52,12 @@ export function useInteractiveElement({
     const isLink = Boolean(href);
     const nextLink = isLink && shouldUseNextLink(href, newTab ? '_blank' : target, download);
     const prepare = useLinkPrefetch(prefetch, href, nextLink && !disabled);
-    const popupInput = resolvePopupOptions(disabled ? undefined : popupOptions);
-    const popup = usePopup(popupInput);
+    const popupInput = binding?.input;
+    const popup = binding?.state;
     const { attributes, handlers } = splitElementEvents(props);
     const element = useElement({
         ref,
-        refs: [...refs, popup.anchor],
+        refs: [...refs, popup?.anchor],
         motion: { ...motion, disabled },
         style: { ...style, ...props.style },
         tailStyle,
@@ -65,7 +70,7 @@ export function useInteractiveElement({
             { handlers, cancelable: disabled ? ['onClick'] : false },
             ...events,
             { handlers: { onMouseEnter: prepare.onIntent, onFocus: prepare.onIntent } },
-            { handlers: popupInput ? {
+            { handlers: popup ? {
                 onMouseEnter: popup.onMouseEnter, onMouseLeave: popup.onMouseLeave,
                 onFocus: popup.onFocus, onBlur: popup.onBlur,
                 onClick: popup.onClick, onKeyDown: popup.onKeyDown,
@@ -99,7 +104,7 @@ export function useInteractiveElement({
     return {
         host: (isLink ? nextLink ? Link : 'a' : as) as ElementType,
         isLink,
-        popup: popup.popup,
+        popup: popup?.popup ?? null,
         effects: element.effects,
         root: {
             ...attributes,
@@ -115,10 +120,10 @@ export function useInteractiveElement({
             style: element.style,
             ...element.attributes,
             'data-ui-popup-trigger': popupInput ? '' : undefined,
-            'aria-describedby': [root['aria-describedby'], popup.describedBy].filter(Boolean).join(' ') || undefined,
-            'aria-controls': root['aria-controls'] ?? popup.controls,
+            'aria-describedby': [root['aria-describedby'], popup?.describedBy].filter(Boolean).join(' ') || undefined,
+            'aria-controls': root['aria-controls'] ?? popup?.controls,
             'aria-haspopup': root['aria-haspopup'] ?? (isMenu ? 'menu' as const : undefined),
-            'aria-expanded': root['aria-expanded'] ?? (isMenu ? popup.open : undefined),
+            'aria-expanded': root['aria-expanded'] ?? (isMenu ? popup?.open : undefined),
             ...admittedEvents,
         },
     };

@@ -32,6 +32,7 @@ test('interaction observation belongs to the target realm and releases every sub
   const dispose = observeInteractionTarget(node, undefined, value => pointed.push(value), value => focused.push(value));
   assert.deepEqual(focused, [true]);
   handlers.get('pointermove')?.({ pointerType: 'mouse', target: new RealmNode(), clientY: 30 });
+  resized?.([{ contentRect: { height: 10 } }]);
   resized?.([{ borderBoxSize: [{ blockSize: 10 }], contentRect: { height: 10 } }]);
   handlers.get('pointermove')?.({ pointerType: 'mouse', target: new RealmNode(), clientY: 30 });
   assert.deepEqual(pointed, [true, false]);

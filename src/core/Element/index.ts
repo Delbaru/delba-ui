@@ -1,6 +1,6 @@
 export { useElement } from './Element';
 export { useInteractiveElement } from './Interactive';
-export type { Options as InteractiveOptions, RootProps } from './Interactive';
+export type { Options as InteractiveOptions, PopupBinding, RootProps } from './Interactive';
 export { ElementFrame } from './ElementFrame';
 export type { Props as FrameProps } from './ElementFrame';
 export { ElementScope } from './ElementScope';

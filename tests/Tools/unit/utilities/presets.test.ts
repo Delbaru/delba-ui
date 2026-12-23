@@ -8,6 +8,7 @@ import { TYPOGRAPHY_FIELDS } from '../../../../src/core/base/typography';
 import { PRESET_BANDS, PRESET_PROPERTIES, PRESET_TIERS } from '../../../../src/core/Preset/Preset.config';
 import { responsiveMedia } from '../../../../src/core/base/responsive-definition';
 import { extractUtilityRules } from '../../../../tools/utilities/extract';
+import { preparedClasses } from '../../../../src/core/Preset/PresetMatch';
 import { createPresetCompiler } from '../../../../tools/utilities/presets';
 import { emitOrderedDeclarations, presetPropertyPhases, PRESET_CASCADE_EDGES } from '../../../../tools/utilities/preset-css';
 import { PRESET_LAYER_ORDER, retainsPresetFieldTypography } from '../../../../src/core/Preset/PresetCss';
@@ -32,6 +33,29 @@ const compileFixture = () => {
     extractUtilityRules(fixture, {}, compiler.collect);
     return compiler.render(starterFrontend.responsive);
 };
+
+test('a compiled preset with states matches only its exact hover and disabled values', () => {
+    const compiler = createPresetCompiler();
+    const instance = { gap: 12 };
+    const preset = { h: 32 };
+    compiler.collect({
+        tiers: ['explicit'], props: instance,
+        surface: {
+            preset: { ...preset, states: { hover, disabled } },
+            target: 'root', nativeOnly: [], owner: '/fixture/Prepared.tsx',
+        },
+    });
+    const { surfaces } = compiler.render(starterFrontend.responsive);
+    const surface = Object.values(surfaces).flat().find(item => item?.presetStates.hover && item.presetStates.disabled);
+    assert.ok(surface);
+    const match = (opacity: number) => preparedClasses({
+        surfaces, target: surface.target, omitted: surface.nativeOnly,
+        preset, instance,
+        authored: { states: { hover, disabled: { opacity } } },
+    });
+    assert.deepEqual(match(disabled.opacity), [compiledPresetClass(surface.id, surface.target)]);
+    assert.equal(match(0.7), undefined);
+});
 
 test('source surfaces resolve known wrapper branches and preserve repeated finite bindings', () => {
     const surfaces: { props: Record<string, unknown>; surface: { preset: Record<string, unknown>; nativeOnly: readonly string[] } }[] = [];

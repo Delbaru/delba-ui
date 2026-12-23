@@ -6,7 +6,7 @@ import { globalComponentMarkers } from './project-props.mjs';
 
 const ignoredFile = /\.(?:test|typecheck|type-test|d)\.tsx?$/;
 const componentName = /^[A-Z][A-Za-z0-9]*$/;
-/** @typedef {{ directory: string; name: string; configuration: 'required' | 'none' }} ComponentScaffold */
+/** @typedef {{ directory: string; name: string; configuration: 'required' | 'none'; surface?: string }} ComponentScaffold */
 /** @param {string} directory @returns {ComponentScaffold} */
 function configuredScaffold(directory) {
   return { directory, name: path.basename(directory), configuration: 'required' };
@@ -29,12 +29,13 @@ export const publicComponentScaffolds = [
   { directory: 'RichText', name: 'LexicalText', configuration: 'required' },
   { directory: 'RichTextarea', name: 'LexicalTextarea', configuration: 'required' },
   { directory: 'ClipShape', name: 'ClipShape', configuration: 'none' },
-  { directory: 'Flex', name: 'Flex', configuration: 'none' },
+  { directory: 'Flex', name: 'Flex', configuration: 'none', surface: 'FlexSurface' },
   { directory: 'Grid', name: 'Grid', configuration: 'none' },
   { directory: 'Grid/GridItem', name: 'GridItem', configuration: 'none' },
 ]);
 // Reviewed lifecycle adapters add no DOM; their visual owner keeps the marker.
 const nonvisualAdapters = new Map([
+  ['Flex/Flex.tsx:Flex', 'Binds public Popup options to the shared FlexSurface DOM.'],
   ['PageTransition/PageTransition.tsx:PageTransition', 'React ViewTransition owns native snapshots; this boundary adds no DOM element.'],
   ['Modal/Modal.tsx:Modal', 'Public mode dispatcher; ModalSurface owns the DOM.'],
   ['Modal/Modal.tsx:DeclarativeModal', 'Declaration/trigger adapter; ModalSurface owns the DOM.'],
@@ -254,11 +255,12 @@ export const componentAnatomyRule = {
 /** Native mechanisms retain their reviewed responsibilities, distinct from consumer D-roles. */
 export function checkComponentScaffolds(root) {
   const diagnostics = [];
-  for (const { directory: component, name, configuration } of publicComponentScaffolds) {
+  for (const { directory: component, name, configuration, surface } of publicComponentScaffolds) {
     const directory = path.join(root, 'src/components', component);
     const requiredFiles = [
       `${name}.types.ts`, ...(configuration === 'required' ? [`${name}.config.ts`] : []), `${name}.tsx`,
-      `${name}.module.scss`, 'index.ts',
+      ...(surface ? [`${surface}/index.ts`, `${surface}/${surface}.tsx`, `${surface}/${surface}.module.scss`] : [`${name}.module.scss`]),
+      'index.ts',
     ];
     for (const requiredFile of requiredFiles) {
       const file = path.join(directory, requiredFile);

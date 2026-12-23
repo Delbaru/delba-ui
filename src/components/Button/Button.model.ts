@@ -8,7 +8,7 @@ import {
     stateProps,
     type WithRef,
 } from '#core';
-import { useInteractiveElement } from '#core/Element';
+import { usePopupElement } from '../../core/Popup/Element';
 import { useTooltipScope } from '../../core/Popup/TooltipScope';
 import { useFormScope } from '../../core/Form/Context';
 import { usesNativeFormSubmit } from '../../core/Form/Surface';
@@ -83,7 +83,7 @@ export function useButton(input: WithRef<Props, HTMLElement>) {
         void local.invoke();
     };
 
-    const element = useInteractiveElement({
+    const element = usePopupElement({
         as: 'button',
         ref,
         motion: frontend?.motion,

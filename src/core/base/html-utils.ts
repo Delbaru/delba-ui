@@ -19,10 +19,12 @@ export const HTML_ENTITY_MAP: Record<string, string> = {
 };
 
 export const decodeHtmlEntities = (value: string): string =>
-  value
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => HTML_ENTITY_MAP[entity] ?? entity);
+  value.replace(/&(?:#(\d+)|#[xX]([\da-fA-F]+)|amp|lt|gt|quot|nbsp);/g, (entity, decimal, hex) => {
+    if (!decimal && !hex) return HTML_ENTITY_MAP[entity] ?? entity;
+    const point = decimal ? Number(decimal) : parseInt(hex, 16);
+    if (!point || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) return '\uFFFD';
+    return String.fromCodePoint(point);
+  });
 
 export const stripHtmlTags = (value: string): string =>
   value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();

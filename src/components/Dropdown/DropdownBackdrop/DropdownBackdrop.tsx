@@ -2,7 +2,7 @@
 
 import { classes as cx } from '#core';
 import { useOpenPresence } from '../../../hooks/useOpenPresence';
-import { Flex } from '../../Flex';
+import { FlexSurface } from '../../Flex/FlexSurface';
 import { DROPDOWN_DEFAULTS } from '../Dropdown.config';
 import type { BackdropOptions as DropdownBackdropOptions } from '../Dropdown.types';
 import styles from './DropdownBackdrop.module.scss';
@@ -19,7 +19,7 @@ export function DropdownBackdrop({
   const animate = frontend?.motion?.animate ?? DROPDOWN_DEFAULTS.backdrop;
   if (!presence.present) return null;
   return (
-    <Flex
+    <FlexSurface
         display={['block', 'block', 'block']}
         {...props}
         ref={presence.ref}

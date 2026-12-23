@@ -53,6 +53,7 @@ test('public design contract projects the owning catalogue, states and spacing w
   const { SPACING_STEP_RPX, isSpacingValue, collectSpacingValues } = await import('../../../../tools/visual/spacing.ts');
   const root = fileURLToPath(new URL('../../../../', import.meta.url));
   assert.ok(contract.components.includes('NativeCarousel'));
+  assert.ok(contract.components.includes('Accordion'));
   assert.ok(contract.components.includes('ModalProvider'));
   assert.deepEqual(contract.states, Object.keys(PRESET_STATE_SELECTORS));
   assert.equal(contract.spacingStepRpx, SPACING_STEP_RPX);

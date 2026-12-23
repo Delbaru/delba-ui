@@ -6,7 +6,7 @@ import { Button } from '../../Button';
 import { Dropdown } from '../../Dropdown';
 import { Flex } from '../../Flex';
 import { Input } from '../../Input';
-import { Text } from '../../Text';
+import { CountryResults } from './CountryResults';
 import { filterPhoneCountries, groupPhoneCountries, type PhoneCountryOption } from '../countries';
 import styles from './CountryPicker.module.scss';
 
@@ -141,101 +141,12 @@ export const CountryPicker = memo(function CountryPicker({
                 w={['100%', '100%', '100%']}
             />
           </Flex>
-          <Flex
-              className={styles.countryResults}
-              dir={['column', 'column', 'column']}
-              max_h={[280, 280, 280]}
-              min_h={[0, 0, 0]}
-              role="group"
-              aria-label={words.countries}
-          >
-            {countryGroups.length > 0 ? (
-              countryGroups.map((group, groupIndex) => (
-                <Flex
-                    className={styles.countryGroup}
-                    dir={['column', 'column', 'column']}
-                    border_top={
-                    groupIndex > 0
-                      ? [
-                          'calc(1 * var(--rpx)) solid var(--line)',
-                          'calc(1 * var(--rpx)) solid var(--line)',
-                          'calc(1 * var(--rpx)) solid var(--line)',
-                        ]
-                      : [null, null, null]
-                  }
-                    key={group.callingCode}
-                >
-                  <Text
-                      as="div"
-                      font={['caption', 'caption', 'caption']}
-                      p={[4, 4, 4]}
-                      pl={[12, 12, 12]}
-                      bg={['var(--background)', 'var(--background)', 'var(--background)']}
-                      color="var(--text-muted)"
-                      className={styles.countryGroupLabel}
-                  >
-                    +{group.callingCode}
-                  </Text>
-                  <Flex dir={['column', 'column', 'column']}>
-                    {group.countries.map((option) => (
-                      <Button
-                          key={option.code}
-                          type="button"
-                          bg="var(--secondary)"
-                          color="var(--on-fill, var(--secondary-foreground))"
-                          p={0}
-                          pl={64}
-                          pr={64}
-                          r="var(--button-radius, var(--radius-sm))"
-                          border_width={2}
-                          border_style="solid"
-                          border_color="var(--secondary)"
-                          states={{
-                              hover: {
-                                  bg: 'var(--secondary-hover)',
-                                  border_color: 'var(--secondary-hover)',
-                              },
-                              pressed: {
-                                  bg: 'var(--secondary-pressed)',
-                                  border_color: 'var(--secondary-pressed)',
-                              },
-                              disabled: {
-                                  opacity: 0.2,
-                              },
-                          }}
-                          aria-pressed={option.code === country}
-                          w={['100%', '100%', '100%']}
-                          justify={['space_between', 'space_between', 'space_between']}
-                          onClick={() => handleCountryChange(option.code, close)}
-                      >
-                        <Text
-                            as="span"
-                            font={['inherit', 'inherit', 'inherit']}
-                        >
-                          {option.name} ({option.code})
-                        </Text>
-                        <Text
-                            as="span"
-                            font={['inherit', 'inherit', 'inherit']}
-                        >
-                          +{option.callingCode}
-                        </Text>
-                      </Button>
-                    ))}
-                  </Flex>
-                </Flex>
-              ))
-            ) : (
-              <Text
-                  as="div"
-                  font={['body', 'body', 'body']}
-                  p={[12, 12, 12]}
-                  color="var(--text-muted)"
-              >
-                {words.empty}
-              </Text>
-            )}
-          </Flex>
+          <CountryResults
+              countryGroups={countryGroups}
+              country={country}
+              words={words}
+              select={code => handleCountryChange(code, close)}
+          />
         </Flex>
       )}
     </Dropdown>

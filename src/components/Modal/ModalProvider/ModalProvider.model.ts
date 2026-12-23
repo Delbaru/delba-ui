@@ -1,21 +1,15 @@
 'use client';
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useId,
-  useRef,
-  useState,
-  useLayoutEffect,
-  useMemo,
-  type ReactNode,
-} from 'react';
+import { useCallback, useId, useRef, useState, useLayoutEffect, useMemo, type ReactNode } from 'react';
 import { MOTION_END_BUFFER_MS, prefersReducedMotion } from '#core';
 import { readMotionTimeMs } from '../../../core/base/timing';
 import { acquireScrollLock } from '../scroll-lock';
+import { useOpeningFrames } from './useOpeningFrames';
+import { useModalTargets } from './useModalTargets';
 import { EXIT_FALLBACK_TIMING } from './ModalProvider.config';
 import type { PresentModalOptions } from './ModalProvider.types';
+import type { ModalRuntime } from './ModalProvider.context';
+export { ModalContext, ModalRuntimeContext, ModalDeclarationsContext, useModal, useModalAction, useModalRuntime, useModalRegistry } from './ModalProvider.context';
 
 type StackItem = {
   id: string;
@@ -26,53 +20,15 @@ type StackItem = {
   suspended: boolean;
 };
 
-type OpeningFrame = { view: Window; id: number; generation: number };
-
-type ModalContextValue = {
-  present: (node: ReactNode, options?: PresentModalOptions) => () => void;
-  dismiss: () => void;
-};
-
-type ModalRegistryValue = ModalContextValue & {
-  sync: (id: string, open: boolean, requestClose: () => void, suspended?: boolean) => void;
-  remove: (id: string) => void;
-};
-
-export const ModalContext = createContext<ModalRegistryValue | null>(null);
-
-type ModalRuntime = {
-  open: boolean;
-  active: boolean;
-  closing: boolean;
-  suspended: boolean;
-  dismiss: () => void;
-  exitAfter: (duration: number) => void;
-};
-export const ModalRuntimeContext = createContext<ModalRuntime | null>(null);
-export const ModalDeclarationsContext = createContext<
-  ReadonlyMap<string, { target: HTMLElement | null; runtime: ModalRuntime }>
->(new Map());
-
 export function useModalStack() {
   const [stack, setStack] = useState<StackItem[]>([]);
   const stackRef = useRef<StackItem[]>([]);
   const closingRef = useRef(new Set<string>());
   const timersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const openingFramesRef = useRef(new Map<string, OpeningFrame>());
-  const openingGenerationRef = useRef(0);
   const idRef = useRef(0);
   const baseId = useId();
   const hasModals = stack.some(item => !item.suspended);
-  const [targets, setTargets] = useState<ReadonlyMap<string, HTMLElement>>(new Map());
-  const attach = useCallback((id: string, node: HTMLElement | null) => {
-    setTargets((current) => {
-      if ((current.get(id) ?? null) === node) return current;
-      const next = new Map(current);
-      if (node) next.set(id, node);
-      else next.delete(id);
-      return next;
-    });
-  }, []);
+  const { targets, attach } = useModalTargets();
 
   // Closing windows stay in the stack until their exit finishes, so their lock stays too.
   useLayoutEffect(() => {
@@ -86,56 +42,18 @@ export function useModalStack() {
     setStack(next);
   }, []);
 
-  const cancelOpening = useCallback((id: string) => {
-    const opening = openingFramesRef.current.get(id);
-    if (!opening) return;
-    openingFramesRef.current.delete(id);
-    opening.view.cancelAnimationFrame(opening.id);
+  const enter = useCallback((id: string) => {
+    if (closingRef.current.has(id)) return;
+    updateStack((items) =>
+      items.map((item) => (item.id === id && !item.suspended ? { ...item, open: true } : item)),
+    );
+  }, [updateStack]);
+  const { cancelOpening, scheduleOpening } = useOpeningFrames(enter);
+
+  useLayoutEffect(() => () => {
+    for (const timer of timersRef.current.values()) clearTimeout(timer);
+    timersRef.current.clear();
   }, []);
-
-  const scheduleOpening = useCallback((id: string) => {
-    const view = typeof window === 'undefined' ? null : window;
-    if (!view) return;
-    cancelOpening(id);
-    const generation = ++openingGenerationRef.current;
-
-    const enterAfterPaint = () => {
-      const current = openingFramesRef.current.get(id);
-      if (current?.generation !== generation) return;
-
-      openingFramesRef.current.set(id, {
-        view,
-        generation,
-        id: view.requestAnimationFrame(() => {
-          if (openingFramesRef.current.get(id)?.generation !== generation) return;
-          openingFramesRef.current.delete(id);
-          if (!closingRef.current.has(id)) {
-            updateStack((items) =>
-              items.map((item) => (item.id === id && !item.suspended ? { ...item, open: true } : item)),
-            );
-          }
-        }),
-      });
-    };
-
-    openingFramesRef.current.set(id, {
-      view,
-      generation,
-      id: view.requestAnimationFrame(enterAfterPaint),
-    });
-  }, [cancelOpening, updateStack]);
-
-  useLayoutEffect(
-    () => () => {
-      for (const timer of timersRef.current.values()) clearTimeout(timer);
-      timersRef.current.clear();
-      for (const opening of openingFramesRef.current.values()) {
-        opening.view.cancelAnimationFrame(opening.id);
-      }
-      openingFramesRef.current.clear();
-    },
-    [],
-  );
 
   const remove = useCallback(
     (id: string) => {
@@ -277,28 +195,4 @@ export function useModalStack() {
 
 
   return { value, declarations, stack, attach, runtime };
-}
-
-export function useModal(): ModalContextValue {
-  const ctx = useContext(ModalContext);
-  if (!ctx) throw new Error('useModal must be used within ModalProvider');
-  return ctx;
-}
-
-export function useModalAction(): { dismiss: () => void } {
-  const ctx = useContext(ModalRuntimeContext);
-  if (!ctx) throw new Error('useModalAction must be used within modal content');
-  return { dismiss: ctx.dismiss };
-}
-
-export function useModalRuntime(): ModalRuntime {
-  const ctx = useContext(ModalRuntimeContext);
-  if (!ctx) throw new Error('Modal must be rendered within presented modal content');
-  return ctx;
-}
-
-export function useModalRegistry(): ModalRegistryValue {
-  const ctx = useContext(ModalContext);
-  if (!ctx) throw new Error('Modal must be used within ModalProvider');
-  return ctx;
 }

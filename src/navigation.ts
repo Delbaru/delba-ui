@@ -1,5 +1,6 @@
 /** Pure author entry for config-owned declarations. It deliberately imports no React or CSS. */
 import * as NavigationContract from './core/Navigation/Definition';
+import * as NavigationTypes from './core/Navigation/DefinitionValidation';
 import type {} from '#frontend-generated/Navigation/Registry.generated';
 
 /** Public augmentation owner for config-generated workspace state. */
@@ -17,12 +18,12 @@ export namespace frontend {
 }
 
 export declare namespace frontend.navigation {
-    export import Definition = NavigationContract.Definition;
-    export import Registration = NavigationContract.Registration;
-    export import Field = NavigationContract.Field;
-    export import Fields = NavigationContract.Fields;
+    export import Definition = NavigationTypes.Definition;
+    export import Registration = NavigationTypes.Registration;
+    export import Field = NavigationTypes.Field;
+    export import Fields = NavigationTypes.Fields;
     export type Registry = import('./navigation').Registry;
-    export import Id = NavigationContract.Id;
-    export import Value = NavigationContract.Value;
-    export import Registered = NavigationContract.Registered;
+    export import Id = NavigationTypes.Id;
+    export import Value = NavigationTypes.Value;
+    export import Registered = NavigationTypes.Registered;
 }

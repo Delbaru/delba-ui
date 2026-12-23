@@ -1,9 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import {
-  revealAnimationNames, revealEntryAnimationName, revealMotionClassName, revealPausedAnimationNames,
-} from '#core/Motion';
+import { revealEntryAnimationName, revealMotionClassName } from '#core/Motion';
 import { query as MEDIA_QUERY } from '../../../core/base/breakpoints';
 import { readMotionTimeMs } from '../../../core/base/timing';
 import { normalizeObserverMargin } from '../../../core/base/observer-margin';
@@ -11,29 +9,7 @@ import { configuredMotionEasing, motionInView } from '../../../core/base/motion-
 import { isRevealKey, resolveReveal, revealAttrs, revealStyle } from '../../../core/reveal/reveal';
 import { parseCountContent } from './counter/parseContent';
 import { effectProgress, resolveTextTimeline, type TextTimelineAnimate } from './timeline';
-
-/** Родительский reveal может уже пересекать экран, но ещё ждать свой stagger/delay. */
-function ancestorsReady(node: HTMLElement): boolean {
-  const CSSAnimationConstructor = node.ownerDocument.defaultView?.CSSAnimation;
-  if (!CSSAnimationConstructor) return true;
-
-  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
-    if (parent.getAttribute('data-reveal-state') === 'wait') return false;
-    for (const animation of parent.getAnimations()) {
-      if (
-        !(animation instanceof CSSAnimationConstructor) ||
-        !revealAnimationNames.has(animation.animationName)
-      )
-        continue;
-      if (revealPausedAnimationNames.has(animation.animationName)) return false;
-      if (animation.effect?.getComputedTiming().progress == null) return false;
-      // backwards fill has progress 0 during delay: use local time, not eased progress.
-      const delay = Number(animation.effect?.getTiming().delay ?? 0);
-      if (Number(animation.currentTime ?? 0) < delay) return false;
-    }
-  }
-  return true;
-}
+import { ancestorsReady } from './ancestorsReady';
 
 export function useTextTimeline(
   appearanceInput: TextTimelineAnimate | undefined,

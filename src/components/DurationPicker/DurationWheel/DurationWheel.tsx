@@ -16,30 +16,11 @@ import { Flex } from '../../Flex';
 import { Text } from '../../Text';
 import { useTextSwap } from '../../Text/animations/textReveal/useTextSwap';
 import styles from './DurationWheel.module.scss';
+import type { WheelProps, WheelLayer, WheelController } from './DurationWheel.types';
 
 const WHEEL_STEP_PX = 24;
 const LINE_DELTA_PX = 16;
 const PAGE_DELTA_PX = 160;
-
-interface WheelProps {
-  value: number;
-  max: number;
-  label: string;
-  disabled: boolean;
-  onChange(value: number): void;
-}
-
-interface WheelLayer {
-  value: number;
-  kind: 'in' | 'out' | 'rest';
-}
-
-interface WheelController {
-  value: number;
-  max: number;
-  disabled: boolean;
-  onChange(value: number): void;
-}
 
 /** A bounded spinbutton with wheel, pointer, click, keyboard, and directional value motion. */
 export function DurationWheel({ value, max, label, disabled, onChange }: WheelProps) {

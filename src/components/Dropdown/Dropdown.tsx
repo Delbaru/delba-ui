@@ -3,7 +3,7 @@
 import { cloneElement } from 'react';
 import { createPortal } from 'react-dom';
 import { classes as cx, stateProps, type WithRef } from '#core';
-import { Flex } from '../Flex';
+import { FlexSurface } from '../Flex/FlexSurface';
 import { DropdownAncestors, useDropdown } from './Dropdown.model';
 import { DropdownPanel } from './DropdownPanel/DropdownPanel';
 import type { Props } from './Dropdown.types';
@@ -37,14 +37,14 @@ export function Dropdown(props: WithRef<Props, HTMLDivElement>) {
 
   return (
     <DropdownAncestors.Provider value={scope.ids}>
-      <Flex
+      <FlexSurface
           display={['inline_flex', 'inline_flex', 'inline_flex']}
           {...dropdown.root.props}
           data-ui-collapse-layout={undefined}
           className={cx(styles.Dropdown, scope.className)}
       >
         {dropdown.trigger.element && cloneElement(dropdown.trigger.element, dropdown.trigger.props)}
-        <Flex
+        <FlexSurface
             display={['block', 'block', 'block']}
             {...dropdown.root.probe}
             className={styles.gapProbe}
@@ -52,7 +52,7 @@ export function Dropdown(props: WithRef<Props, HTMLDivElement>) {
         />
         {scope.portal && scope.target
           ? createPortal(
-              <Flex
+              <FlexSurface
                   display={['contents', 'contents', 'contents']}
                   ref={scope.ref}
                   className={cx(styles.PortalRoot, scope.className)}
@@ -60,11 +60,11 @@ export function Dropdown(props: WithRef<Props, HTMLDivElement>) {
                   {...stateProps(scope.state)}
               >
                 {panel}
-              </Flex>,
+              </FlexSurface>,
               scope.target,
             )
           : panel}
-      </Flex>
+      </FlexSurface>
     </DropdownAncestors.Provider>
   );
 }

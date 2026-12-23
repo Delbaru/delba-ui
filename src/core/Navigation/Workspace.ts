@@ -2,7 +2,7 @@ import { defineNavigation, navigationField, type Id, type Value, type Registered
 import { NavigationScope, useWorkspaceNavigation, useWorkspaceNavigationSelection } from './Scope';
 import { useNavigation } from './useNavigation';
 import { navigation as clientNavigation } from '../../client/Frontend';
-import * as DefinitionContract from './Definition';
+import * as DefinitionContract from './DefinitionValidation';
 import * as NavigationContract from './Navigation';
 import * as ScopeContract from './Scope';
 import * as StoreContract from './Store';

@@ -24,9 +24,12 @@ export function spotlight(
         top,
         width: right - left,
         height: bottom - top,
-        radius: corners.map(value =>
-            value.includes('%') ? value : `${(parseFloat(value) || (padding ? 2 : 6)) + padding}px`,
-        ).join(' '),
+        radius: corners.map(value => {
+            if (value.includes('%')) return value;
+            const parsed = parseFloat(value);
+            const base = Number.isNaN(parsed) ? (padding ? 2 : 6) : parsed;
+            return `${base + padding}px`;
+        }).join(' '),
     };
 }
 

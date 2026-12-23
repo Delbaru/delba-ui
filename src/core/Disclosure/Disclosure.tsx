@@ -1,40 +1,16 @@
 'use client';
 
-import { createContext, useCallback, useContext, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useContext, useId, useRef, useState, type MouseEvent } from 'react';
 import { resolveResponsiveWithDefaults } from '../base/responsive';
 import type { WithRef } from '../base/with-ref';
-import { type ComponentStateValue, mergeComponentStates, normalizeComponentState } from '../component-state';
 import { compose } from '../composeEventHandlers';
 import { useNavigation } from '../Navigation';
 import { holdVisibleScrollPosition } from '../Scroll/Position';
 import { useMergedRefs } from '../useMergedRefs';
-import type { Definition, Heading, ItemProps, Props, CollapseOptions } from './Disclosure.types';
+import type { Definition, ItemProps, Props } from './Disclosure.types';
 import { disclosureKeys, nextDisclosureKeys } from './Selection';
-
-const ROOT = 'data-ui-disclosure';
-
-export interface Controller {
-  readonly definition: Definition;
-  readonly headingAs: Heading;
-  readonly indicator: ReactNode;
-  readonly collapse?: CollapseOptions;
-  register(node: HTMLElement): () => void;
-  isOpen(value: string): boolean;
-  isLocked(value: string): boolean;
-  toggle(value: string, trigger: HTMLElement): void;
-  reveal(value: string): void;
-}
-
-const DisclosureContext = createContext<Controller | null>(null);
-
-export function DisclosureScope({ disclosure, children }: { disclosure: Controller; children: ReactNode }) {
-  return <DisclosureContext.Provider value={disclosure}>{children}</DisclosureContext.Provider>;
-}
-
-function surfaceFrontend(frontend: Props['frontend']) {
-  if (!frontend) return undefined;
-  return { ...frontend, collapse: undefined, disclosure: undefined };
-}
+import { ROOT, type Controller, DisclosureContext, surfaceFrontend, disclosureState } from './DisclosureScope';
+export { type Controller, DisclosureScope } from './DisclosureScope';
 
 export function useDisclosure(definition: Definition, props: WithRef<Props, HTMLElement>) {
   const {
@@ -126,11 +102,6 @@ export function useDisclosure(definition: Definition, props: WithRef<Props, HTML
       onKeyDown: compose(onKeyDown, navigation.onKeyDown, { cancelable: true }),
     },
   };
-}
-
-function disclosureState(open: boolean, authored: ComponentStateValue) {
-  const states = normalizeComponentState(authored)?.split(' ').filter(state => state !== 'open');
-  return mergeComponentStates(open ? 'open' : undefined, states);
 }
 
 export function useDisclosureItem(definition: Definition, props: WithRef<ItemProps, HTMLElement>) {

@@ -145,7 +145,7 @@ DButton описаны в архитектуре приложения и не д
 | Disclosure | `frontend.disclosure.define` задаёт defaults и навигацию, `frontend.disclosure.use` создаёт controller. Flex передаёт его детям пропом `frontend.disclosure`; `frontend.disclosure.item.use` собирает trigger, heading и panel. Accordion и Accordion.Item используют этот механизм. |
 | Navigation | `frontend.navigation.guard` owns mounted dirty-editor admission and unload; `frontend.navigation.use` сохраняет keyboard traversal. `frontend.navigation.define` объявляет workspace state; `frontend.navigation(id).use()` читает ближайший экземпляр и возвращает `set(patch)` с исходом перехода. Host задаёт session/window scope, policy, guards и URL bridge. |
 | Layout | `frontend.layout.Scope` объявляет области один раз у host. `frontend.layout(id).use()` получает тот же controller: контейнерные ограничения, resize, responsive geometry, preferences и focus. Открытие контролирует принятая навигация, отдельного open store нет. |
-| Element | `frontend.element.use` собирает refs, слои событий, стили и motion для `HTMLElement` или `SVGElement`. `useInteractiveElement` добавляет выбор HTML-хоста, ссылки, prefetch, popup и ARIA. |
+| Element | `frontend.element.use` собирает refs, слои событий, стили и motion для `HTMLElement` или `SVGElement`. `useInteractiveElement` добавляет выбор HTML-хоста, ссылки, prefetch, ARIA и подключает готовые обработчики Popup. |
 | Scroll | Flex `frontend.scroll` оформляет область прокрутки. Пресет `smooth` подключает плавную прокрутку окна (`target: 'window'`) или вертикального контейнера (`target: 'self'`). `frontend.scroll.smooth.use` даёт команды внутри этой области. `frontend.scroll.feed.use` обслуживает историю: follow конца, deep-link anchor и сохранение видимого элемента при явной подгрузке, автоматическом обновлении старых страниц и позднем media layout. Новый жест отменяет старую коррекцию; SDK не получает DOM callbacks. |
 | Collapse | `frontend.collapse.use` возвращает trigger, настройки панели и controls. Компоненты используют общий DOM-механизм раскрытия, включая focus, скрытых детей и смену направления при прерывании. |
 
@@ -154,6 +154,12 @@ TSX показывает композицию. Модель, когда она �
 popup. ElementScope передаёт form, collection, disclosure и smooth controller
 детям без нового DOM-узла. Selected относится к Collection, pending — к Action. Disabled
 остаётся состоянием нативного контрола и учитывает ограничения Action.
+
+Flex подключает Popup к общей поверхности FlexSurface. Dropdown использует
+FlexSurface для корня, панели и подложки со своими правилами раскрытия.
+FlexSurface владеет единственным DOM-шаблоном, пресетами и базовыми стилями
+Flex. Tooltip использует Element для refs и стилей. Element принимает готовое
+связывание Popup, поэтому поверхности могут строиться поверх ядра Element.
 
 Popup `menu` использует click или hover. Keyboard-open переводит фокус в панель,
 Escape возвращает его opener. Touch long-press контекстного меню отменяется
@@ -203,6 +209,13 @@ Host может подключить `pageReadyScript` из `@delba/frontend/sta
 body с нужным CSP nonce. Скрипт ждёт layout шрифтов и освобождает страницу по
 таймауту (по умолчанию 3000 мс). Без JS контент виден. Для этого bootstrap
 используй `suppressHydrationWarning` на document element.
+
+## Карта публичных механизмов
+
+- `src/frontend.ts` собирает именованные механизмы. `src/client/Controls.ts` связывает типы и вызовы полей, календаря, раскрытия и выбора. `Feedback.ts` задаёт имена для popup, async и toast. Прокрутка принадлежит `Scroll.ts`.
+- `src/client/Surface.ts` владеет единственной декларацией `frontend.surface` для полного и облегчённого входа. Формы и действия в обоих входах используют `client/Frontend.ts`. Обратные ссылки на публичный реестр Layout и Navigation остаются типовыми.
+- `Flex` связывает публичные настройки Popup с `FlexSurface`. Внутри Dropdown используется та же поверхность. Фокус, нативные события, движение и ref проходят через один Element.
+- В полях разнесены правила значения, привязка формы, нативные атрибуты и JSX. Общие правила сценария описываются один раз у владельца. Ввод с клавиатуры, смена области и снятие подписок проверяются в обеих точках входа.
 
 ## Границы импорта
 

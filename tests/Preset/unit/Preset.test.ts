@@ -341,7 +341,9 @@ test('nativeOnly leaves excluded style-only values available to their native own
 });
 
 test('prepared final surfaces avoid planner sorting', () => {
-    const surface = Object.values(compiledPresetSurfaces).flatMap(value => value ?? []).find(value => Object.keys(value.presetStates).length)!;
+    const surface = Object.values(compiledPresetSurfaces).flatMap(value => value ?? []).find(value =>
+        Object.keys(value.instanceStates).length || Object.keys(value.presetStates).length
+    );
     assert.ok(surface);
     const values = (props: Readonly<Record<string, string>>) => Object.fromEntries(Object.entries(props).map(([name, raw]) => [name, JSON.parse(raw)[1]]));
     const states = (input: Readonly<Record<string, Readonly<Record<string, string>>>>) => Object.fromEntries(Object.entries(input).map(([state, props]) => [state, values(props)]));

@@ -11,7 +11,7 @@ import {
     splitRootDomProps,
     type WithRef,
 } from '#core';
-import { useInteractiveElement } from '#core/Element';
+import { usePopupElement } from '../../core/Popup/Element';
 import { useFancybox } from '../../hooks/useFancybox';
 import { IMG_DEFAULTS } from './Img.config';
 import { prepareImage } from './Img.resource';
@@ -61,7 +61,7 @@ export function useImg(input: WithRef<Props, HTMLSpanElement>) {
     const { animate, perspective_3d, parallax } = frontend?.motion ?? {};
     const { rootProps, elementProps } = splitRootDomProps(native);
     const resource = prepareImage(props, box, elementProps);
-    const element = useInteractiveElement({
+    const element = usePopupElement({
         as: 'span',
         ref,
         root: {

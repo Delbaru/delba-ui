@@ -11,7 +11,7 @@ import {
     splitBoxLayout,
     type WithRef,
 } from '#core';
-import { useInteractiveElement } from '#core/Element';
+import { usePopupElement } from '../../core/Popup/Element';
 import {
     DEFAULT_LEXICAL_TEXT_LINKS,
     DEFAULT_LEXICAL_TEXT_VARIANT,
@@ -73,7 +73,7 @@ export function useLexicalText(input: WithRef<Props, HTMLDivElement>) {
                   style: buildClampStyle(rows),
               }
             : undefined;
-    const element = useInteractiveElement({
+    const element = usePopupElement({
         ref,
         refs: [responsive ? setRoot : undefined],
         motion: { animate, perspective_3d, parallax },

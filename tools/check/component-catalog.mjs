@@ -22,12 +22,17 @@ export function publicComponents(root) {
     for (const exported of checker.getExportsOfModule(symbol)) {
       const value = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported;
       const declaration = value.valueDeclaration;
-      if (!/^[A-Z]/.test(exported.name) || !declaration?.getSourceFile().fileName.endsWith('.tsx')) continue;
-      const type = checker.getTypeOfSymbolAtLocation(value, declaration);
-      if (!type.getCallSignatures().length) continue;
+      if (!/^[A-Z]/.test(exported.name) || !declaration) continue;
+      const calls = checker.getTypeOfSymbolAtLocation(value, declaration).getCallSignatures();
+      if (!calls.length) continue;
+      // Compound barrels attach parts to the callable root declared in TSX.
+      const component = [declaration, ...calls.map(call => call.getDeclaration())]
+        .map(node => node?.getSourceFile().fileName)
+        .find(file => file?.endsWith('.tsx'));
+      if (!component) continue;
       const existing = components.get(exported.name);
       if (existing) existing.entries.push(entry);
-      else components.set(exported.name, { name: exported.name, source: declaration.getSourceFile().fileName, entries: [entry] });
+      else components.set(exported.name, { name: exported.name, source: component, entries: [entry] });
     }
   }
   return [...components.values()].sort((a, b) => a.name.localeCompare(b.name));

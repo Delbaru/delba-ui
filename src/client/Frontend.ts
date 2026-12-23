@@ -2,12 +2,13 @@ import { useForm, useFormField } from '../core/Form';
 import { useDraft } from '../core/Form/useDraft';
 import { createDraft, receiveDraft } from '../core/Form/Draft';
 import { reconcileDraftValue, sameDraftValue, snapshotDraftValue } from '../core/Form/DraftValue';
-import { useActionInvocation, ActionInvocationProvider } from '../hooks/useActionInvocation';
+import * as Invocation from '../hooks/ActionInvocationProvider';
+import { useActionInvocation } from '../hooks/useActionInvocation';
 import { NavigationGuardScope, useNavigationGuard, useNavigationAttempt } from '../core/Navigation/Guard';
 import * as Form from '../core/Form/Form.types';
 import * as Draft from '../core/Form/useDraft';
 import * as DraftState from '../core/Form/Draft';
-import * as Action from '../hooks/useActionInvocation';
+import * as Action from '../hooks/action-invocation.model';
 import * as Guard from '../core/Navigation/Guard';
 
 /** State mechanisms shared by the styled root and the CSS/editor-free client boundary. */
@@ -34,7 +35,7 @@ export namespace form {
 
 export namespace action {
     export const use = useActionInvocation;
-    export const Provider = ActionInvocationProvider;
+    export const Provider = Invocation.ActionInvocationProvider;
     
     
     
@@ -69,10 +70,10 @@ export declare namespace form {
 export declare namespace action {
     export import Options = Action.Options;
     export import Controller = Action.Controller;
-    export import Result = Action.Result;
+    export import Result = Invocation.Result;
     export import Binding = Action.Binding;
-    export import FailureContext = Action.FailureContext;
-    export import FailureHandler = Action.FailureHandler;
+    export import FailureContext = Invocation.FailureContext;
+    export import FailureHandler = Invocation.FailureHandler;
 }
 
 export declare namespace navigation {

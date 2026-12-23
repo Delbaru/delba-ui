@@ -9,7 +9,7 @@ import {
     splitBoxLayout,
     type WithRef,
 } from '#core';
-import { useInteractiveElement } from '#core/Element';
+import { usePopupElement } from '../../core/Popup/Element';
 import { typographyClasses } from '../../core/base/shared-props';
 import { UI_MESSAGES } from '../../core/base/messages';
 import {
@@ -77,7 +77,7 @@ export function useLexicalTextareaSurface(
     const { box } = splitBoxLayout(props);
     const layout = editorLayout(box);
     const popup = collapse?.open === false ? undefined : frontend?.popup;
-    const element = useInteractiveElement({
+    const element = usePopupElement({
         motion: { perspective_3d, parallax, animate },
         popup,
         linkState: link_state,

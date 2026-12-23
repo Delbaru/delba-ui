@@ -29,6 +29,7 @@ export function CalendarMonths({ current, disabled, pick }: CalendarMonthsProps)
           <Button
               key={index}
               type="button"
+              aria-pressed={selected}
               disabled={disabled}
               h={['100%', '100%', '100%']}
               r={[8, 8, 8]}

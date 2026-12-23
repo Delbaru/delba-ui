@@ -96,7 +96,7 @@ export function observeInteractionTarget(
   };
   focus(contains(doc.activeElement));
   const observer = view.ResizeObserver ? new view.ResizeObserver(([entry]) => {
-    if (entry) height = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
+    if (entry) height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
   }) : null;
   observer?.observe(node);
   doc.addEventListener('pointermove', pointer, { passive: true });

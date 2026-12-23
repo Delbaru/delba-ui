@@ -1,8 +1,9 @@
 'use client';
 
-import { ElementFrame, useInteractiveElement, type RootProps as InteractiveRootProps } from '#core/Element';
+import { ElementFrame, type RootProps as InteractiveRootProps } from '#core/Element';
 import { MotionLayers } from '#core/Motion';
 import type { ReactNode, Ref } from 'react';
+import { usePopupElement } from '../../core/Popup/Element';
 import type { Tooltip } from '../../core/Popup/Popup';
 import { useIconSwap } from './swap';
 import { IconGlyph } from './IconGlyph/IconGlyph';
@@ -12,7 +13,7 @@ import { classes as cx, type WithRef } from '#core';
 import styles from './IconLink.module.scss';
 
 function IconLink({ root, popup, children, originRef }: { root: InteractiveRootProps; popup?: Tooltip; children: ReactNode; originRef?: Ref<HTMLElement> }) {
-    const link = useInteractiveElement({
+    const link = usePopupElement({
         root: { ...root, className: cx(styles.IconLink, root.className) },
         popup,
         refs: [originRef],

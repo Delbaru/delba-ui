@@ -41,12 +41,12 @@ function fixture(
 
 test('native public mechanisms retain their declared files and allow genuine local helpers', () =>
     fixture((root, write) => {
-        for (const { directory, name, configuration } of publicComponentScaffolds) {
+        for (const { directory, name, configuration, surface } of publicComponentScaffolds) {
             for (const file of [
                 `${name}.types.ts`,
                 ...(configuration === 'required' ? [`${name}.config.ts`] : []),
                 `${name}.tsx`,
-                `${name}.module.scss`,
+                ...(surface ? [`${surface}/index.ts`, `${surface}/${surface}.tsx`, `${surface}/${surface}.module.scss`] : [`${name}.module.scss`]),
                 'index.ts',
             ]) {
                 write(`${directory}/${file}`, '');
@@ -68,8 +68,11 @@ test('native public mechanisms retain their declared files and allow genuine loc
 
 test('configuration-free geometry primitives retain mandatory types and styled ownership', () =>
     fixture((root, write) => {
-        for (const { directory, name, configuration } of publicComponentScaffolds) {
-            for (const file of [`${name}.types.ts`, `${name}.tsx`, `${name}.module.scss`, 'index.ts']) {
+        for (const { directory, name, configuration, surface } of publicComponentScaffolds) {
+            for (const file of [
+                `${name}.types.ts`, `${name}.tsx`, 'index.ts',
+                ...(surface ? [`${surface}/index.ts`, `${surface}/${surface}.tsx`, `${surface}/${surface}.module.scss`] : [`${name}.module.scss`]),
+            ]) {
                 write(`${directory}/${file}`, '');
             }
             if (configuration === 'required') write(`${directory}/${name}.config.ts`, 'export const DEFAULT_TYPE = "button";');
@@ -80,10 +83,12 @@ test('configuration-free geometry primitives retain mandatory types and styled o
 
         fs.unlinkSync(path.join(root, 'src/components/Button/Button.config.ts'));
         fs.unlinkSync(path.join(root, 'src/components/Flex/Flex.types.ts'));
+        fs.unlinkSync(path.join(root, 'src/components/Flex/FlexSurface/FlexSurface.module.scss'));
         fs.unlinkSync(path.join(root, 'src/components/Grid/GridItem/GridItem.module.scss'));
         assert.deepEqual(checkComponentScaffolds(root).map(item => item.message).sort(), [
             'Button: отсутствует Button.config.ts.',
             'Flex: отсутствует Flex.types.ts.',
+            'Flex: отсутствует FlexSurface/FlexSurface.module.scss.',
             'GridItem: отсутствует GridItem.module.scss.',
         ]);
     }));

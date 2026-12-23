@@ -12,7 +12,7 @@ import {
     splitBoxLayout,
     type WithRef,
 } from '#core';
-import { useInteractiveElement } from '#core/Element';
+import { usePopupElement } from '../../core/Popup/Element';
 import type { Props } from './Text.types';
 import { DEFAULT_TEXT_FONT, TEXT_ONLY_HOSTS, TEXT_PHRASING_HOSTS } from './Text.config';
 import { resolveAnimation, resolveTextOnlyAnimation } from './animations/resolveAnimation';
@@ -98,7 +98,7 @@ export function useText(input: WithRef<Props, HTMLElement>) {
     const staticClamp = count && clampStyle['--text-rows-m'] === count &&
         clampStyle['--text-rows-t'] === count ? styles['Clamp_' + count] : undefined;
     const popup = collapse?.open === false ? undefined : frontend?.popup;
-    const element = useInteractiveElement({
+    const element = usePopupElement({
         as,
         ref,
         refs: [timeline.ref],

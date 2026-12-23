@@ -10,6 +10,7 @@ import { useTextSwap, commonAffixes } from '../../textReveal/useTextSwap';
 import type { TextAnimationContext } from '../../types';
 import type { TextSlideOptions } from '../types';
 
+import { groupWords } from './Words';
 import styles from './TextSlideSwap.module.scss';
 
 /** Changes only differing characters; unequal lengths share one changing middle segment. */
@@ -181,30 +182,11 @@ export function TextSlideSwap({ content, options }: TextAnimationContext<TextSli
     cells.push({ node: swapCellNode('mid', prevMid, curMid), space: false });
     for (let i = curMidEnd; i < currentChars.length; i++) pushStatic(`s${i}`, i);
   }
-  const groups: ReactNode[] = [];
-  let word: ReactNode[] = [];
-  let wordKey = 0;
-  const flushWord = () => {
-    if (word.length === 0) return;
-    groups.push(<span
-        key={`w${wordKey++}`}
-        className={styles.Word}
-    >{word}</span>);
-    word = [];
-  };
-  cells.forEach((c) => {
-    if (c.space) {
-      flushWord();
-      groups.push(c.node);
-    } else word.push(c.node);
-  });
-  flushWord();
-
   return (
     <span
         ref={viewportRef}
         className={styles.TextSlideSwap}
         style={vars}
-    >{groups}</span>
+    >{groupWords(cells, styles.Word)}</span>
   );
 }

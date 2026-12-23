@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { classes as cx } from '#core';
-import { Flex } from '../../Flex';
+import { FlexSurface } from '../../Flex/FlexSurface';
 import { CollapseWrap } from '../../Collapse/CollapseWrap';
 import type { useDropdown } from '../Dropdown.model';
 import { DropdownBackdrop } from '../DropdownBackdrop/DropdownBackdrop';
@@ -21,11 +21,11 @@ export function DropdownPanel({
   children: ReactNode;
 }) {
   const surface = (
-    <Flex
+    <FlexSurface
         display={['block', 'block', 'block']}
         {...model.surface}
         className={cx(styles.surface, model.surface.className)}
-    >{children}</Flex>
+    >{children}</FlexSurface>
   );
 
   return (
@@ -34,12 +34,12 @@ export function DropdownPanel({
           {...backdrop}
           open={model.open}
       />}
-      <Flex
+      <FlexSurface
           display={['block', 'block', 'block']}
           {...model.props}
           className={cx(styles.DropdownPanel, model.portal && styles.portalPanel, model.className)}
       >
-        {model.probe && <Flex
+        {model.probe && <FlexSurface
             display={['block', 'block', 'block']}
             {...model.probe}
             className={styles.gapProbe}
@@ -57,7 +57,7 @@ export function DropdownPanel({
             {surface}
           </CollapseWrap>
         )}
-      </Flex>
+      </FlexSurface>
     </>
   );
 }
