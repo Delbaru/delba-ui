@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, type ReactNode } from 'react';
 import { type ComponentStateValue, mergeComponentStates, normalizeComponentState } from '../component-state';
 import type { Definition, Heading, Props, CollapseOptions } from './Disclosure.types';

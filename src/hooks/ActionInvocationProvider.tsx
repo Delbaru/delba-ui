@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createActionAdmission } from './ActionAdmission';
 
